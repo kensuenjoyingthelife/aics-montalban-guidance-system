@@ -1678,9 +1678,6 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                         {isTl ? 'Baitang at Student ID' : 'Grade Level & Student ID'}
                       </span>
                     </div>
-                    <span className="text-[11px] font-medium text-slate-300">
-                      {availableStudentsForGrade.length} {isTl ? 'natitirang ID' : 'available IDs'}
-                    </span>
                   </div>
 
                   {/* Segmented Grade Level Switcher (Apple iOS Segmented Control) */}
@@ -1694,6 +1691,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                         setRegLastName('');
                         setRegFirstName('');
                         setRegMiddleInitial('');
+                        setRegContactNumber('');
                       }}
                       className={`py-2.5 px-4 rounded-lg font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
                         regGradeLevel === '11'
@@ -1702,7 +1700,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                       }`}
                     >
                       <GraduationCap className="w-3.5 h-3.5" />
-                      <span>Grade 11 (25-XXXX)</span>
+                      <span>Grade 11</span>
                     </button>
 
                     <button
@@ -1714,6 +1712,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                         setRegLastName('');
                         setRegFirstName('');
                         setRegMiddleInitial('');
+                        setRegContactNumber('');
                       }}
                       className={`py-2.5 px-4 rounded-lg font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
                         regGradeLevel === '12'
@@ -1722,7 +1721,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                       }`}
                     >
                       <GraduationCap className="w-3.5 h-3.5" />
-                      <span>Grade 12 (26-XXXX)</span>
+                      <span>Grade 12</span>
                     </button>
                   </div>
 
