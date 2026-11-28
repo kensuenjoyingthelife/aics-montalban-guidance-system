@@ -2372,7 +2372,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                 className="w-full pl-9 pr-3.5 py-2.5 rounded-xl saas-card-subtle text-sm font-semibold text-[#1D1D1F] dark:text-white focus:outline-none focus:border-[#007AFF]"
               />
               </div>
-              <div className="-mt-2 flex items-center justify-between gap-3">
+              <div className="-mt-2 flex flex-wrap items-center justify-between gap-2">
                 <SortControl id="picker" value={pickerSort} onChange={setPickerSort} isTl={isTl} />
                 <button
                   type="button"

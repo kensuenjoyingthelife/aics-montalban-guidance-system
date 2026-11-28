@@ -822,7 +822,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
     try { return JSON.parse(localStorage.getItem('aics_student_chat_read_v1') || '{}'); } catch { return {}; }
   });
   const [unreadChats, setUnreadChats] = useState<Record<string, number>>({});
-  const [chatPopup, setChatPopup] = useState<{ concern: StudentConcernHistory; body: string } | null>(null);
   const activeTabRef = useRef(activeTab);
   activeTabRef.current = activeTab;
   const selectedIdRef = useRef<number | null>(null);
@@ -844,7 +843,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
       markChatRead(selectedChatConcern.id, lastOffice.id);
       if (document.visibilityState === 'visible') void markChatSeen(selectedChatConcern.id, 'student');
     }
-    setChatPopup((p) => (p && p.concern.id === selectedChatConcern.id ? null : p));
   }, [activeTab, selectedChatConcern?.id, chatMessages]);
   // every 6 s: any new Guidance message in any open chat?
   const openChatKey = history.filter((h) => h.chatStatus === 'Open').map((h) => h.id).join(',');

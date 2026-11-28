@@ -473,7 +473,7 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
         <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-4 items-stretch h-[calc(100dvh/var(--app-zoom,1)-210px)] min-h-[520px]" data-concern-grid>
           <section className="row-card !rounded-[20px] !p-0 !transform-none hover:!bg-white dark:hover:!bg-[#0F1B2E] hover:!border-[#DDE3EC] dark:hover:!border-white/10 flex flex-col min-h-0 overflow-hidden">
             <div className="p-3 border-b border-black/[0.06] dark:border-white/[0.08] space-y-2">
-              <div className="seg-track w-full">
+              <div className="seg-track w-full overflow-x-auto clean-scroll">
                 {(
                   [
                     ['waiting', isTl ? 'Naghihintay' : 'Waiting', waiting.length],
@@ -491,7 +491,7 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                       setLimit(PAGE);
                       setSelectedId(null);
                     }}
-                    className={`flex-1 px-2 py-1.5 text-xs whitespace-nowrap ${filter === id ? 'seg-on' : 'seg-off'}`}
+                    className={`flex-1 px-1.5 py-1.5 text-[11px] sm:text-xs whitespace-nowrap ${filter === id ? 'seg-on' : 'seg-off'}`}
                   >
                     {label} <span className="tabular-nums opacity-70">{n}</span>
                   </button>

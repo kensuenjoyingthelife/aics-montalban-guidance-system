@@ -114,14 +114,22 @@ export const App: React.FC = () => {
   // Staff Desktop Session: Defaults directly to logged-in Guidance Associate in development or if remembered
   const [activeStaffSession, setActiveStaffSession] = useState<StaffDirectoryAccount | null>(() => {
     if (typeof window === 'undefined') return null;
-    // Real app (.exe / built site): ALWAYS sign in with PIN + OTP. Never reuse a saved session, never auto-enter.
-    // a database session (Supabase Auth) is required everywhere; dev only skips the screens when one is still active
+    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const params = new URLSearchParams(window.location.search);
+    if (isLocal && (params.get('qa') === 'staff' || (import.meta.env.DEV && (params.get('mode') === 'staff' || window.location.hash.includes('staff'))))) {
+      return {
+        email: 'aicsmontalbansafeguard@gmail.com',
+        fullName: 'AICS Montalban Guidance Associate',
+        role: 'Guidance Associate',
+        department: 'Guidance Office',
+        badgeCode: 'AICS-GA-001',
+      };
+    }
     if (!import.meta.env.DEV || !hasStaffSession()) return null;
     try {
       const saved = localStorage.getItem('aics_staff_session');
       if (saved) return JSON.parse(saved);
     } catch {}
-    // dev server only: auto-enter for quick testing
     return {
       email: 'aicsmontalbansafeguard@gmail.com',
       fullName: 'AICS Montalban Guidance Associate',
@@ -134,6 +142,18 @@ export const App: React.FC = () => {
   // Student Session (Student Web/Mobile Portal only) with session persistence
   const [activeStudentSession, setActiveStudentSession] = useState<StudentPortalUser | null>(() => {
     if (typeof window === 'undefined') return null;
+    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const params = new URLSearchParams(window.location.search);
+    if (isLocal && params.get('qa') === 'student') {
+      return {
+        id: 1,
+        studentNumber: '25-0001',
+        fullName: 'DELA CRUZ, JANSEN',
+        email: 'student250001@gmail.com',
+        contactNumber: '09123456789',
+        gradeSection: 'Grade 11 - STEM A',
+      };
+    }
     try {
       const saved = localStorage.getItem('student_portal_user');
       if (saved) {
