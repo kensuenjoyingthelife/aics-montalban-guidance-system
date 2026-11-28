@@ -68,6 +68,8 @@ import {
   Check,
   BadgeCheck,
   Quote,
+  UserCheck,
+  FileEdit,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -579,6 +581,7 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
               <ConcernDetail
                 c={selected}
                 isTl={isTl}
+                students={students}
                 match={matchOf(selected) && !nameMismatch(selected) ? matchOf(selected) : undefined}
                 numberFound={!!(selected.studentNumber && studentByNo.get(selected.studentNumber))}
                 byNumber={selected.studentNumber ? studentByNo.get(selected.studentNumber) : undefined}
@@ -605,7 +608,18 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                         } else {
                           rawName = rawName.replace(/^\[[^\]]+\]\s*/, '');
                         }
-                        const firstName = rawName.split(/,|;|\band\b|\bat\b|\(|\n/i)[0].trim().slice(0, 50);
+                        const pData = parseIncidentData(selected.whatHappened, selected.who);
+                        let autoMatchRespondent: StudentRecord | undefined = undefined;
+                        if (pData.respondentStudentNumber) {
+                          autoMatchRespondent = students.find((s) => s.studentNumber === pData.respondentStudentNumber);
+                        }
+                        if (!autoMatchRespondent && pData.respondentName) {
+                          const normN = pData.respondentName.trim().toLowerCase();
+                          if (normN.length > 2 && !/unknown|hindi/i.test(normN)) {
+                            autoMatchRespondent = students.find((s) => s.fullName.toLowerCase().includes(normN) || normN.includes(s.fullName.toLowerCase()));
+                          }
+                        }
+                        const firstName = autoMatchRespondent ? autoMatchRespondent.fullName : rawName.split(/,|;|\band\b|\bat\b|\(|\n/i)[0].trim().slice(0, 50);
 
                         // Match the report type to an ACTIVE handbook offense (Settings → Offenses & rules):
                         // 1) the exact handbook name the portal saved, 2) a keyword match for older reports, 3) none (staff picks)
@@ -782,6 +796,14 @@ const Field: React.FC<{ label: string; value: string; empty: string }> = ({ labe
 
 // Smart helper: extracts structured cards from student submission narrative
 function parseIncidentData(whatHappened: string, rawWho: string) {
+  // Extract [RESPONDENT_STUDENT_NUMBER: ...] or [#25-XXXX]
+  let respondentStudentNumber = '';
+  const rNoMatch = whatHappened.match(/\[RESPONDENT_STUDENT_NUMBER:\s*([^\]\n]+)\]/i) ||
+                   whatHappened.match(/\[RESPONDENT[^:]*:[^\]]*-\s*ID:\s*([0-9\-]+)/i) ||
+                   (rawWho || '').match(/\[#([0-9\-]+)\]/);
+  if (rNoMatch) {
+    respondentStudentNumber = rNoMatch[1].trim();
+  }
   let reporterType = '';
   let respondentRaw = rawWho || '';
   let narrativeText = whatHappened || '';
@@ -833,8 +855,9 @@ function parseIncidentData(whatHappened: string, rawWho: string) {
 
   return {
     reporterType,
-    respondentName: respondentName || 'Hindi tinukoy (Unknown)',
+    respondentName: respondentName.replace(/\[#?[0-9\-]+(?:\]|)/g, '').replace(/-\s*ID:\s*[0-9\-]+/gi, '').trim() || 'Hindi tinukoy (Unknown)',
     respondentDetails,
+    respondentStudentNumber,
     cleanNarrative: narrativeText || whatHappened,
     evidencePhotos,
   };
@@ -843,6 +866,7 @@ function parseIncidentData(whatHappened: string, rawWho: string) {
 const ConcernDetail: React.FC<{
   c: ConcernItem;
   isTl: boolean;
+  students?: StudentRecord[];
   match?: StudentRecord;
   /** the student no. exists in the masterlist (even if the name differs) */
   numberFound: boolean;
@@ -859,7 +883,7 @@ const ConcernDetail: React.FC<{
   onOpenChat: () => void;
   onOpenCase?: (code: string) => void;
   onCreateCase?: () => void;
-}> = ({ c, isTl, match, numberFound, byNumber, account, when, statusPill, matchPill, busy, onApprove, onReject, onDeactivate, onOpenChat, onOpenCase, onCreateCase }) => {
+}> = ({ c, isTl, students = [], match, numberFound, byNumber, account, when, statusPill, matchPill, busy, onApprove, onReject, onDeactivate, onOpenChat, onOpenCase, onCreateCase }) => {
   const none = isTl ? 'Hindi sinagot' : 'Not answered';
   const [photoOpen, setPhotoOpen] = useState(false);
   const [photoFailed, setPhotoFailed] = useState(false);
@@ -924,6 +948,18 @@ const ConcernDetail: React.FC<{
         const th = typeTheme(c.type);
         const Icon = th.Icon;
         const parsed = parseIncidentData(c.whatHappened, c.who);
+        const matchedRespondent = (() => {
+          if (parsed.respondentStudentNumber) {
+            const byNo = students.find((s) => s.studentNumber === parsed.respondentStudentNumber);
+            if (byNo) return byNo;
+          }
+          const qName = (parsed.respondentName || '').trim().toLowerCase();
+          if (qName.length < 3 || /unknown|hindi/i.test(qName)) return undefined;
+          return students.find((s) => {
+            const sn = s.fullName.trim().toLowerCase();
+            return sn.includes(qName) || qName.includes(sn);
+          });
+        })();
         const decided = c.status !== 'Pending';
         // where the report is: Sent → Reviewing → Decided → Case
         const stage = c.status === 'Pending' ? 2 : c.status === 'Rejected' ? 3 : c.linkedCaseCode ? 4 : 3;
@@ -1169,6 +1205,41 @@ const ConcernDetail: React.FC<{
 
               {/* details as one grouped list */}
               <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-white/10 divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+                {matchedRespondent && (
+                  <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-800/40 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
+                        <UserCheck className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                            {isTl ? 'Nakatugmang Estudyante (Respondent)' : 'Matched Enrolled Student (Respondent)'}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-200/70 text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-100 tabular-nums">
+                            #{matchedRespondent.studentNumber}
+                          </span>
+                        </div>
+                        <p className="text-[15px] font-bold text-[#1D1D1F] dark:text-[#F5F5F7] leading-tight">
+                          {matchedRespondent.fullName}
+                        </p>
+                        <p className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6]">
+                          {matchedRespondent.gradeSection} · Parent: {matchedRespondent.parentName || 'N/A'} ({matchedRespondent.parentPhone || 'No phone'})
+                        </p>
+                      </div>
+                    </div>
+                    {onCreateCase && !c.linkedCaseCode && c.status !== 'Rejected' && (
+                      <button
+                        type="button"
+                        onClick={onCreateCase}
+                        className="btn-lit btn-lit-green h-9 px-4 text-[13px] font-bold inline-flex items-center gap-1.5 shadow-sm active:scale-[0.97]"
+                      >
+                        <FileEdit className="w-4 h-4" />
+                        {isTl ? 'Auto-Link & Gumawa ng Kaso' : 'Auto-Link & Create Case'}
+                      </button>
+                    )}
+                  </div>
+                )}
                 <div className={row}>
                   <span className={lab}>{isTl ? 'Inireklamo' : 'Student reported'}</span>
                   <span className={val}>

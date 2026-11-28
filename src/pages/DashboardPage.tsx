@@ -51,7 +51,7 @@ import { fetchReferrals } from '../services/referralsDb';
 import { buildQueue, ReferralRow } from '../services/referralRules';
 import { loadAppConfig, useAppConfig } from '../services/appConfig';
 import { sendParentMessage, isSmsConfigured, buildConferenceSms } from '../services/parentComms';
-import { todayISO, addDays, byDateTime, isOfficeDay, sanctionEndingSoon } from '../services/scheduling';
+import { todayISO, addDays, byDateTime, isOfficeDay, sanctionEndingSoon, calculateSanctionCountdown } from '../services/scheduling';
 import { isStaleReminderTask } from '../services/followUpRules';
 import { smsInfo } from '../services/smsText';
 import { TEXT_SIZES, TextSize, getTextSize, setTextSize, TEXT_SIZE_EVENT } from '../services/textSize';
@@ -184,6 +184,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   // Stage 3 Live State (Students Masterlist + Active Discipline Cases)
   const [students, setStudents] = useState<StudentRecord[]>([]);
   const [cases, setCases] = useState<DisciplineCaseRecord[]>([]);
+
+  // Live Sanction Countdown Monitor list for Dashboard Home
+  const activeSanctionCases = useMemo(() => {
+    return cases
+      .filter((c) => c.status !== 'Resolved' && !!c.sanctionEndDate && c.sanctionStatus !== 'Done')
+      .map((c) => ({ c, countdown: calculateSanctionCountdown(c) }))
+      .filter((x) => x.countdown !== null)
+      .sort((a, b) => (a.countdown?.daysRemaining ?? 999) - (b.countdown?.daysRemaining ?? 999));
+  }, [cases]);
 
   // Progressive Disclosure Workspace Tab (Prevents visual overload / "nakakahilo"!)
   const [activeTab, setActiveTab] = useState<DashboardViewTab>('queue');
@@ -2607,6 +2616,91 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   </div>
                 </div>
               </section>
+            )}
+
+            {/* LIVE SANCTION COUNTDOWN & DUE PROCESS DAYS MONITOR */}
+            {activeTab === 'queue' && activeSanctionCases.length > 0 && (
+              <div className="mt-5 panel-2026 p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-[#007AFF]/10 text-[#007AFF] dark:text-[#409CFF] flex items-center justify-center shrink-0">
+                      <Clock className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-[16px] font-bold text-[#1D1D1F] dark:text-[#F5F5F7] leading-tight flex items-center gap-2">
+                        {isTl ? 'Araw-araw na Sanction Countdown Monitor' : 'Daily Sanctions Countdown Monitor'}
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#007AFF]/10 text-[#007AFF] dark:bg-[#0A84FF]/20 dark:text-[#409CFF] tabular-nums">
+                          {activeSanctionCases.length} {isTl ? 'kasong may sanction' : 'active sanctions'}
+                        </span>
+                      </h3>
+                      <p className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6]">
+                        {isTl
+                          ? 'Awtomatikong binibilang bawat araw batay sa pasok ng eskwelahan. I-click ang card para mabuksan agad ang kaso.'
+                          : 'Tracks daily progress according to handbook school days. Click any card to jump directly to the case.'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                  {activeSanctionCases.map(({ c, countdown }) => {
+                    if (!countdown) return null;
+                    const isEndingSoon = countdown.daysRemaining <= 1 && !countdown.isComplete;
+                    return (
+                      <button
+                        key={c.caseCode}
+                        type="button"
+                        onClick={() => openCasesTab('case-board', null, null, c.caseCode)}
+                        className="text-left p-4 rounded-2xl bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 hover:border-[#007AFF] dark:hover:border-[#409CFF] hover:shadow-md transition-all active:scale-[0.98] flex flex-col justify-between gap-3.5"
+                      >
+                        <div>
+                          <div className="flex items-start justify-between gap-2 mb-1">
+                            <span className="text-[14px] font-bold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
+                              {c.studentName}
+                            </span>
+                            <span className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold shrink-0 ${
+                              countdown.isComplete
+                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200'
+                                : isEndingSoon
+                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200'
+                                : 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200'
+                            }`}>
+                              {countdown.isComplete
+                                ? (isTl ? 'Tapos na' : 'Ready for Clearance')
+                                : isEndingSoon
+                                ? (isTl ? '1 araw na lang' : 'Ending Soon')
+                                : (isTl ? `${countdown.daysRemaining} araw natitira` : `${countdown.daysRemaining} days left`)}
+                            </span>
+                          </div>
+                          <p className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] truncate">
+                            {c.gradeSection} · <span className="font-semibold text-[#1D1D1F] dark:text-white/90">{c.sanction || 'Sanction'}</span>
+                          </p>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          {/* Loading progress bar */}
+                          <div className="w-full h-2.5 rounded-full bg-slate-200/80 dark:bg-white/10 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all duration-300 ${
+                                countdown.isComplete
+                                  ? 'bg-emerald-500'
+                                  : isEndingSoon
+                                  ? 'bg-amber-500'
+                                  : 'bg-[#007AFF]'
+                              }`}
+                              style={{ width: `${countdown.percent}%` }}
+                            />
+                          </div>
+                          <div className="flex items-center justify-between text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1A6]">
+                            <span>{countdown.daysServed} / {countdown.totalSchoolDays} {isTl ? 'araw naipasok' : 'days served'} ({countdown.percent}%)</span>
+                            <span>{isTl ? 'Matatapos' : 'Ends'}: {c.sanctionEndDate ? c.sanctionEndDate.slice(5) : '—'}</span>
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             )}
 
             {/* ================================================================

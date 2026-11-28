@@ -397,6 +397,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
   const [knowsSuspect, setKnowsSuspect] = useState<'yes' | 'no' | 'unsure'>('no');
   const [suspectName, setSuspectName] = useState<string>('');
   const [suspectDetails, setSuspectDetails] = useState<string>('');
+  const [suspectStudentNumber, setSuspectStudentNumber] = useState<string>('');
+  const [masterlistStudents, setMasterlistStudents] = useState<Array<{ student_number: string; full_name: string; grade_section: string }>>([]);
+  const [suspectQuery, setSuspectQuery] = useState<string>('');
+  const [showSuspectSuggestions, setShowSuspectSuggestions] = useState<boolean>(false);
   const [whatHappened, setWhatHappened] = useState<string>('');
   const [happenedWhen, setHappenedWhen] = useState<string>('');
   const [happenedWhere, setHappenedWhere] = useState<string>('');
@@ -447,6 +451,72 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
     setDraftRestored(false);
   };
   const [submittedConcernCode, setSubmittedConcernCode] = useState<string | null>(null);
+
+  // Load masterlist for fast, smart student matching during report submission
+  useEffect(() => {
+    let active = true;
+    const loadMasterlist = async () => {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/students?select=student_number,full_name,grade_section&order=full_name.asc&limit=1000`, {
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          },
+        });
+        if (res.ok && active) {
+          const data = await res.json();
+          setMasterlistStudents(data || []);
+        }
+      } catch {
+        // quiet fallback
+      }
+    };
+    void loadMasterlist();
+    return () => { active = false; };
+  }, []);
+
+  const matchingSuspectStudents = React.useMemo(() => {
+    const q = (suspectQuery || suspectName).trim().toLowerCase();
+    if (q.length < 2 || !masterlistStudents.length) return [];
+    return masterlistStudents
+      .filter((s) => s.full_name.toLowerCase().includes(q))
+      .slice(0, 6);
+  }, [suspectQuery, suspectName, masterlistStudents]);
+
+  const quickSentenceStarters = React.useMemo(() => {
+    const t = (reportType || '').toLowerCase();
+    if (/vap|smok|sigarilyo/.test(t)) {
+      return [
+        { tl: 'Nakita ko siyang humihipak ng vape sa loob ng campus/CR.', en: 'I saw them vaping inside the campus / restroom.' },
+        { tl: 'Nag-aaya siya ng iba pang kaklase na mag-vape tuwing recess o break.', en: 'They encourage other classmates to vape during break.' },
+        { tl: 'May hawak at nagtatago siya ng vape at e-juice sa bag.', en: 'They were hiding a vape and e-juice in their bag.' },
+      ];
+    }
+    if (/bully|harass|asar|tease/.test(t)) {
+      return [
+        { tl: 'Paulit-ulit niya akong tinutukso at pinapahiya sa harap ng mga kaklase.', en: 'They repeatedly tease and humiliate me in front of classmates.' },
+        { tl: 'Sinabihan niya ako ng masasakit na salita at pinagbantaan ako online o sa chat.', en: 'They said hurtful words and threatened me online / in chat.' },
+        { tl: 'Kinuha o itinago niya ang gamit ko nang walang paalam.', en: 'They took or hid my things without permission.' },
+      ];
+    }
+    if (/fight|away|suntok|nanulak|physical/.test(t)) {
+      return [
+        { tl: 'Nagsimula siyang manghamon ng away at nanulak nang walang dahilan.', en: 'They started provoking a fight and shoved without reason.' },
+        { tl: 'Nanigaw siya at nagbanta na aabangan ako sa labas ng gate.', en: 'They yelled and threatened to wait for me outside the gate.' },
+      ];
+    }
+    if (/cut|truan|late|takas/.test(t)) {
+      return [
+        { tl: 'Umalis siya ng classroom habang ongoing ang klase at hindi na bumalik.', en: 'They left the classroom during ongoing class and did not return.' },
+        { tl: 'Tumambay sa labas ng campus imbes na pumasok sa susunod na subject.', en: 'They loitered outside campus instead of attending the next subject.' },
+      ];
+    }
+    return [
+      { tl: 'Kinausap niya ako nang pabalang at nambastos sa harap ng iba.', en: 'They spoke rudely and were disrespectful in front of others.' },
+      { tl: 'May ginawa siyang hindi maganda na nakasagabal sa kapayapaan sa classroom.', en: 'They caused a disturbance that disrupted peace in the classroom.' },
+      { tl: 'Paulit-ulit niya akong ginugulo kahit sinabihan ko nang tumigil.', en: 'They repeatedly bother me even after being asked to stop.' },
+    ];
+  }, [reportType]);
 
   // History State
   const [history, setHistory] = useState<StudentConcernHistory[]>([]);
@@ -1022,7 +1092,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
     const isPeer = reportingRole === 'peer';
     const finalNarrative = [
       isPeer ? `[REPORT FOR FRIEND/CLASSMATE: ${friendName} (${friendGradeSection || 'N/A'})]` : '[SELF-REPORT BY STUDENT]',
-      knowsSuspect === 'yes' ? `[RESPONDENT / INIREREKLAMO: ${suspectName}${suspectDetails ? ` - Palatandaan: ${suspectDetails}` : ''}]` : (knowsSuspect === 'unsure' ? `[RESPONDENT / INIREREKLAMO: Hindi tiyak ang pangalan - Palatandaan: ${suspectDetails || 'N/A'}]` : `[RESPONDENT / INIREREKLAMO: Hindi kilala ang pangalan - Palatandaan: ${suspectDetails || 'N/A'}]`),
+      knowsSuspect === 'yes' ? `[RESPONDENT / INIREREKLAMO: ${suspectName}${suspectDetails ? ` - Palatandaan: ${suspectDetails}` : ''}${suspectStudentNumber ? ` - ID: ${suspectStudentNumber}` : ''}]` : (knowsSuspect === 'unsure' ? `[RESPONDENT / INIREREKLAMO: Hindi tiyak ang pangalan - Palatandaan: ${suspectDetails || 'N/A'}]` : `[RESPONDENT / INIREREKLAMO: Hindi kilala ang pangalan - Palatandaan: ${suspectDetails || 'N/A'}]`),
+      ...(suspectStudentNumber ? [`[RESPONDENT_STUDENT_NUMBER: ${suspectStudentNumber}]`] : []),
       `[SALAYSAY / WHAT HAPPENED]:\n${moderation.sanitizedText}`,
       ...(evidencePhotos.length > 0 ? evidencePhotos.map((p, idx) => `[EVIDENCE_PHOTO_${idx + 1}]: ${p}`) : [])
     ].join('\n\n');
@@ -1046,7 +1117,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
           category: reportType,
           concern_type: reportType,
           urgency: isUrgent ? 'Urgent' : 'Normal',
-          who_involved: knowsSuspect === 'yes' ? `${suspectName}${suspectDetails ? ` (${suspectDetails})` : ''}` : (knowsSuspect === 'unsure' ? `Hindi tiyak${suspectDetails ? ` (${suspectDetails})` : ''}` : `Hindi kilala${suspectDetails ? ` (${suspectDetails})` : ''}`),
+          who_involved: knowsSuspect === 'yes' ? `${suspectName}${suspectDetails ? ` (${suspectDetails})` : ''}${suspectStudentNumber ? ` [#${suspectStudentNumber}]` : ''}` : (knowsSuspect === 'unsure' ? `Hindi tiyak${suspectDetails ? ` (${suspectDetails})` : ''}` : `Hindi kilala${suspectDetails ? ` (${suspectDetails})` : ''}`),
           summary_en: whatHappened.slice(0, 160),
           summary_tl: whatHappened.slice(0, 160),
           what_happened: finalNarrative,
@@ -1909,10 +1980,98 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                     </div>
                   </div>
                   {knowsSuspect === 'yes' && (
-                    <label className="block">
-                      <span className="block mb-1.5 text-[15px] font-semibold lg-ink">{isTl ? 'Pangalan niya' : 'Their name'} *</span>
-                      <input type="text" required placeholder={isTl ? 'hal. Juan Dela Cruz, o palayaw' : 'e.g. Juan Dela Cruz, or a nickname'} value={suspectName} onChange={(e) => setSuspectName(e.target.value)} className={fieldCls} />
-                    </label>
+                    <div className="space-y-2">
+                      <label className="block">
+                        <span className="block mb-1.5 text-[15px] font-semibold lg-ink">{isTl ? 'Pangalan niya' : 'Their name'} *</span>
+                        {suspectStudentNumber ? (
+                          <div className="flex items-center justify-between p-3.5 rounded-[20px] bg-[#0A84FF]/10 dark:bg-[#0A84FF]/20 border border-[#0A84FF]/30 transition-all">
+                            <div className="flex items-center gap-3">
+                              <span className="w-10 h-10 rounded-full bg-[#0A84FF] text-white flex items-center justify-center shrink-0">
+                                <UserCheck className="w-5 h-5" />
+                              </span>
+                              <div>
+                                <p className="text-[15px] font-bold lg-ink leading-tight">{suspectName}</p>
+                                <p className="text-[12px] text-[#0A84FF] dark:text-[#5B8DEF] font-medium">{suspectDetails}</p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                soundFX.playBackspace();
+                                setSuspectName('');
+                                setSuspectDetails('');
+                                setSuspectStudentNumber('');
+                                setSuspectQuery('');
+                              }}
+                              className="px-3.5 py-1.5 rounded-full text-[12px] font-bold text-[#FF3B30] hover:bg-black/5 dark:hover:bg-white/10 active:scale-95 transition-all"
+                            >
+                              {isTl ? 'Palitan' : 'Change'}
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="relative">
+                            <input
+                              type="text"
+                              required
+                              placeholder={isTl ? 'I-type ang pangalan o apelyido (hal. DELA CRUZ)...' : 'Type their first or last name (e.g. DELA CRUZ)...'}
+                              value={suspectName}
+                              onChange={(e) => {
+                                setSuspectName(e.target.value);
+                                setSuspectQuery(e.target.value);
+                                setShowSuspectSuggestions(true);
+                              }}
+                              onFocus={() => setShowSuspectSuggestions(true)}
+                              className={fieldCls}
+                            />
+                            {suspectName && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSuspectName('');
+                                  setSuspectQuery('');
+                                  setSuspectStudentNumber('');
+                                  setShowSuspectSuggestions(false);
+                                }}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8E8E93] hover:text-[#1D1D1F] dark:hover:text-white p-1"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            )}
+
+                            {showSuspectSuggestions && matchingSuspectStudents.length > 0 && (
+                              <div className="mt-2 rounded-[20px] bg-white/95 dark:bg-[#1A2639]/95 backdrop-blur-xl border border-black/10 dark:border-white/15 shadow-xl overflow-hidden divide-y divide-black/5 dark:divide-white/10 z-20">
+                                <div className="px-3.5 py-2 bg-black/[0.02] dark:bg-white/[0.02] text-[11px] font-semibold tracking-wider text-[#8E8E93] uppercase">
+                                  {isTl ? 'Mga nakatugmang estudyante (Piliin para mag-autofill):' : 'Matching students (Click to auto-fill):'}
+                                </div>
+                                {matchingSuspectStudents.map((s) => (
+                                  <button
+                                    key={s.student_number}
+                                    type="button"
+                                    onClick={() => {
+                                      soundFX.playToggleSwitch(true);
+                                      setSuspectName(s.full_name);
+                                      setSuspectDetails(s.grade_section);
+                                      setSuspectStudentNumber(s.student_number);
+                                      setShowSuspectSuggestions(false);
+                                      setSuspectQuery('');
+                                    }}
+                                    className="w-full px-4 py-3 text-left flex items-center justify-between hover:bg-[#0A84FF]/10 dark:hover:bg-[#0A84FF]/20 active:scale-[0.99] transition-all"
+                                  >
+                                    <div>
+                                      <p className="text-[14px] font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">{s.full_name}</p>
+                                      <p className="text-[12px] text-[#0A84FF] dark:text-[#5B8DEF] font-medium">{s.grade_section}</p>
+                                    </div>
+                                    <span className="px-3 py-1 rounded-full text-[12px] font-bold bg-[#0A84FF]/10 text-[#0A84FF] dark:bg-[#0A84FF]/25 dark:text-[#5B8DEF]">
+                                      {isTl ? 'Piliin' : 'Select'}
+                                    </span>
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </label>
+                    </div>
                   )}
                   <label className="block">
                     <span className="block mb-1.5 text-[15px] font-semibold lg-ink">{knowsSuspect === 'yes' ? (isTl ? 'Grade, section o itsura (hindi kailangan)' : 'Grade, section or looks (optional)') : isTl ? 'Ilarawan siya' : 'Describe them'}</span>
@@ -1931,10 +2090,42 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
 
               {formStep === 3 && (
                 <div className="space-y-6">
-                  <label className="block">
-                    <span className="block mb-1.5 text-[15px] font-semibold lg-ink">{isTl ? 'Ikuwento ang nangyari' : 'Tell us what happened'} *</span>
+                  <div>
+                    <label className="block mb-2">
+                      <span className="block mb-1.5 text-[15px] font-semibold lg-ink">{isTl ? 'Ikuwento ang nangyari' : 'Tell us what happened'} *</span>
+                    </label>
+
+                    {/* Quick Starter Sentences (suggested clickable phrases for faster dummy or student reporting) */}
+                    <div className="mb-3 space-y-1.5">
+                      <p className="text-[12px] font-bold text-[#0A84FF] dark:text-[#5B8DEF] flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        {isTl ? 'Mabilisang Salaysay (I-click para maidagdag sa kahon):' : 'Quick Starter Sentences (Click to append):'}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {quickSentenceStarters.map((starter, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => {
+                              soundFX.playToggleSwitch(true);
+                              const phrase = isTl ? starter.tl : starter.en;
+                              setWhatHappened((prev) => {
+                                const clean = prev.trim();
+                                if (!clean) return phrase;
+                                if (clean.includes(phrase)) return clean;
+                                return `${clean} ${phrase}`;
+                              });
+                            }}
+                            className="px-3.5 py-1.5 rounded-full text-[12px] font-medium bg-black/[0.04] dark:bg-white/[0.08] hover:bg-[#0A84FF]/15 dark:hover:bg-[#0A84FF]/25 border border-black/5 dark:border-white/10 text-[#1D1D1F] dark:text-[#F5F5F7] transition-all active:scale-[0.97] text-left"
+                          >
+                            + {isTl ? starter.tl : starter.en}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
                     <textarea rows={6} required placeholder={isTl ? 'Ano ang ginawa o sinabi? Sino-sino ang kasama?' : 'What was done or said? Who was there?'} value={whatHappened} onChange={(e) => setWhatHappened(e.target.value)} className={`${fieldCls} h-auto py-4 leading-relaxed`} />
-                  </label>
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {([
                       [isTl ? 'Kailan' : 'When', isTl ? 'hal. Kanina, 10:15 AM recess' : 'e.g. Today, 10:15 AM recess', happenedWhen, setHappenedWhen],

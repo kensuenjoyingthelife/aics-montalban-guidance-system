@@ -12,7 +12,7 @@ import {
   type DisciplineCaseRecord,
   type StudentRecord,
 } from '../../data/stage3MockData';
-import { suggestSlots, freeSlotsOn, slotLabel, todayISO, addDays, isOfficeDay, parseISO, officeHoursText, daySlots, sanctionEndFrom } from '../../services/scheduling';
+import { suggestSlots, freeSlotsOn, slotLabel, todayISO, addDays, isOfficeDay, parseISO, officeHoursText, daySlots, sanctionEndFrom, calculateSanctionCountdown } from '../../services/scheduling';
 import { findSensitiveWords, type Channel } from '../../services/parentComms';
 import { DateField } from '../ui/DateField';
 import { ParentContactGate, phoneProblem, parentEmailMarkedNone, markParentEmailNone, isEmail } from './ParentContactGate';
@@ -481,6 +481,62 @@ export const CaseFlowPanel: React.FC<{
           })}
         </ol>
       </div>
+
+      {/* Live Sanction Countdown Progress Bar (Handbook Days Counter) */}
+      {(() => {
+        const prog = calculateSanctionCountdown(c);
+        if (!prog || !c.sanctionEndDate) return null;
+        return (
+          <div className="rounded-2xl p-4 bg-gradient-to-r from-blue-50/70 via-sky-50/50 to-indigo-50/70 dark:from-[#0A162D] dark:via-[#0F1E3A] dark:to-[#0A162D] border border-blue-200/80 dark:border-blue-900/40 space-y-2.5 shadow-sm">
+            <div className="flex items-center justify-between text-[13px]">
+              <div className="flex items-center gap-2">
+                <Clock className={`w-4 h-4 ${prog.isComplete ? 'text-emerald-500' : prog.daysRemaining <= 1 ? 'text-amber-500' : 'text-blue-500'}`} />
+                <span className="font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  {prog.isComplete
+                    ? (isTl ? 'Tapos na ang Sanction Period' : 'Sanction Period Completed')
+                    : (isTl ? 'Araw ng Sanction (Countdown)' : 'Sanction Daily Countdown')}
+                </span>
+              </div>
+              <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                prog.isComplete
+                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200'
+                  : prog.daysRemaining <= 1
+                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200'
+                  : 'bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200'
+              }`}>
+                {prog.isComplete
+                  ? (isTl ? 'Handa na sa Clearance' : 'Ready for Clearance')
+                  : (isTl ? `${prog.daysRemaining} araw natitira` : `${prog.daysRemaining} school days left`)}
+              </span>
+            </div>
+
+            {/* Visual Loading Bar */}
+            <div className="w-full h-3 rounded-full bg-slate-200/80 dark:bg-white/10 overflow-hidden p-0.5">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ease-out ${
+                  prog.isComplete
+                    ? 'bg-gradient-to-r from-emerald-500 to-teal-400 shadow-[0_0_8px_rgba(16,185,129,0.4)]'
+                    : prog.daysRemaining <= 1
+                    ? 'bg-gradient-to-r from-amber-500 to-rose-500 shadow-[0_0_8px_rgba(245,158,11,0.4)]'
+                    : 'bg-gradient-to-r from-blue-600 to-sky-400 shadow-[0_0_8px_rgba(14,165,233,0.4)]'
+                }`}
+                style={{ width: `${prog.percent}%` }}
+              />
+            </div>
+
+            <div className="flex items-center justify-between text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1A6]">
+              <span>
+                {isTl
+                  ? `${prog.daysServed} sa ${prog.totalSchoolDays} araw naipasok`
+                  : `${prog.daysServed} of ${prog.totalSchoolDays} school days served`} ({prog.percent}%)
+              </span>
+              <span>
+                {isTl ? `Huling Araw: ${fmt(c.sanctionEndDate, isTl)}` : `Ends: ${fmt(c.sanctionEndDate, isTl)}`}
+              </span>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Previous Step Inspector Box */}
       {inspectStep && (
@@ -1615,6 +1671,35 @@ export const CaseFlowPanel: React.FC<{
                   </span>
                 </div>
               </div>
+
+              {/* Progress Loading Bar */}
+              {(() => {
+                const prog = calculateSanctionCountdown(c);
+                if (!prog || !c.sanctionEndDate) return null;
+                return (
+                  <div className="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-white/10 space-y-2.5">
+                    <div className="flex items-center justify-between text-[13px]">
+                      <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] flex items-center gap-1.5">
+                        <Clock className="w-4 h-4 text-blue-500" />
+                        {isTl ? 'Araw ng Sanction (Loading Bar)' : 'Sanction Daily Progress'}
+                      </span>
+                      <span className="text-[12px] font-bold text-blue-600 dark:text-blue-400">
+                        {prog.isComplete ? (isTl ? 'Tapos na' : 'Complete') : `${prog.daysRemaining} ${isTl ? 'araw natitira' : 'days left'}`}
+                      </span>
+                    </div>
+                    <div className="w-full h-3 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${prog.isComplete ? 'bg-emerald-500' : prog.daysRemaining <= 1 ? 'bg-amber-500' : 'bg-blue-600'}`}
+                        style={{ width: `${prog.percent}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-[#6E6E73] dark:text-[#A1A1A6]">
+                      <span>{prog.daysServed} sa {prog.totalSchoolDays} araw ({prog.percent}%)</span>
+                      <span>{isTl ? 'Matatapos' : 'Ends'}: {fmt(c.sanctionEndDate, isTl)}</span>
+                    </div>
+                  </div>
+                );
+              })()}
               {/* The sanction waits until the parent knows the decision. This is where that gets recorded (no dead end). */}
               {c.sanctionStatus === 'Pending parent notice' && (
                 <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-900/50 p-4 space-y-3" data-parent-notice>

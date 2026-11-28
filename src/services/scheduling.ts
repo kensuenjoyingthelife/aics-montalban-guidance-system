@@ -193,3 +193,65 @@ export function sanctionEndFrom(days: number, fromISO: string = todayISO()): str
   }
   return d;
 }
+
+export interface SanctionProgressInfo {
+  totalSchoolDays: number;
+  daysServed: number;
+  daysRemaining: number;
+  percent: number;
+  isComplete: boolean;
+  statusBadge: 'Complete' | 'Ending Soon' | 'Serving';
+}
+
+/** Calculate school days between two ISO dates (skipping closed office days/weekends) */
+export function countSchoolDaysBetween(startISO: string, endISO: string): number {
+  if (!startISO || !endISO) return 1;
+  let cur = startISO <= endISO ? startISO : endISO;
+  const target = startISO <= endISO ? endISO : startISO;
+  let count = 0;
+  let guard = 0;
+  while (cur <= target && guard++ < 365) {
+    if (isOfficeDay(cur)) count++;
+    cur = addDays(cur, 1);
+  }
+  return Math.max(1, count);
+}
+
+/** Compute live daily progress and countdown for a student's sanction */
+export function calculateSanctionCountdown(c: {
+  incidentDate?: string;
+  createdAt?: string;
+  decidedAt?: string | null;
+  parentNotifiedAt?: string | null;
+  sanctionEndDate?: string | null;
+  sanctionStatus?: string | null;
+  status?: string;
+}): SanctionProgressInfo | null {
+  if (!c.sanctionEndDate) return null;
+  const today = todayISO();
+  const startISO = (c.parentNotifiedAt || c.decidedAt || c.createdAt || c.incidentDate || today).slice(0, 10);
+  const endISO = c.sanctionEndDate.slice(0, 10);
+
+  const totalSchoolDays = countSchoolDaysBetween(startISO, endISO);
+
+  let daysRemaining = 0;
+  if (today < endISO) {
+    daysRemaining = countSchoolDaysBetween(today, endISO);
+  } else {
+    daysRemaining = 0;
+  }
+
+  const daysServed = Math.max(0, Math.min(totalSchoolDays, totalSchoolDays - daysRemaining));
+  const isComplete = c.sanctionStatus === 'Done' || c.status === 'Resolved' || daysRemaining === 0;
+  const percent = isComplete ? 100 : Math.min(100, Math.max(5, Math.round((daysServed / totalSchoolDays) * 100)));
+
+  return {
+    totalSchoolDays,
+    daysServed,
+    daysRemaining,
+    percent,
+    isComplete,
+    statusBadge: isComplete ? 'Complete' : daysRemaining <= 1 ? 'Ending Soon' : 'Serving',
+  };
+}
+
