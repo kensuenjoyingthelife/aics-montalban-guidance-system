@@ -756,42 +756,42 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
     return { state: 'error', label: isTl ? 'Di tumugma' : 'Mismatch' };
   }, [regConfirmPassword, regPassword, isTl]);
 
-  // Helper for adaptive border & background styling (Full Light & Dark mode support)
+  // Helper for adaptive border & background styling
   const getFieldBorderClass = (state: 'empty' | 'valid' | 'progress' | 'error', isLocked = false) => {
     if (isLocked) {
-      return 'border-slate-300 dark:border-white/10 bg-slate-100/90 dark:bg-black/40 text-slate-700 dark:text-slate-200 cursor-not-allowed select-none opacity-85';
+      return 'border-white/10 bg-black/40 text-slate-200 cursor-not-allowed select-none opacity-85';
     }
     switch (state) {
       case 'valid':
-        return 'border-emerald-500 bg-emerald-500/10 text-slate-900 dark:text-white shadow-[0_0_12px_rgba(16,185,129,0.22)] ring-1 ring-emerald-500/40';
+        return 'border-emerald-500 bg-emerald-500/10 text-white shadow-[0_0_12px_rgba(16,185,129,0.22)] ring-1 ring-emerald-500/40';
       case 'progress':
-        return 'border-amber-500 bg-amber-500/10 text-slate-900 dark:text-white shadow-[0_0_12px_rgba(251,191,36,0.22)] ring-1 ring-amber-500/40';
+        return 'border-amber-400 bg-amber-400/10 text-white shadow-[0_0_12px_rgba(251,191,36,0.22)] ring-1 ring-amber-400/40';
       case 'error':
-        return 'border-rose-500 bg-rose-500/10 text-slate-900 dark:text-white shadow-[0_0_12px_rgba(244,63,94,0.22)] ring-1 ring-rose-500/40';
+        return 'border-rose-500 bg-rose-500/10 text-white shadow-[0_0_12px_rgba(244,63,94,0.22)] ring-1 ring-rose-500/40';
       default:
-        return 'border-slate-300 dark:border-white/15 focus:border-sky-500 bg-white/80 dark:bg-black/30 text-slate-900 dark:text-white';
+        return 'border-white/15 focus:border-sky-400 bg-black/30 text-white';
     }
   };
 
-  // Status indicator: Plain concise text with WCAG contrast in both Light & Dark
+  // Status indicator: Plain concise text (no box/pill, no check icons, clean mobile typography)
   const renderStatusBadge = (feedback: { state: 'empty' | 'valid' | 'progress' | 'error'; label: string }) => {
     if (feedback.state === 'empty' || !feedback.label) return null;
     if (feedback.state === 'valid') {
       return (
-        <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
+        <span className="text-[11px] font-semibold text-emerald-400 shrink-0">
           {feedback.label}
         </span>
       );
     }
     if (feedback.state === 'progress') {
       return (
-        <span className="text-[11px] font-bold text-amber-600 dark:text-amber-300 shrink-0">
+        <span className="text-[11px] font-semibold text-amber-300 shrink-0">
           {feedback.label}
         </span>
       );
     }
     return (
-      <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400 shrink-0">
+      <span className="text-[11px] font-semibold text-rose-400 shrink-0">
         {feedback.label}
       </span>
     );
@@ -1616,15 +1616,15 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
           {mode === 'register' && (
             <div className="space-y-6">
               {/* Header inside Card */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-white/10 pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 dark:border-white/10 pb-4">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-300">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
                       Official Student Registration
                     </span>
                   </div>
-                  <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                  <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
                     {isTl ? 'Gumawa ng Student Account' : 'Create Student Account'}
                   </h2>
                 </div>
@@ -1634,7 +1634,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                     soundFX.playBackspace();
                     setMode('login');
                   }}
-                  className="btn-press px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 border border-slate-300 dark:border-white/10 text-slate-700 dark:text-white text-xs font-semibold self-start sm:self-auto transition-colors cursor-pointer"
+                  className="btn-press px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-white text-xs font-semibold self-start sm:self-auto transition-colors cursor-pointer"
                 >
                   {isTl ? '← Bumalik sa Sign In' : '← Back to Login'}
                 </button>
@@ -1670,21 +1670,21 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                 </div>
 
                 {/* SECTION 1: STUDENT ID & GRADE LEVEL */}
-                <div className="rounded-2xl bg-white/70 dark:bg-white/[0.04] border border-slate-300 dark:border-white/10 p-5 space-y-4 shadow-sm backdrop-blur-md">
+                <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-5 space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <GraduationCap className="w-4 h-4 text-sky-400" />
-                      <span className="text-xs font-bold uppercase tracking-wider text-sky-800 dark:text-sky-200">
+                      <span className="text-xs font-bold uppercase tracking-wider text-sky-200">
                         {isTl ? 'Baitang at Student ID' : 'Grade Level & Student ID'}
                       </span>
                     </div>
-                    <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                    <span className="text-[11px] font-medium text-slate-300">
                       {availableStudentsForGrade.length} {isTl ? 'natitirang ID' : 'available IDs'}
                     </span>
                   </div>
 
                   {/* Segmented Grade Level Switcher (Apple iOS Segmented Control) */}
-                  <div className="p-1 rounded-xl bg-slate-200/80 dark:bg-black/40 border border-slate-300 dark:border-white/10 grid grid-cols-2 gap-1">
+                  <div className="p-1 rounded-xl bg-black/40 border border-white/10 grid grid-cols-2 gap-1">
                     <button
                       type="button"
                       onClick={() => {
@@ -1698,7 +1698,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                       className={`py-2.5 px-4 rounded-lg font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
                         regGradeLevel === '11'
                           ? 'bg-[#2557BE] text-white shadow-sm ring-1 ring-sky-300/40'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/40 dark:hover:bg-white/5'
+                          : 'text-slate-400 hover:text-white hover:bg-white/5'
                       }`}
                     >
                       <GraduationCap className="w-3.5 h-3.5" />
@@ -1718,7 +1718,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                       className={`py-2.5 px-4 rounded-lg font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
                         regGradeLevel === '12'
                           ? 'bg-[#2557BE] text-white shadow-sm ring-1 ring-sky-300/40'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/40 dark:hover:bg-white/5'
+                          : 'text-slate-400 hover:text-white hover:bg-white/5'
                       }`}
                     >
                       <GraduationCap className="w-3.5 h-3.5" />
@@ -1729,7 +1729,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                   {/* Searchable Student Number Dropdown */}
                   <div className="space-y-1.5 relative" ref={studentDropdownRef}>
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                      <label className="text-xs font-semibold text-slate-200">
                         {isTl ? 'Student ID Number' : 'Student ID Number'}
                       </label>
                       {regStudentNumber && (
@@ -1745,10 +1745,10 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                       className={`w-full px-4 py-3 rounded-xl text-left font-mono font-bold flex items-center justify-between transition-all duration-200 focus:outline-none cursor-pointer ${
                         regStudentNumber
                           ? 'border-emerald-500/80 bg-emerald-500/[0.05] shadow-[0_0_12px_rgba(16,185,129,0.22)] ring-1 ring-emerald-500/30'
-                          : 'border-slate-300 dark:border-white/15 bg-white/80 dark:bg-black/30 text-slate-900 dark:text-white hover:border-slate-400 dark:hover:border-white/30'
+                          : 'border-white/15 bg-black/30 hover:border-white/30'
                       }`}
                     >
-                      <span className={regStudentNumber ? 'text-slate-900 dark:text-white text-sm' : 'text-slate-500 dark:text-slate-400 font-sans font-normal text-xs'}>
+                      <span className={regStudentNumber ? 'text-white text-sm' : 'text-slate-400 font-sans font-normal text-xs'}>
                         {regStudentNumber
                           ? `${regStudentNumber} — ${regLastName ? `${regLastName}, ${regFirstName}` : ''}`
                           : (isTl ? `Pumili ng Grade ${regGradeLevel} Student Number...` : `Select Grade ${regGradeLevel} Student Number...`)}
@@ -1760,9 +1760,9 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
 
                     {/* Dropdown Menu: Max 5 items visible (~210px), with internal search bar */}
                     {studentDropdownOpen && (
-                      <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-xl bg-white dark:bg-[#0B1E48] border border-slate-300 dark:border-white/20 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                      <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-xl bg-[#0B1E48] border border-white/20 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
                         {/* Search Filter Header */}
-                        <div className="p-2.5 border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/20 flex items-center gap-2">
+                        <div className="p-2.5 border-b border-white/10 bg-black/20 flex items-center gap-2">
                           <Search className="w-3.5 h-3.5 text-slate-400 shrink-0 ml-1" />
                           <input
                             type="text"
@@ -1770,7 +1770,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                             placeholder={isTl ? 'Mag-search ng ID o Pangalan...' : 'Search ID or Name...'}
                             value={studentSearchQuery}
                             onChange={(e) => setStudentSearchQuery(e.target.value)}
-                            className="w-full bg-transparent text-xs font-semibold text-white text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
+                            className="w-full bg-transparent text-xs font-semibold text-white placeholder:text-slate-400 focus:outline-none"
                           />
                           {studentSearchQuery && (
                             <button
@@ -1784,7 +1784,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                         </div>
 
                         {/* Dropdown Items List: max 5 items visible (each item ~42px, max-h-[210px]) */}
-                        <div className="max-h-[210px] overflow-y-auto divide-y divide-slate-100 dark:divide-white/5">
+                        <div className="max-h-[210px] overflow-y-auto divide-y divide-white/5">
                           {availableStudentsForGrade.length === 0 ? (
                             <div className="p-4 text-center text-xs font-medium text-slate-400">
                               {studentSearchQuery
@@ -1797,7 +1797,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                                 key={student.student_number}
                                 type="button"
                                 onClick={() => handleSelectStudentNumber(student)}
-                                className={`w-full px-4 py-2.5 text-left text-xs flex items-center justify-between hover:bg-slate-100 dark:hover:bg-white/10 transition-colors cursor-pointer ${
+                                className={`w-full px-4 py-2.5 text-left text-xs flex items-center justify-between hover:bg-white/10 transition-colors cursor-pointer ${
                                   regStudentNumber === student.student_number ? 'bg-sky-500/20 font-bold' : ''
                                 }`}
                               >
@@ -1805,11 +1805,11 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                                   <span className="font-mono font-bold text-sky-300 text-xs block">
                                     {student.student_number}
                                   </span>
-                                  <span className="text-[11px] text-slate-700 dark:text-slate-200 truncate block">
+                                  <span className="text-[11px] text-slate-200 truncate block">
                                     {student.full_name}
                                   </span>
                                 </div>
-                                <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300 font-medium shrink-0">
+                                <span className="text-[10px] px-2 py-0.5 rounded-md bg-white/10 text-slate-300 font-medium shrink-0">
                                   {student.grade_section}
                                 </span>
                               </button>
@@ -1822,11 +1822,11 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                 </div>
 
                 {/* SECTION 2: AUTO-FILLED STUDENT PROFILE (LOCKED FROM MASTERLIST) */}
-                <div className="rounded-2xl bg-white/70 dark:bg-white/[0.04] border border-slate-300 dark:border-white/10 p-5 space-y-4 shadow-sm backdrop-blur-md">
+                <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <User className="w-4 h-4 text-sky-400" />
-                      <span className="text-xs font-bold uppercase tracking-wider text-sky-800 dark:text-sky-200">
+                      <span className="text-xs font-bold uppercase tracking-wider text-sky-200">
                         {isTl ? 'Pangalan at Strand' : 'Student Identity'}
                       </span>
                     </div>
@@ -1845,7 +1845,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
                     <div className="md:col-span-5 space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                        <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                           {regStudentNumber && <Lock className="w-3 h-3 text-slate-400" />}
                           <span>{isTl ? 'Apelyido (Last Name)' : 'Last Name'}</span>
                         </label>
@@ -1875,7 +1875,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
 
                     <div className="md:col-span-5 space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                        <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                           {regStudentNumber && <Lock className="w-3 h-3 text-slate-400" />}
                           <span>{isTl ? 'Pangalan (First Name)' : 'First Name'}</span>
                         </label>
@@ -1905,7 +1905,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
 
                     <div className="md:col-span-2 space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">M.I.</label>
+                        <label className="text-xs font-semibold text-slate-300">M.I.</label>
                         {regStudentNumber && <Lock className="w-3 h-3 text-slate-400" />}
                       </div>
                       <input
@@ -1930,7 +1930,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                        <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                           <BookOpen className="w-3.5 h-3.5 text-slate-400" />
                           <span>{isTl ? 'Strand' : 'Academic Strand'}</span>
                         </label>
@@ -1960,7 +1960,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
 
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-1">
-                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                        <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                           {regStudentNumber && <Lock className="w-3 h-3 text-slate-400" />}
                           <Phone className="w-3.5 h-3.5 text-slate-400" />
                           <span>{isTl ? 'Contact Number' : 'Contact Number'}</span>
@@ -1997,11 +1997,11 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                 </div>
 
                 {/* SECTION 3: CREDENTIALS (GMAIL & PASSWORD) */}
-                <div className="rounded-2xl bg-white/70 dark:bg-white/[0.04] border border-slate-300 dark:border-white/10 p-5 space-y-4 shadow-sm backdrop-blur-md">
+                <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-5 space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Lock className="w-4 h-4 text-sky-400" />
-                      <span className="text-xs font-bold uppercase tracking-wider text-sky-800 dark:text-sky-200">
+                      <span className="text-xs font-bold uppercase tracking-wider text-sky-200">
                         {isTl ? 'Login Credentials' : 'Login Credentials'}
                       </span>
                     </div>
@@ -2010,7 +2010,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                   {/* Gmail Address */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-1">
-                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                      <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                         <Mail className="w-3.5 h-3.5 text-slate-400" />
                         <span>{isTl ? 'Personal Gmail Address' : 'Personal Gmail Address'}</span>
                       </label>
@@ -2026,7 +2026,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                         className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition-all duration-200 focus:outline-none ${getFieldBorderClass(emailFeedback.state)}`}
                       />
                     </div>
-                    <p className="text-[11px] text-sky-700 dark:text-sky-300/80">
+                    <p className="text-[11px] text-sky-300/80">
                       {isTl ? 'Dito ipapadala ang code kapag nakalimutan mo ang iyong password.' : 'Used for official password reset codes.'}
                     </p>
                   </div>
@@ -2035,7 +2035,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-1">
-                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        <label className="text-xs font-semibold text-slate-300">
                           {isTl ? 'Password' : 'Password'}
                         </label>
                         {renderStatusBadge(passwordFeedback)}
@@ -2065,7 +2065,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
 
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-1">
-                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        <label className="text-xs font-semibold text-slate-300">
                           {isTl ? 'Ulitin ang Password' : 'Confirm Password'}
                         </label>
                         {renderStatusBadge(confirmPasswordFeedback)}
@@ -2095,21 +2095,21 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                   </div>
 
                   {/* Clean Minimal Password Checklist (Linear style pills with small dots, no raw text symbols) */}
-                  <div className="p-3 rounded-xl bg-slate-100/90 dark:bg-black/25 border border-slate-300 dark:border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
-                    <div className={`flex items-center gap-1.5 ${passwordCriteria.length ? 'text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400'}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${passwordCriteria.length ? 'bg-emerald-400' : 'bg-slate-400 dark:bg-slate-600'}`} />
+                  <div className="p-3 rounded-xl bg-black/25 border border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                    <div className={`flex items-center gap-1.5 ${passwordCriteria.length ? 'text-emerald-400 font-semibold' : 'text-slate-400'}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${passwordCriteria.length ? 'bg-emerald-400' : 'bg-slate-600'}`} />
                       <span>{isTl ? '6+ karakter' : '6+ characters'}</span>
                     </div>
-                    <div className={`flex items-center gap-1.5 ${passwordCriteria.number ? 'text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400'}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${passwordCriteria.number ? 'bg-emerald-400' : 'bg-slate-400 dark:bg-slate-600'}`} />
+                    <div className={`flex items-center gap-1.5 ${passwordCriteria.number ? 'text-emerald-400 font-semibold' : 'text-slate-400'}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${passwordCriteria.number ? 'bg-emerald-400' : 'bg-slate-600'}`} />
                       <span>{isTl ? '1+ numero' : '1+ number'}</span>
                     </div>
-                    <div className={`flex items-center gap-1.5 ${passwordCriteria.uppercase ? 'text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400'}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${passwordCriteria.uppercase ? 'bg-emerald-400' : 'bg-slate-400 dark:bg-slate-600'}`} />
+                    <div className={`flex items-center gap-1.5 ${passwordCriteria.uppercase ? 'text-emerald-400 font-semibold' : 'text-slate-400'}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${passwordCriteria.uppercase ? 'bg-emerald-400' : 'bg-slate-600'}`} />
                       <span>{isTl ? '1+ malaking titik' : '1+ uppercase'}</span>
                     </div>
-                    <div className={`flex items-center gap-1.5 ${passwordCriteria.special ? 'text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400'}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${passwordCriteria.special ? 'bg-emerald-400' : 'bg-slate-400 dark:bg-slate-600'}`} />
+                    <div className={`flex items-center gap-1.5 ${passwordCriteria.special ? 'text-emerald-400 font-semibold' : 'text-slate-400'}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${passwordCriteria.special ? 'bg-emerald-400' : 'bg-slate-600'}`} />
                       <span>{isTl ? '1+ simbolo' : '1+ special symbol'}</span>
                     </div>
                   </div>
@@ -2132,12 +2132,12 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                     )}
                   </button>
 
-                  <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-center text-xs text-slate-700 dark:text-slate-300 leading-relaxed px-2" data-legal-agree>
+                  <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-center text-xs text-slate-300/90 leading-relaxed px-2" data-legal-agree>
                     <span>{isTl ? 'Sa paggawa ng account, sumasang-ayon ka sa' : 'By creating an account, you agree to the'}</span>
                     <button
                       type="button"
                       onClick={() => setLegalTab('privacy')}
-                      className="text-sky-600 dark:text-sky-300 font-semibold underline underline-offset-4 hover:text-sky-800 dark:hover:text-white cursor-pointer transition-colors"
+                      className="text-sky-300 font-semibold underline underline-offset-4 hover:text-white cursor-pointer transition-colors"
                     >
                       Privacy Notice
                     </button>
@@ -2145,7 +2145,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                     <button
                       type="button"
                       onClick={() => setLegalTab('terms')}
-                      className="text-sky-600 dark:text-sky-300 font-semibold underline underline-offset-4 hover:text-sky-800 dark:hover:text-white cursor-pointer transition-colors"
+                      className="text-sky-300 font-semibold underline underline-offset-4 hover:text-white cursor-pointer transition-colors"
                     >
                       Terms of Use
                     </button>
