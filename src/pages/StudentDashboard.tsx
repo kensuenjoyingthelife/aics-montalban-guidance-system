@@ -794,7 +794,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
         setUnreadChats((u) => {
           if ((u[String(c.id)] ?? 0) >= last.id) return u;
           soundFX.playStepUnlock();
-          setChatPopup({ concern: c, body: last.body });
           void notificationService.sendDiscreetNotification('AICS', 'You have a new message from the Guidance Office.');
           return { ...u, [String(c.id)]: last.id };
         });
@@ -1455,28 +1454,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                 <button type="button" onClick={resetInactivityTimer} className="h-12 text-[16px] font-semibold text-[#0A84FF]">{isTl ? 'Manatili' : 'Stay signed in'}</button>
               </div>
             </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {chatPopup && (
-          <motion.div
-            initial={{ opacity: 0, y: -24 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -24 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-            role="status"
-            aria-live="polite"
-            className="fixed top-3 inset-x-0 mx-auto z-[55] w-[min(440px,calc(100vw-24px))] rounded-[22px] bg-white/95 dark:bg-[#2C2C2E]/95 backdrop-blur-xl shadow-2xl p-3 flex items-center gap-3"
-          >
-            <span className="w-11 h-11 rounded-full nav-c-chat text-white flex items-center justify-center text-[14px] font-bold shrink-0">GO</span>
-            <button type="button" onClick={() => { openConcernChat(chatPopup.concern); setChatPopup(null); }} className="min-w-0 flex-1 text-left">
-              <span className="block text-[15px] font-semibold text-[#1D1D1F] dark:text-white">{isTl ? 'Bagong mensahe · Guidance' : 'New message · Guidance'}</span>
-              <span className="block text-[14px] text-[#3A3A3C] dark:text-[#D1D1D6] truncate"><span className="lg:hidden">{isTl ? 'Pindutin ang Buksan para mabasa.' : 'Tap Open to read it.'}</span><span className="hidden lg:inline">{chatPopup.body}</span></span>
-            </button>
-            <button type="button" onClick={() => { openConcernChat(chatPopup.concern); setChatPopup(null); }} className="h-9 px-4 rounded-full bg-[#0A84FF] text-white text-[14px] font-semibold shrink-0">{isTl ? 'Buksan' : 'Open'}</button>
-            <button type="button" onClick={() => setChatPopup(null)} aria-label={isTl ? 'Isara' : 'Close'} title={isTl ? 'Isara' : 'Close'} className="w-9 h-9 rounded-full lg-chip lg-ink-soft flex items-center justify-center shrink-0"><X className="w-4 h-4" /></button>
           </motion.div>
         )}
       </AnimatePresence>
