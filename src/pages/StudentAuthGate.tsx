@@ -1318,7 +1318,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
             transition={{ duration: 0.35 }}
             className={`w-full ${
               mode === 'register'
-                ? 'max-w-5xl xl:max-w-6xl max-md:!bg-transparent max-md:!border-0 max-md:!shadow-none max-md:!p-0 cosmic-glass-card login-glass p-6 sm:p-8 space-y-5 rounded-[28px]'
+                ? 'max-w-5xl xl:max-w-6xl max-md:!bg-transparent max-md:!border-0 max-md:!shadow-none max-md:!p-0 md:bg-gradient-to-b md:from-[#081838]/95 md:via-[#071F48]/90 md:to-[#040F26]/95 md:border md:border-sky-400/25 md:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.7),0_0_40px_-10px_rgba(14,165,233,0.15)] md:backdrop-blur-2xl p-6 sm:p-8 space-y-5 rounded-[28px]'
                 : mode === 'forgot'
                 ? 'max-w-[540px] cosmic-glass-card login-glass p-4 sm:p-6 sm:py-6 space-y-4 sm:space-y-5 rounded-[28px]'
                 : 'max-w-[430px] cosmic-glass-card login-glass p-4 sm:p-6 sm:py-6 space-y-4 sm:space-y-5 rounded-[28px]'
