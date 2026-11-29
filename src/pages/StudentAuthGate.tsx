@@ -264,6 +264,8 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
   const [studentDropdownOpen, setStudentDropdownOpen] = useState(false);
   const [studentSearchQuery, setStudentSearchQuery] = useState('');
   const studentDropdownRef = useRef<HTMLDivElement>(null);
+  const regSubmitLockRef = useRef(false);
+  const loginSubmitLockRef = useRef(false);
 
   // Load masterlist and registered accounts
   useEffect(() => {
@@ -326,8 +328,37 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
     });
   }, [allMasterlistStudents, registeredNumbers, regGradeLevel, studentSearchQuery]);
 
+  // Toggle dropdown with background sync of registered IDs
+  const toggleStudentDropdown = () => {
+    setStudentDropdownOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        fetch(`${SUPABASE_URL}/rest/v1/portal_accounts?select=student_number`, {
+          headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+        })
+          .then((r) => (r.ok ? r.json() : []))
+          .then((pData) => {
+            if (Array.isArray(pData) && pData.length > 0) {
+              setRegisteredNumbers(new Set(pData.map((p: any) => String(p.student_number || '').trim())));
+            }
+          })
+          .catch(() => {});
+      }
+      return next;
+    });
+  };
+
   // Handle student selection from dropdown with automatic fillup
   const handleSelectStudentNumber = (s: { student_number: string; full_name: string; grade_section: string; parent_phone?: string; parent_email?: string }) => {
+    const sNumClean = String(s.student_number || '').replace('-', '').trim();
+    if (registeredNumbers.has(s.student_number) || registeredNumbers.has(sNumClean)) {
+      soundFX.playError();
+      const msg = isTl
+        ? 'May nakarehistro nang account para sa Student ID na ito. Pakisuyong mag-Sign In o pumili ng ibang ID.'
+        : 'An account for this Student ID already exists. Please Sign In or select another ID.';
+      setRegError(msg);
+      return;
+    }
     soundFX.playStepUnlock();
     setRegStudentNumber(s.student_number);
     setStudentDropdownOpen(false);
@@ -838,6 +869,9 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    // Concurrency / Multi-request Guard
+    if (regSubmitLockRef.current || regLoading) return;
+
     // 1. Invisible Honeypot Bot Trap: Reject bot if filled
     if (regHoneypot.trim()) {
       soundFX.playError();
@@ -872,6 +906,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
       return;
     }
 
+    regSubmitLockRef.current = true;
     setRegLoading(true);
     setRegError(null);
     setRegStatusModal(null);
@@ -890,8 +925,6 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
         studentIdFile,
         personalPhotoFile,
       });
-
-      setRegLoading(false);
 
       if (!res.success || !res.account) {
         soundFX.playError();
@@ -914,11 +947,13 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
         setPostRegPinInput('');
       }
     } catch (err: any) {
-      setRegLoading(false);
       soundFX.playError();
       const errText = isTl ? 'Walang koneksyon sa server. I-check ang iyong internet connection, tapos subukan ulit.' : 'No server connection. Please check your internet connection and try again.';
       setRegError(errText);
       setRegStatusModal({ type: 'error', title: isTl ? 'Connection Error' : 'Connection Error', message: errText });
+    } finally {
+      regSubmitLockRef.current = false;
+      setRegLoading(false);
     }
   };
 
@@ -927,6 +962,9 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
   // ==========================================
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Concurrency / Multi-request Guard
+    if (loginSubmitLockRef.current || loginLoading) return;
 
     // 1. Invisible Honeypot Bot Trap: Reject bot silently if filled
     if (loginHoneypot.trim()) {
@@ -971,60 +1009,65 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
       return;
     }
 
+    loginSubmitLockRef.current = true;
     setLoginLoading(true);
     setLoginError(null);
     setLoginErrorTitle(null);
     setLoginErrorField(null);
     setLoginTriesLeft(null);
 
-    const res = await loginStudentPortal(loginStudentNumber, loginPassword, turnstileToken);
-    setLoginLoading(false);
-    // a token works only once: always show a fresh box for the next try
-    setTurnstileToken(null);
-    setTurnstileKey((k) => k + 1);
-    if (res.code === 'not_human') {
-      // not a wrong password: do not count it against the 5 tries
-      setLoginErrorTitle(isTl ? 'Hindi pumasa sa security check' : 'Security check did not pass');
-      setLoginErrorField(null);
-      setLoginTriesLeft(null);
-      setLoginError(isTl ? 'Hintayin ulit ang green check sa security check, tapos Sign In.' : 'Wait for the green check in the security check again, then Sign In.');
-      return;
-    }
-
-    if (!res.success || !res.account) {
-      // Record failed attempt in Rate Limiter
-      const attemptRes = studentLoginRateLimiter.recordFailedAttempt();
-      soundFX.playError();
-
-      if (attemptRes.locked) {
-        setLoginErrorTitle(isTl ? 'Sandali lang' : 'Please wait');
-        setLoginError(
-          isTl
-            ? '5 beses nang mali. Para sa seguridad, maghintay ng 5 minuto bago sumubok ulit.'
-            : 'Too many wrong tries. For your safety, wait 5 minutes before trying again.'
-        );
-      } else {
-        const remaining = 5 - attemptRes.attempts;
-        const msg: Record<string, [string, string, string, string]> = {
-          no_account: ['Walang account', 'Tingnan ang Student ID mo (pindutin ang mata). Wala pang account? Gumawa sa ibaba.', 'No account exists', 'Check your Student ID (tap the eye). No account yet? Create one below.'],
-          wrong_password: ['Mali ang password', 'Subukan ulit, o pindutin ang "Forgot Password?".', 'Wrong password', 'Try again, or tap "Forgot Password?".'],
-          deactivated: ['Naka-off ang account mo', 'Pumunta sa Guidance Office para mabuksan ulit ito.', 'Your account is turned off', 'Please visit the Guidance Office to turn it back on.'],
-          offline: ['Hindi maka-connect', 'Tingnan ang internet mo, tapos subukan ulit.', 'Could not connect', 'Check your internet, then try again.'],
-        };
-        const key = res.code || 'wrong_password';
-        const m = msg[key];
-        setLoginErrorTitle(isTl ? m[0] : m[2]);
-        setLoginError(isTl ? m[1] : m[3]);
-        setLoginErrorField(res.code === 'no_account' ? 'id' : res.code === 'wrong_password' ? 'password' : null);
-        setLoginTriesLeft(res.code === 'offline' ? null : remaining);
+    try {
+      const res = await loginStudentPortal(loginStudentNumber, loginPassword, turnstileToken);
+      // a token works only once: always show a fresh box for the next try
+      setTurnstileToken(null);
+      setTurnstileKey((k) => k + 1);
+      if (res.code === 'not_human') {
+        // not a wrong password: do not count it against the 5 tries
+        setLoginErrorTitle(isTl ? 'Hindi pumasa sa security check' : 'Security check did not pass');
+        setLoginErrorField(null);
+        setLoginTriesLeft(null);
+        setLoginError(isTl ? 'Hintayin ulit ang green check sa security check, tapos Sign In.' : 'Wait for the green check in the security check again, then Sign In.');
+        return;
       }
-      return;
-    }
 
-    // Success -> Reset Rate Limiter
-    studentLoginRateLimiter.reset();
-    soundFX.playSuccessCheck();
-    onLoginSuccess(res.account);
+      if (!res.success || !res.account) {
+        // Record failed attempt in Rate Limiter
+        const attemptRes = studentLoginRateLimiter.recordFailedAttempt();
+        soundFX.playError();
+
+        if (attemptRes.locked) {
+          setLoginErrorTitle(isTl ? 'Sandali lang' : 'Please wait');
+          setLoginError(
+            isTl
+              ? '5 beses nang mali. Para sa seguridad, maghintay ng 5 minuto bago sumubok ulit.'
+              : 'Too many wrong tries. For your safety, wait 5 minutes before trying again.'
+          );
+        } else {
+          const remaining = 5 - attemptRes.attempts;
+          const msg: Record<string, [string, string, string, string]> = {
+            no_account: ['Walang account', 'Tingnan ang Student ID mo (pindutin ang mata). Wala pang account? Gumawa sa ibaba.', 'No account exists', 'Check your Student ID (tap the eye). No account yet? Create one below.'],
+            wrong_password: ['Mali ang password', 'Subukan ulit, o pindutin ang "Forgot Password?".', 'Wrong password', 'Try again, or tap "Forgot Password?".'],
+            deactivated: ['Naka-off ang account mo', 'Pumunta sa Guidance Office para mabuksan ulit ito.', 'Your account is turned off', 'Please visit the Guidance Office to turn it back on.'],
+            offline: ['Hindi maka-connect', 'Tingnan ang internet mo, tapos subukan ulit.', 'Could not connect', 'Check your internet, then try again.'],
+          };
+          const key = res.code || 'wrong_password';
+          const m = msg[key];
+          setLoginErrorTitle(isTl ? m[0] : m[2]);
+          setLoginError(isTl ? m[1] : m[3]);
+          setLoginErrorField(res.code === 'no_account' ? 'id' : res.code === 'wrong_password' ? 'password' : null);
+          setLoginTriesLeft(res.code === 'offline' ? null : remaining);
+        }
+        return;
+      }
+
+      // Success -> Reset Rate Limiter
+      studentLoginRateLimiter.reset();
+      soundFX.playSuccessCheck();
+      onLoginSuccess(res.account);
+    } finally {
+      loginSubmitLockRef.current = false;
+      setLoginLoading(false);
+    }
   };
 
   // ==========================================
@@ -1740,7 +1783,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
 
                     <button
                       type="button"
-                      onClick={() => setStudentDropdownOpen((prev) => !prev)}
+                      onClick={toggleStudentDropdown}
                       className={`w-full px-4 py-3 rounded-xl text-left font-mono font-bold flex items-center justify-between transition-all duration-200 focus:outline-none cursor-pointer ${
                         regStudentNumber
                           ? 'border-emerald-500/80 bg-emerald-500/[0.05] shadow-[0_0_12px_rgba(16,185,129,0.22)] ring-1 ring-emerald-500/30'

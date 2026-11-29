@@ -398,6 +398,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
   const [suspectName, setSuspectName] = useState<string>('');
   const [suspectDetails, setSuspectDetails] = useState<string>('');
   const [suspectStudentNumber, setSuspectStudentNumber] = useState<string>('');
+  const [involvedRespondents, setInvolvedRespondents] = useState<Array<{ studentNumber?: string; name: string; gradeSection?: string }>>([]);
   const [masterlistStudents, setMasterlistStudents] = useState<Array<{ student_number: string; full_name: string; grade_section: string }>>([]);
   const [suspectQuery, setSuspectQuery] = useState<string>('');
   const [showSuspectSuggestions, setShowSuspectSuggestions] = useState<boolean>(false);
@@ -412,6 +413,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
 
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const submitLockRef = useRef(false);
 
   // ---- phones / APK: the report is saved ON THIS PHONE while typing (never sent), and checked before sending
   const isPhoneUI = typeof window !== 'undefined' && (!window.matchMedia('(min-width: 1024px)').matches || isCapacitorNativeApp());
@@ -465,7 +467,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
         });
         if (res.ok && active) {
           const data = await res.json();
-          setMasterlistStudents(data || []);
+          if (Array.isArray(data) && data.length > 0) {
+            setMasterlistStudents(data);
+          }
         }
       } catch {
         // quiet fallback
@@ -475,13 +479,66 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
     return () => { active = false; };
   }, []);
 
+  const refreshMasterlist = async () => {
+    if (masterlistStudents.length > 0) return;
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/students?select=student_number,full_name,grade_section&order=full_name.asc&limit=1000`, {
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) setMasterlistStudents(data);
+      }
+    } catch {}
+  };
+
   const matchingSuspectStudents = React.useMemo(() => {
-    const q = (suspectQuery || suspectName).trim().toLowerCase();
-    if (q.length < 2 || !masterlistStudents.length) return [];
+    const q = suspectQuery.trim().toLowerCase();
+    if (!q || !masterlistStudents.length) return [];
+    const addedKeys = new Set(involvedRespondents.map((r) => r.studentNumber || r.name.toLowerCase()));
     return masterlistStudents
-      .filter((s) => s.full_name.toLowerCase().includes(q))
-      .slice(0, 6);
-  }, [suspectQuery, suspectName, masterlistStudents]);
+      .filter((s) => {
+        if (addedKeys.has(s.student_number) || addedKeys.has(s.full_name.toLowerCase())) return false;
+        const nameMatch = s.full_name.toLowerCase().includes(q);
+        const sectionMatch = (s.grade_section || '').toLowerCase().includes(q);
+        return nameMatch || sectionMatch;
+      })
+      .slice(0, 8);
+  }, [suspectQuery, masterlistStudents, involvedRespondents]);
+
+  const handleAddRespondent = (student: { student_number?: string; full_name: string; grade_section?: string }) => {
+    soundFX.playStepUnlock();
+    setInvolvedRespondents((prev) => [
+      ...prev,
+      {
+        studentNumber: student.student_number,
+        name: student.full_name,
+        gradeSection: student.grade_section,
+      },
+    ]);
+    setSuspectQuery('');
+    setShowSuspectSuggestions(false);
+  };
+
+  const handleAddCustomRespondent = () => {
+    const q = suspectQuery.trim();
+    if (!q) return;
+    soundFX.playToggleSwitch(true);
+    setInvolvedRespondents((prev) => [
+      ...prev,
+      {
+        name: q,
+        gradeSection: suspectDetails.trim() || undefined,
+      },
+    ]);
+    setSuspectQuery('');
+    setShowSuspectSuggestions(false);
+  };
+
+  const handleRemoveRespondent = (idx: number) => {
+    soundFX.playBackspace();
+    setInvolvedRespondents((prev) => prev.filter((_, i) => i !== idx));
+  };
 
   const quickSentenceStarters = React.useMemo(() => {
     const t = (reportType || '').toLowerCase();
@@ -494,15 +551,18 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
     }
     if (/bully|harass|asar|tease/.test(t)) {
       return [
-        { tl: 'Paulit-ulit niya akong tinutukso at pinapahiya sa harap ng mga kaklase.', en: 'They repeatedly tease and humiliate me in front of classmates.' },
+        { tl: 'Binully niya / nila ako sa harap ng mga kaklase.', en: 'They bullied me in front of classmates.' },
+        { tl: 'Paulit-ulit niya akong tinutukso at pinapahiya sa klase.', en: 'They repeatedly tease and humiliate me in class.' },
         { tl: 'Sinabihan niya ako ng masasakit na salita at pinagbantaan ako online o sa chat.', en: 'They said hurtful words and threatened me online / in chat.' },
         { tl: 'Kinuha o itinago niya ang gamit ko nang walang paalam.', en: 'They took or hid my things without permission.' },
+        { tl: 'Pinipilit niya akong magbigay ng pera o pagkain.', en: 'They forced me to give money or food.' },
       ];
     }
     if (/fight|away|suntok|nanulak|physical/.test(t)) {
       return [
         { tl: 'Nagsimula siyang manghamon ng away at nanulak nang walang dahilan.', en: 'They started provoking a fight and shoved without reason.' },
         { tl: 'Nanigaw siya at nagbanta na aabangan ako sa labas ng gate.', en: 'They yelled and threatened to wait for me outside the gate.' },
+        { tl: 'Sinaktan niya ako pisikal habang walang guro sa silid.', en: 'They physically hurt me while no teacher was in the room.' },
       ];
     }
     if (/cut|truan|late|takas/.test(t)) {
@@ -512,8 +572,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
       ];
     }
     return [
+      { tl: 'Binully at pinahiya niya ako sa harap ng ibang mga estudyante.', en: 'They bullied and humiliated me in front of other students.' },
       { tl: 'Kinausap niya ako nang pabalang at nambastos sa harap ng iba.', en: 'They spoke rudely and were disrespectful in front of others.' },
-      { tl: 'May ginawa siyang hindi maganda na nakasagabal sa kapayapaan sa classroom.', en: 'They caused a disturbance that disrupted peace in the classroom.' },
+      { tl: 'May ginawa siyang hindi maganda na nakasagabal sa klase.', en: 'They caused a disturbance that disrupted the class.' },
       { tl: 'Paulit-ulit niya akong ginugulo kahit sinabihan ko nang tumigil.', en: 'They repeatedly bother me even after being asked to stop.' },
     ];
   }, [reportType]);
@@ -1034,6 +1095,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
 
   const handleSubmitConcern = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Concurrency / Multi-request Guard
+    if (submitLockRef.current || submitting) return;
     if (!truthfulAck) {
       soundFX.playError();
       setSubmitError(
@@ -1082,16 +1146,32 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
       if (!ok) return;
     }
 
+    submitLockRef.current = true;
     setSubmitting(true);
     setSubmitError(null);
 
     const refCode = `CON-${Date.now().toString(36).toUpperCase()}`;
 
     const isPeer = reportingRole === 'peer';
+    const hasRespondents = involvedRespondents.length > 0;
+    const finalWhoInvolved = knowsSuspect === 'yes'
+      ? (hasRespondents
+          ? involvedRespondents.map((r) => `${r.name}${r.gradeSection ? ` (${r.gradeSection})` : ''}${r.studentNumber ? ` [#${r.studentNumber}]` : ''}`).join(', ')
+          : (suspectName.trim() ? `${suspectName}${suspectDetails ? ` (${suspectDetails})` : ''}${suspectStudentNumber ? ` [#${suspectStudentNumber}]` : ''}` : 'Hindi tinukoy'))
+      : (knowsSuspect === 'unsure' ? `Hindi tiyak${suspectDetails ? ` (${suspectDetails})` : ''}` : `Hindi kilala${suspectDetails ? ` (${suspectDetails})` : ''}`);
+
+    const allRespondentNumbers = hasRespondents
+      ? involvedRespondents.map((r) => r.studentNumber).filter(Boolean).join(', ')
+      : suspectStudentNumber;
+
     const finalNarrative = [
       isPeer ? `[REPORT FOR FRIEND/CLASSMATE: ${friendName} (${friendGradeSection || 'N/A'})]` : '[SELF-REPORT BY STUDENT]',
-      knowsSuspect === 'yes' ? `[RESPONDENT / INIREREKLAMO: ${suspectName}${suspectDetails ? ` - Palatandaan: ${suspectDetails}` : ''}${suspectStudentNumber ? ` - ID: ${suspectStudentNumber}` : ''}]` : (knowsSuspect === 'unsure' ? `[RESPONDENT / INIREREKLAMO: Hindi tiyak ang pangalan - Palatandaan: ${suspectDetails || 'N/A'}]` : `[RESPONDENT / INIREREKLAMO: Hindi kilala ang pangalan - Palatandaan: ${suspectDetails || 'N/A'}]`),
-      ...(suspectStudentNumber ? [`[RESPONDENT_STUDENT_NUMBER: ${suspectStudentNumber}]`] : []),
+      knowsSuspect === 'yes'
+        ? (hasRespondents
+            ? `[MGA INIREREKLAMO / INVOLVED RESPONDENTS (${involvedRespondents.length})]:\n${involvedRespondents.map((r, i) => `${i + 1}. ${r.name}${r.gradeSection ? ` - ${r.gradeSection}` : ''}${r.studentNumber ? ` (ID: ${r.studentNumber})` : ''}`).join('\n')}${suspectDetails ? `\nKaragdagang Palatandaan: ${suspectDetails}` : ''}`
+            : `[RESPONDENT / INIREREKLAMO: ${suspectName}${suspectDetails ? ` - Palatandaan: ${suspectDetails}` : ''}${suspectStudentNumber ? ` - ID: ${suspectStudentNumber}` : ''}]`)
+        : (knowsSuspect === 'unsure' ? `[RESPONDENT / INIREREKLAMO: Hindi tiyak ang pangalan - Palatandaan: ${suspectDetails || 'N/A'}]` : `[RESPONDENT / INIREREKLAMO: Hindi kilala ang pangalan - Palatandaan: ${suspectDetails || 'N/A'}]`),
+      ...(allRespondentNumbers ? [`[RESPONDENT_STUDENT_NUMBER: ${allRespondentNumbers}]`] : []),
       `[SALAYSAY / WHAT HAPPENED]:\n${moderation.sanitizedText}`,
       ...(evidencePhotos.length > 0 ? evidencePhotos.map((p, idx) => `[EVIDENCE_PHOTO_${idx + 1}]: ${p}`) : [])
     ].join('\n\n');
@@ -1115,7 +1195,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
           category: reportType,
           concern_type: reportType,
           urgency: isUrgent ? 'Urgent' : 'Normal',
-          who_involved: knowsSuspect === 'yes' ? `${suspectName}${suspectDetails ? ` (${suspectDetails})` : ''}${suspectStudentNumber ? ` [#${suspectStudentNumber}]` : ''}` : (knowsSuspect === 'unsure' ? `Hindi tiyak${suspectDetails ? ` (${suspectDetails})` : ''}` : `Hindi kilala${suspectDetails ? ` (${suspectDetails})` : ''}`),
+          who_involved: finalWhoInvolved,
           summary_en: whatHappened.slice(0, 160),
           summary_tl: whatHappened.slice(0, 160),
           what_happened: finalNarrative,
@@ -1130,8 +1210,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
           is_practice: false,
         }),
       });
-
-      setSubmitting(false);
 
       if (!res.ok) {
         soundFX.playError();
@@ -1165,10 +1243,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
       setKnowsSuspect('no');
       setSuspectName('');
       setSuspectDetails('');
+      setInvolvedRespondents([]);
+      setSuspectQuery('');
     } catch (err: unknown) {
-      setSubmitting(false);
       soundFX.playError();
       setSubmitError(err instanceof Error ? err.message : 'Submission failed.');
+    } finally {
+      submitLockRef.current = false;
+      setSubmitting(false);
     }
   };
 
@@ -1978,108 +2060,144 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                     </div>
                   </div>
                   {knowsSuspect === 'yes' && (
-                    <div className="space-y-2">
-                      <label className="block">
-                        <span className="block mb-1.5 text-[15px] font-semibold lg-ink">{isTl ? 'Pangalan niya' : 'Their name'} *</span>
-                        {suspectStudentNumber ? (
-                          <div className="flex items-center justify-between p-3.5 rounded-[20px] bg-[#0A84FF]/10 dark:bg-[#0A84FF]/20 border border-[#0A84FF]/30 transition-all">
-                            <div className="flex items-center gap-3">
-                              <span className="w-10 h-10 rounded-full bg-[#0A84FF] text-white flex items-center justify-center shrink-0">
-                                <UserCheck className="w-5 h-5" />
-                              </span>
-                              <div>
-                                <p className="text-[15px] font-bold lg-ink leading-tight">{suspectName}</p>
-                                <p className="text-[12px] text-[#0A84FF] dark:text-[#5B8DEF] font-medium">{suspectDetails}</p>
-                              </div>
+                    <div className="space-y-3">
+                      <div>
+                        <span className="block mb-1.5 text-[15px] font-semibold lg-ink">
+                          {isTl ? 'Mga Inirereklamo / Kasama sa Insidente' : 'Involved Students / Persons to Report'} *
+                        </span>
+                        <p className="text-[12px] text-[#8E8E93] mb-2.5">
+                          {isTl
+                            ? 'Maaaring magdagdag ng higit sa isang pangalan kung marami ang nambully o sangkot sa kaso.'
+                            : 'You can add multiple names if several students were involved.'}
+                        </p>
+
+                        {/* List of currently added respondents */}
+                        {involvedRespondents.length > 0 && (
+                          <div className="space-y-2 mb-3">
+                            <div className="flex items-center justify-between text-[12px] font-bold text-[#0A84FF] dark:text-[#5B8DEF]">
+                              <span>{isTl ? `Mga Naidagdag na Kasama (${involvedRespondents.length}):` : `Added Involved Students (${involvedRespondents.length}):`}</span>
+                              <span className="text-[11px] font-normal text-[#8E8E93]">{isTl ? 'Maaari pang magdagdag sa ibaba' : 'Add more below'}</span>
                             </div>
+                            <div className="flex flex-col gap-2">
+                              {involvedRespondents.map((r, idx) => (
+                                <div key={idx} className="flex items-center justify-between p-3 rounded-[18px] bg-[#0A84FF]/10 dark:bg-[#0A84FF]/20 border border-[#0A84FF]/30 transition-all">
+                                  <div className="flex items-center gap-3 min-w-0">
+                                    <span className="w-8 h-8 rounded-full bg-[#0A84FF] text-white flex items-center justify-center text-xs font-bold shrink-0">
+                                      {idx + 1}
+                                    </span>
+                                    <div className="min-w-0">
+                                      <p className="text-[14px] font-bold lg-ink leading-tight truncate">{r.name}</p>
+                                      <p className="text-[11px] text-[#0A84FF] dark:text-[#5B8DEF] font-medium truncate">{r.gradeSection || (isTl ? 'Estudyante' : 'Student')}</p>
+                                    </div>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveRespondent(idx)}
+                                    title={isTl ? 'Alisin' : 'Remove'}
+                                    className="w-7 h-7 rounded-full flex items-center justify-center text-[#FF3B30] hover:bg-black/5 dark:hover:bg-white/10 active:scale-90 transition-all cursor-pointer"
+                                  >
+                                    <X className="w-4 h-4" />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Autocomplete Input Search */}
+                        <div className="relative">
+                          <input
+                            type="text"
+                            placeholder={
+                              involvedRespondents.length > 0
+                                ? (isTl ? '+ Magdagdag pa ng isa pang inirereklamo (hal. Mark, Dela Cruz)...' : '+ Add another student (e.g. Mark, Dela Cruz)...')
+                                : (isTl ? 'I-type ang pangalan (hal. Mark, Dela Cruz, Bautista)...' : 'Type name (e.g. Mark, Dela Cruz, Bautista)...')
+                            }
+                            value={suspectQuery}
+                            onChange={(e) => {
+                              setSuspectQuery(e.target.value);
+                              setShowSuspectSuggestions(true);
+                            }}
+                            onFocus={() => {
+                              void refreshMasterlist();
+                              setShowSuspectSuggestions(true);
+                            }}
+                            className={fieldCls}
+                          />
+                          {suspectQuery && (
                             <button
                               type="button"
                               onClick={() => {
-                                soundFX.playBackspace();
-                                setSuspectName('');
-                                setSuspectDetails('');
-                                setSuspectStudentNumber('');
                                 setSuspectQuery('');
+                                setShowSuspectSuggestions(false);
                               }}
-                              className="px-3.5 py-1.5 rounded-full text-[12px] font-bold text-[#FF3B30] hover:bg-black/5 dark:hover:bg-white/10 active:scale-95 transition-all"
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8E8E93] hover:text-[#1D1D1F] dark:hover:text-white p-1"
                             >
-                              {isTl ? 'Palitan' : 'Change'}
+                              <X className="w-4 h-4" />
                             </button>
-                          </div>
-                        ) : (
-                          <div className="relative">
-                            <input
-                              type="text"
-                              required
-                              placeholder={isTl ? 'I-type ang pangalan o apelyido (hal. DELA CRUZ)...' : 'Type their first or last name (e.g. DELA CRUZ)...'}
-                              value={suspectName}
-                              onChange={(e) => {
-                                setSuspectName(e.target.value);
-                                setSuspectQuery(e.target.value);
-                                setShowSuspectSuggestions(true);
-                              }}
-                              onFocus={() => setShowSuspectSuggestions(true)}
-                              className={fieldCls}
-                            />
-                            {suspectName && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSuspectName('');
-                                  setSuspectQuery('');
-                                  setSuspectStudentNumber('');
-                                  setShowSuspectSuggestions(false);
-                                }}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8E8E93] hover:text-[#1D1D1F] dark:hover:text-white p-1"
-                              >
-                                <X className="w-4 h-4" />
-                              </button>
-                            )}
+                          )}
 
-                            {showSuspectSuggestions && matchingSuspectStudents.length > 0 && (
-                              <div className="mt-2 rounded-[20px] bg-white/95 dark:bg-[#1A2639]/95 backdrop-blur-xl border border-black/10 dark:border-white/15 shadow-xl overflow-hidden divide-y divide-black/5 dark:divide-white/10 z-20">
-                                <div className="px-3.5 py-2 bg-black/[0.02] dark:bg-white/[0.02] text-[11px] font-semibold tracking-wider text-[#8E8E93] uppercase">
-                                  {isTl ? 'Mga nakatugmang estudyante (Piliin para mag-autofill):' : 'Matching students (Click to auto-fill):'}
-                                </div>
-                                {matchingSuspectStudents.map((s) => (
+                          {showSuspectSuggestions && (
+                            <div className="mt-2 rounded-[20px] bg-white/95 dark:bg-[#1A2639]/95 backdrop-blur-xl border border-black/10 dark:border-white/15 shadow-xl overflow-hidden divide-y divide-black/5 dark:divide-white/10 z-20">
+                              {matchingSuspectStudents.length > 0 ? (
+                                <>
+                                  <div className="px-3.5 py-2 bg-black/[0.02] dark:bg-white/[0.02] text-[11px] font-semibold tracking-wider text-[#8E8E93] uppercase flex items-center justify-between">
+                                    <span>{isTl ? 'Mga nakatugmang estudyante (I-click para idagdag):' : 'Matching students (Click to add):'}</span>
+                                    <span className="text-[10px] text-emerald-500 font-bold">{matchingSuspectStudents.length} nakita</span>
+                                  </div>
+                                  {matchingSuspectStudents.map((s) => (
+                                    <button
+                                      key={s.student_number}
+                                      type="button"
+                                      onClick={() => handleAddRespondent(s)}
+                                      className="w-full px-4 py-3 text-left flex items-center justify-between hover:bg-[#0A84FF]/10 dark:hover:bg-[#0A84FF]/20 active:scale-[0.99] transition-all cursor-pointer"
+                                    >
+                                      <div>
+                                        <p className="text-[14px] font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">{s.full_name}</p>
+                                        <p className="text-[12px] text-[#0A84FF] dark:text-[#5B8DEF] font-medium">{s.grade_section}</p>
+                                      </div>
+                                      <span className="px-3 py-1 rounded-full text-[12px] font-bold bg-[#0A84FF]/10 text-[#0A84FF] dark:bg-[#0A84FF]/25 dark:text-[#5B8DEF]">
+                                        + {isTl ? 'Idagdag' : 'Add'}
+                                      </span>
+                                    </button>
+                                  ))}
+                                </>
+                              ) : suspectQuery.trim().length >= 1 ? (
+                                <div className="p-3 text-center">
+                                  <p className="text-[13px] text-[#8E8E93] mb-2">
+                                    {isTl ? `Walang eksaktong tumugma sa masterlist para sa "${suspectQuery}".` : `No student matched "${suspectQuery}".`}
+                                  </p>
                                   <button
-                                    key={s.student_number}
                                     type="button"
-                                    onClick={() => {
-                                      soundFX.playToggleSwitch(true);
-                                      setSuspectName(s.full_name);
-                                      setSuspectDetails(s.grade_section);
-                                      setSuspectStudentNumber(s.student_number);
-                                      setShowSuspectSuggestions(false);
-                                      setSuspectQuery('');
-                                    }}
-                                    className="w-full px-4 py-3 text-left flex items-center justify-between hover:bg-[#0A84FF]/10 dark:hover:bg-[#0A84FF]/20 active:scale-[0.99] transition-all"
+                                    onClick={handleAddCustomRespondent}
+                                    className="px-4 py-2 rounded-full text-xs font-bold bg-[#0A84FF] text-white hover:bg-[#0071E3] active:scale-95 transition-all cursor-pointer"
                                   >
-                                    <div>
-                                      <p className="text-[14px] font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">{s.full_name}</p>
-                                      <p className="text-[12px] text-[#0A84FF] dark:text-[#5B8DEF] font-medium">{s.grade_section}</p>
-                                    </div>
-                                    <span className="px-3 py-1 rounded-full text-[12px] font-bold bg-[#0A84FF]/10 text-[#0A84FF] dark:bg-[#0A84FF]/25 dark:text-[#5B8DEF]">
-                                      {isTl ? 'Piliin' : 'Select'}
-                                    </span>
+                                    + {isTl ? `Idagdag si "${suspectQuery}" bilang inirereklamo` : `Add "${suspectQuery}" as involved`}
                                   </button>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </label>
+                                </div>
+                              ) : null}
+                            </div>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   )}
                   <label className="block">
-                    <span className="block mb-1.5 text-[15px] font-semibold lg-ink">{knowsSuspect === 'yes' ? (isTl ? 'Grade, section o itsura (hindi kailangan)' : 'Grade, section or looks (optional)') : isTl ? 'Ilarawan siya' : 'Describe them'}</span>
+                    <span className="block mb-1.5 text-[15px] font-semibold lg-ink">{knowsSuspect === 'yes' ? (isTl ? 'Karagdagang palatandaan o itsura (hindi kailangan)' : 'Additional description / marks (optional)') : isTl ? 'Ilarawan siya' : 'Describe them'}</span>
                     <span className="block mb-2 text-[14px] lg-ink-soft">{isTl ? 'Suot, kulay ng bag, tantyang grade, o saan siya madalas tumambay.' : 'Clothes, bag, guessed grade, or where they usually hang out.'}</span>
                     <input type="text" placeholder={isTl ? 'hal. Matangkad, laging nasa 3rd floor tuwing break, itim na bag' : 'e.g. Tall, at the 3rd floor during break, black bag'} value={suspectDetails} onChange={(e) => setSuspectDetails(e.target.value)} className={fieldCls} />
                   </label>
                   <div className="sd-actionbar flex items-center justify-between gap-3">
                     <button type="button" onClick={() => { soundFX.playBackspace(); setFormStep(1); }} className={backBtn}><ChevronLeft className="w-5 h-5" />{isTl ? 'Bumalik' : 'Back'}</button>
                     <button type="button" onClick={() => {
-                      if (knowsSuspect === 'yes' && !suspectName.trim()) { soundFX.playError(); setSubmitError(isTl ? 'Ilagay ang pangalan niya, o piliin ang "Hindi sigurado".' : 'Type their name, or choose "Not sure".'); return; }
+                      if (knowsSuspect === 'yes' && involvedRespondents.length === 0 && !suspectName.trim() && !suspectQuery.trim()) {
+                        soundFX.playError();
+                        setSubmitError(isTl ? 'Magdagdag ng kahit isang pangalan ng inirereklamo, o piliin ang "Hindi sigurado".' : 'Please add at least one person to report, or choose "Not sure".');
+                        return;
+                      }
+                      if (knowsSuspect === 'yes' && involvedRespondents.length === 0 && suspectQuery.trim()) {
+                        handleAddCustomRespondent();
+                      }
                       setSubmitError(null); soundFX.playToggleSwitch(true); setFormStep(3);
                     }} className={primaryBtn}>{isTl ? 'Susunod' : 'Next'}<ChevronRight className="w-5 h-5" /></button>
                   </div>
