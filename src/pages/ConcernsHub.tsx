@@ -680,6 +680,7 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                             return { name: selected.studentName, gradeSection: selected.gradeSection, studentNumber: selected.studentNumber, forFriend: friend };
                           })(),
                           search: firstName,
+                          studentNumbers: pData.respondentStudentNumbers.length > 0 ? pData.respondentStudentNumbers : (autoMatchRespondent ? [autoMatchRespondent.studentNumber] : undefined),
                           policyCode: matchedPolicyCode,
                           // affected student: the friend in a "report for a friend", otherwise the reporter
                           affectedStudentNumber: matchOf(selected) && !nameMismatch(selected) ? matchOf(selected)?.studentNumber : undefined,
@@ -796,13 +797,16 @@ const Field: React.FC<{ label: string; value: string; empty: string }> = ({ labe
 
 // Smart helper: extracts structured cards from student submission narrative
 function parseIncidentData(whatHappened: string, rawWho: string) {
-  // Extract [RESPONDENT_STUDENT_NUMBER: ...] or [#25-XXXX]
+  // Extract [RESPONDENT_STUDENT_NUMBER: ...] or [#25-XXXX] (supports multiple numbers)
   let respondentStudentNumber = '';
+  let respondentStudentNumbers: string[] = [];
   const rNoMatch = whatHappened.match(/\[RESPONDENT_STUDENT_NUMBER:\s*([^\]\n]+)\]/i) ||
                    whatHappened.match(/\[RESPONDENT[^:]*:[^\]]*-\s*ID:\s*([0-9\-]+)/i) ||
                    (rawWho || '').match(/\[#([0-9\-]+)\]/);
   if (rNoMatch) {
-    respondentStudentNumber = rNoMatch[1].trim();
+    const rawMatch = rNoMatch[1].trim();
+    respondentStudentNumbers = rawMatch.split(',').map((s) => s.trim().replace(/^#/, '')).filter(Boolean);
+    respondentStudentNumber = respondentStudentNumbers[0] || '';
   }
   let reporterType = '';
   let respondentRaw = rawWho || '';
@@ -858,6 +862,7 @@ function parseIncidentData(whatHappened: string, rawWho: string) {
     respondentName: respondentName.replace(/\[#?[0-9\-]+(?:\]|)/g, '').replace(/-\s*ID:\s*[0-9\-]+/gi, '').trim() || 'Hindi tinukoy (Unknown)',
     respondentDetails,
     respondentStudentNumber,
+    respondentStudentNumbers,
     cleanNarrative: narrativeText || whatHappened,
     evidencePhotos,
   };

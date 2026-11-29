@@ -87,6 +87,8 @@ export interface CasePrefill {
   reportedBy: string;
   /** names the student wrote under "Who was involved" (put in the student search) */
   search: string;
+  /** all pre-matched student numbers if multiple respondents were reported */
+  studentNumbers?: string[];
   /** Suggested or matched offense policy code from student report (a handbook code, e.g. 'SO-02' for Bullying) */
   policyCode?: string;
   /** staff-only: the student who was affected (from the concern) */
@@ -160,8 +162,11 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
   // SUB-TAB 1 STATE: ADD NEW CASE REPORT (PAGE 2)
   // - Starts clean for new users, with a 1-click "Fill Sample Data" helper
   // ==========================================================================
-  // Auto-prefill matching student from concern reporter's identified respondent
+  // Auto-prefill matching student(s) from concern reporter's identified respondents
   const initialPrefilledStudentNos = useMemo(() => {
+    if (prefill?.studentNumbers && prefill.studentNumbers.length > 0) {
+      return prefill.studentNumbers.filter((no) => students.some((s) => s.studentNumber === no));
+    }
     if (!prefill?.search || !students || students.length === 0) return [];
     const q = prefill.search.toLowerCase().trim();
     if (!q || q.length < 2) return [];
