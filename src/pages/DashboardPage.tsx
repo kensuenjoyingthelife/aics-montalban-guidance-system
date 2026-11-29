@@ -37,11 +37,9 @@ import { Sparkline } from '../components/ui/Charts';
 import { useTheme } from '../context/ThemeContext';
 import { ParentsHub, type ParentsTab } from './ParentsHub';
 import ConcernsHub from './ConcernsHub';
-import { HelpAssistant } from '../components/help/HelpAssistant';
 import { SmsFallbackHost } from '../components/parents/SmsFallback';
 import { ScanningScene } from '../components/ui/ScanningScene';
 const SAVING_MS = 900;
-import type { HelpTarget } from '../services/helpKB';
 import { SortControl, SortKey, loadSort, saveSort, timeOf, addedLabel } from '../components/ui/SortControl';
 import ReferralQueue from './ReferralQueue';
 import AuditTrail from './AuditTrail';
@@ -207,7 +205,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const [concernAcknowledged, setConcernAcknowledged] = useState<boolean>(false);
   const [showConcernModal, setShowConcernModal] = useState<boolean>(false);
   const [showQuickGuideModal, setShowQuickGuideModal] = useState<boolean>(false);
-  const [helpOpen, setHelpOpen] = useState(false);
 
   // Analytics Timeframe state
   const [timeframe, setTimeframe] = useState<TimeframeKey>('month');
@@ -439,7 +436,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   // Esc closes the top-most popup (Golden Rule 6: same behaviour everywhere)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || document.querySelector('[data-confirm-open], [data-statement-station], [data-help-assistant]')) return;
+      if (e.key !== 'Escape' || document.querySelector('[data-confirm-open], [data-statement-station]')) return;
       if (toastBanner) setToastBanner(null);
       else if (composerOpen) setComposerOpen(false);
       else if (callLogTarget) setCallLogTarget(null);
@@ -782,8 +779,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   };
 
   /** Help Assistant "Open the page" buttons */
+  type HelpTarget =
+    | 'dashboard' | 'new-case' | 'cases' | 'students' | 'masterlist'
+    | 'parents-schedule' | 'parents-conferences' | 'parents-followups' | 'parents-messages'
+    | 'concerns' | 'counselor' | 'reports' | 'audit' | 'settings' | 'guide';
+  /** jump to a page (used by Dashboard tiles) */
   const helpGo = (t: HelpTarget) => {
-    setHelpOpen(false);
     const goId = (id: string) => {
       soundFX.playStepUnlock();
       const item = MAIN_SIDEBAR_CATEGORIES.find((c) => c.id === id);
@@ -3729,7 +3730,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       {/* ====================================================================
           MODAL 6: NEW USER QUICK GUIDE MODAL (4-STEP WORKFLOW HELPER)
           ==================================================================== */}
-      {helpOpen && <HelpAssistant isTl={isTl} onClose={() => setHelpOpen(false)} onGo={helpGo} />}
       {lightToast && (
         <div role="status" aria-live="polite" data-light-toast className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[110] max-w-[560px] w-[calc(100%-32px)] rounded-2xl bg-[#1D1D1F] dark:bg-[#F5F5F7] text-white dark:text-[#1D1D1F] shadow-2xl px-4 py-3 flex items-center gap-3 light-toast-in">
           <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0" aria-hidden="true">

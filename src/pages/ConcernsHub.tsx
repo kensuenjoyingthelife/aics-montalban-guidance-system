@@ -49,11 +49,9 @@ import {
   FileText,
   Send,
   Ban,
-  Image as ImageIcon,
   User,
   AlertTriangle,
   Target,
-  Camera,
   CheckCheck,
   Wind,
   Zap,
@@ -890,10 +888,7 @@ const ConcernDetail: React.FC<{
   onCreateCase?: () => void;
 }> = ({ c, isTl, students = [], match, numberFound, byNumber, account, when, statusPill, matchPill, busy, onApprove, onReject, onDeactivate, onOpenChat, onOpenCase, onCreateCase }) => {
   const none = isTl ? 'Hindi sinagot' : 'Not answered';
-  const [photoOpen, setPhotoOpen] = useState(false);
-  const [photoFailed, setPhotoFailed] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  useEffect(() => setPhotoFailed(false), [account?.photoUrl]);
   // keyboard: A = approve, R = reject (only while waiting, never while typing in a box)
   useEffect(() => {
     if (c.status !== 'Pending') return;
@@ -926,26 +921,6 @@ const ConcernDetail: React.FC<{
   const lab = 'text-[10px] font-extrabold uppercase tracking-wide text-[#6E6E73] dark:text-[#A1A1A6]';
   const val = 'text-[13px] leading-snug text-[#1D1D1F] dark:text-white break-words';
 
-  const Photo = (p: { src: string; label: string; w: string; h: string; testId: string; fit: 'cover' | 'contain' }) =>
-    p.src ? (
-      <button
-        type="button"
-        data-concern-photo={p.testId}
-        onClick={() => setView({ src: p.src, label: p.label })}
-        title={isTl ? 'Pindutin para palakihin' : 'Press to enlarge'}
-        className={`${p.w} ${p.h} shrink-0 rounded-xl overflow-hidden border border-[#E5E5EA] dark:border-[#38383A] bg-[#EAF3FF] dark:bg-[#1C1C1E] hover:ring-4 hover:ring-[#007AFF]/20`}
-      >
-        <img src={p.src} alt={p.label} loading="lazy" className={`w-full h-full ${p.fit === 'cover' ? 'object-cover' : 'object-contain'}`} />
-      </button>
-    ) : (
-      <div data-concern-photo-missing={p.testId} className={`${p.w} ${p.h} shrink-0 rounded-xl border-2 border-dashed border-[#E5E5EA] dark:border-[#38383A] bg-[#F5F5F7] dark:bg-[#1C1C1E] flex flex-col items-center justify-center text-center px-2`}>
-        <ImageIcon className="w-5 h-5 text-sky-400" />
-        <span className="text-[10.5px] font-bold text-[#6E6E73] dark:text-[#A1A1A6] leading-tight">{isTl ? `Walang ${p.label.toLowerCase()}` : `No ${p.label.toLowerCase()}`}</span>
-      </div>
-    );
-
-  const photoLabel = isTl ? 'Actual na litrato' : 'Actual photo';
-  const idLabel = isTl ? 'Student ID' : 'Student ID';
 
   return (
     <div data-concern-detail={c.code} className="h-full flex flex-col min-h-0">
@@ -1065,17 +1040,6 @@ const ConcernDetail: React.FC<{
                   >
                     <p className="text-[12px] font-semibold uppercase tracking-wide text-[#6E6E73] dark:text-[#A1A1A6] mb-3">{isTl ? 'Sino ang nag-report' : 'Who sent this report'}</p>
                     <div className="flex items-start gap-4">
-                      {/* photo first: the face is the quickest check */}
-                      {account?.photoUrl && !photoFailed ? (
-                        <button type="button" data-account-photo onClick={() => setPhotoOpen(true)} title={isTl ? 'Pindutin para lumaki' : 'Click to enlarge'} className="shrink-0 w-[112px] h-[112px] rounded-2xl overflow-hidden border border-black/10 dark:border-white/15 bg-black/5 focus:outline-none focus:ring-2 focus:ring-[#007AFF]">
-                          <img src={account.photoUrl} alt={isTl ? `Litrato ni ${shownName}` : `Photo of ${shownName}`} className="w-full h-full object-cover" referrerPolicy="no-referrer" onError={() => setPhotoFailed(true)} />
-                        </button>
-                      ) : (
-                        <div className="shrink-0 w-[112px] h-[112px] rounded-2xl border border-dashed border-black/15 dark:border-white/20 flex flex-col items-center justify-center gap-1 text-center text-[11px] leading-tight text-[#6E6E73] dark:text-[#A1A1A6] px-2">
-                          <Camera className="w-5 h-5" aria-hidden />
-                          {photoFailed ? (isTl ? 'Hindi ma-load ang litrato' : 'Photo could not load') : isTl ? 'Walang litrato' : 'No photo'}
-                        </div>
-                      )}
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="min-w-0">
@@ -1131,7 +1095,7 @@ const ConcernDetail: React.FC<{
                               </li>
                             ))}
                             <li className="text-[13px] text-amber-900 dark:text-amber-200 px-1">
-                              {isTl ? '→ Kausapin muna ang estudyante at ikumpara ang mukha sa litrato bago i-approve.' : '→ Talk to the student and compare their face with the photo before approving.'}
+                              {isTl ? '→ Kausapin muna ang estudyante at i-check ang student number niya bago i-approve.' : '→ Talk to the student and check their student number before approving.'}
                             </li>
                           </ul>
                         )}
@@ -1166,19 +1130,6 @@ const ConcernDetail: React.FC<{
                         )}
                       </div>
                     </div>
-                    {photoOpen && account?.photoUrl && (
-                      <div role="dialog" aria-modal="true" aria-label={isTl ? 'Litrato' : 'Photo'} className="fixed inset-0 z-[95] bg-black/70 flex items-center justify-center p-6" onMouseDown={() => setPhotoOpen(false)}>
-                        <figure className="max-w-[min(90vw,560px)] text-center" onMouseDown={(e) => e.stopPropagation()}>
-                          <img src={account.photoUrl} alt="" className="max-h-[75vh] w-auto mx-auto rounded-2xl shadow-2xl" referrerPolicy="no-referrer" />
-                          <figcaption className="mt-3 text-[14px] text-white">
-                            {shownName} · #{account.studentNumber}
-                          </figcaption>
-                          <button type="button" onClick={() => setPhotoOpen(false)} className="mt-3 h-10 px-5 rounded-full bg-white text-[#1D1D1F] text-[14px] font-semibold">
-                            {isTl ? 'Isara' : 'Close'}
-                          </button>
-                        </figure>
-                      </div>
-                    )}
                   </section>
                 );
               })()}

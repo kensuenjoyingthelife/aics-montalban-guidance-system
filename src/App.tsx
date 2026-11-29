@@ -25,7 +25,6 @@ import { christmasOn, loadChristmasMode, useChristmasMode } from './config/seaso
 // Split downloads: a student only downloads the portal; the staff desktop app is a separate file.
 const LoginGate = lazy(() => import('./pages/LoginGate').then((m) => ({ default: m.LoginGate })));
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
-const GuidanceChatHead = lazy(() => import('./components/GuidanceChatHead').then((m) => ({ default: m.GuidanceChatHead })));
 const StudentDashboard = lazy(() => import('./pages/StudentDashboard').then((m) => ({ default: m.StudentDashboard })));
 const StudentPinLockScreen = lazy(() => import('./components/student/StudentPinLockScreen').then((m) => ({ default: m.StudentPinLockScreen })));
 const MonitoringApp = lazy(() => import('./pages/MonitoringApp'));
@@ -225,7 +224,6 @@ export const App: React.FC = () => {
                       setActiveStaffSession(null);
                     }}
                   />
-                  <GuidanceChatHead />
                 </>
               ) : (
                 <LoginGate
