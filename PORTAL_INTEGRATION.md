@@ -3,6 +3,35 @@
 For: whoever builds the **student web / mobile portal** in this same repository.
 The desktop app (Guidance Office) is built in parallel. Follow these rules so both work together.
 
+> ## ⚠ UPDATE 2026-12-02: read this before you change the portal (commit 60721dd)
+>
+> The desktop side changed **portal files** in a security fix that the user asked for. Please pull before you edit, and do not revert these changes:
+> `StudentAuthGate.tsx`, `StudentDashboard.tsx`, `studentAuthService.ts`, `App.tsx`, `staffAuth.ts`, plus the new `src/services/portalApi.ts`.
+>
+> **1. The portal can no longer use tables with the anon key.** The database refuses (401) any direct `/rest/v1/` read or write on `students`, `portal_accounts`, `student_concerns`, `concern_messages` and `chat_typing`.
+>
+> **2. Everything goes through `src/services/portalApi.ts`,** using the student's **session token**. That token is `user.sessionToken`, which Sign In, PIN unlock and Create Account return.
+>
+> | Need | Use |
+> |---|---|
+> | Create Account picker (max 20, unregistered only) | `pickStudents(grade, query)` |
+> | Create Account save | `registerStudentPortalAccount()` (calls RPC `portal_register`) |
+> | PIN unlock | `verifyStudentQuickPin()` (RPC `portal_pin_login`; 5 wrong = 15 min lock) |
+> | My reports | `portal.fetchMyConcerns(token)` |
+> | Send a report | `portal.addConcern(token, payload)`. The server forces `status = 'Pending'` and the student's own number. |
+> | Chat | `portal.fetchMessages / sendMessage / fetchChatState / markChatSeen / setChatTyping(token, ...)` |
+> | "Who was involved" search (max 8) | `portal.findStudents(token, query)` |
+>
+> **3. Expired session:** when a function answers `session`, `portalApi` raises `PORTAL_SESSION_EVENT`. The dashboard then signs the student out and the Sign In screen explains why.
+>
+> **4. Never add a password, token or test login to the code.** The `?qa=staff` auto sign-in with a hard-coded staff password (commit 7409000) let anyone on the internet sign in as Guidance staff. It is removed and the password is rotated. `?qa=staff` and `?qa=student` now work only on the dev server (`import.meta.env.DEV`).
+>
+> **5. Student numbers** in the masterlist have a dash (`25-0001`). Sign In works with or without the dash.
+>
+> **6. After merging:** redeploy Vercel and build a new APK. The old builds can no longer sign in or send reports.
+>
+> Database files: `supabase/security-b3-portal.sql`, `supabase/security-qa-fixes-2026-12-02.sql`. Each has a `-rollback` version, used only if something breaks.
+
 ## 1. Which files belong to whom
 
 | Owner | Files |
@@ -18,7 +47,9 @@ Never run code formatters on the whole repo.
 - Commit only your own files: `git add <your files>`, never `git add -A` / `git commit -a` when desktop files show as changed.
 - If a desktop file blocks you, leave it and tell the user.
 
-## 2. A concern sent from the portal must use these tables (already in Supabase)
+## 2. The tables a concern lands in (reference only)
+
+Since 2026-12-02 the portal does **not** write these tables directly. It sends the fields below through `portal.addConcern(token, ...)`, and the server saves them.
 
 ### `student_concerns`: one row per concern
 | column | value from the portal |
