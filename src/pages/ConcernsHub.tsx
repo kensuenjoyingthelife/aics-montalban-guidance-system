@@ -1338,32 +1338,44 @@ const ApproveWindow: React.FC<{
   return (
     <Modal title={isTl ? `I-approve ang concern ni ${c.studentName}` : `Approve ${c.studentName}'s concern`} onClose={onCancel}>
       <div className="p-6 space-y-4">
-        <div className="space-y-1.5">
-          <label htmlFor="link-case" className="text-xs font-extrabold text-[#1D1D1F] dark:text-white">
-            {isTl ? 'I-link sa kaso (opsyonal)' : 'Link to a case (optional)'}
-          </label>
-          <select
-            id="link-case"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            className="w-full px-3 py-2.5 rounded-xl border border-[#E5E5EA] dark:border-[#38383A] bg-white dark:bg-[#1C1C1E] text-sm text-[#1D1D1F] dark:text-white"
-          >
-            <option value="">{isTl ? 'Huwag i-link' : 'Do not link'}</option>
-            {studentCases.map((k) => (
-              <option key={k.caseCode} value={k.caseCode}>
-                {k.caseCode} · {isTl ? k.offenseTitleTl : k.offenseTitleEn} · {k.status}
-              </option>
-            ))}
-          </select>
-          <p className="text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
-            {studentCases.length === 0
-              ? isTl ? 'Wala pang kaso para dito. Pagkatapos mag-approve, pindutin ang "＋ Gumawa ng kaso para sa isinumbong" sa report.' : 'No case yet. After approving, press "＋ Record a case for the reported student" in the report.'
-              : isTl ? 'Hindi makikita ng estudyante ang kaso — sa office lang ito.' : 'The student never sees the case — it is for the office only.'}
-          </p>
+        {/* Only asked when this student already has a case; otherwise nothing to choose */}
+        {studentCases.length > 0 && (
+          <div className="space-y-1.5">
+            <label htmlFor="link-case" className="text-sm font-semibold text-[#1D1D1F] dark:text-white">
+              {isTl
+                ? `Tungkol ba ito sa kasong naitala mo na para kay ${c.studentName}?`
+                : `Is this about a case you already recorded for ${c.studentName}?`}
+            </label>
+            <select
+              id="link-case"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-xl border border-[#E5E5EA] dark:border-[#38383A] bg-white dark:bg-[#1C1C1E] text-sm text-[#1D1D1F] dark:text-white"
+            >
+              <option value="">{isTl ? 'Hindi, bagong pangyayari ito' : 'No, this is something new'}</option>
+              {studentCases.map((k) => (
+                <option key={k.caseCode} value={k.caseCode}>
+                  {isTl ? 'Oo, ito: ' : 'Yes, this one: '}{isTl ? k.offenseTitleTl : k.offenseTitleEn} ({k.caseCode})
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
+              {isTl
+                ? 'Kapag "Oo", makikita ang report na ito sa loob ng kasong iyon. Hindi makikita ng estudyante ang kaso.'
+                : 'If yes, this report is kept inside that case. The student never sees the case.'}
+            </p>
+          </div>
+        )}
+        <div className="rounded-xl saas-card-subtle p-3 space-y-1.5">
+          <p className="text-xs font-semibold text-[#1D1D1F] dark:text-white">{isTl ? 'Pagka-approve:' : 'When you approve:'}</p>
+          <ul className="text-xs text-[#1D1D1F] dark:text-white space-y-1 list-disc pl-4">
+            <li>{isTl ? 'Makikita ng estudyante na "Approved" na ang report niya.' : 'The student sees that the report is "Approved".'}</li>
+            <li>{isTl ? 'Magbubukas ang chat at matatanggap niya: "Natanggap na po ng Guidance Office ang iyong concern…"' : 'A chat opens and the student gets: "The Guidance Office has received your concern…"'}</li>
+            {studentCases.length === 0 && (
+              <li>{isTl ? 'Kung kailangan ng kaso, pindutin pagkatapos ang "＋ Gumawa ng kaso para sa isinumbong" sa report.' : 'If a case is needed, press "＋ Record a case for the reported student" in the report afterwards.'}</li>
+            )}
+          </ul>
         </div>
-        <p className="text-xs text-[#1D1D1F] dark:text-white rounded-xl saas-card-subtle p-3">
-          {isTl ? 'Magbubukas ng chat at magpapadala ng unang mensahe: "Natanggap na po ng Guidance Office ang iyong concern…"' : 'A chat opens with a first message: "The Guidance Office has received your concern…"'}
-        </p>
       </div>
       <div className="px-6 py-4 border-t border-[#E5E5EA] dark:border-[#38383A] flex justify-end gap-2">
         <button type="button" onClick={onCancel} className={`${btn} px-4 py-2.5 saas-card-subtle`}>
