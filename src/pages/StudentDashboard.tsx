@@ -67,6 +67,7 @@ import { MobileAppTourModal } from '../components/student/MobileAppTourModal';
 import { PhotoRulesModal } from '../components/student/PhotoRulesModal';
 import { chatPhotoSrc, photoToDataUrl } from '../services/chatPhoto';
 import { VisitCardStudent } from '../components/student/VisitCardStudent';
+import { ReportRemovedNotice } from '../components/student/ReportRemovedNotice';
 import { toVisit, visitIdFromBody, whenText, type VisitItem } from '../services/visitText';
 import { visitStartMs } from '../components/visits/VisitsPanel';
 import { ChristmasLights, Parol, PaskoGreeting, PaskoChip, HollySprig } from '../components/student/ChristmasDecor';
@@ -91,6 +92,8 @@ interface StudentConcernHistory {
   chatClosedAt: string;
   createdAt: string;
   reviewedAt: string;
+  /** why the Guidance Office did not accept it (written for the student) */
+  rejectReason?: string;
 }
 
 /** Report categories (values stay the same for database compatibility, without exposing severity labels to students). */
@@ -766,6 +769,17 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
 
   // Track previous statuses to trigger native phone notifications on change
   const prevStatusesRef = useRef<Record<number, string>>({});
+  const prevCodesRef = useRef<Record<number, string>>({});
+  // "Your report is finished and was removed from your app" — one at a time, until "Okay, I understand"
+  const [removedNotices, setRemovedNotices] = useState<portal.RemovedNotice[]>([]);
+  const [ackBusy, setAckBusy] = useState(false);
+  useEffect(() => {
+    if (!user.sessionToken) return;
+    const load = () => void portal.fetchRemovedNotices(user.sessionToken!).then(setRemovedNotices);
+    load();
+    const iv = window.setInterval(() => document.visibilityState === 'visible' && load(), 15_000);
+    return () => window.clearInterval(iv);
+  }, [user.sessionToken]);
 
   const fetchMyHistory = async (notifyOnChange: boolean = false) => {
     setLoadingHistory(true);
@@ -783,6 +797,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
           chatClosedAt: String(r.chat_closed_at || ''),
           createdAt: String(r.created_at || new Date().toISOString()),
           reviewedAt: String(r.reviewed_at || ''),
+          rejectReason: String(r.reject_reason || ''),
         }));
 
         // Check if any report status changed and notify student's phone
@@ -811,12 +826,33 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
           });
         }
 
+        // A finished report (chat closed / not accepted) is removed from the app by the server for privacy:
+        // say so once, without any details of the report
+        if (notifyOnChange) {
+          const nowIds = new Set(mapped.map((m) => m.id));
+          Object.keys(prevCodesRef.current)
+            .map(Number)
+            .filter((id) => !nowIds.has(id))
+            .forEach((id) => {
+              const code = prevCodesRef.current[id];
+              void notificationService.sendDiscreetNotification(
+                'AICS',
+                isTl
+                  ? `Tapos na ang report mo (${code}). Para sa privacy mo, inalis na ito sa app. Nasa Guidance Office pa rin ang record.`
+                  : `Your report (${code}) is finished. For your privacy it was removed from the app. The Guidance Office still keeps the record.`
+              );
+            });
+        }
+
         // Store latest statuses in ref
         const newStatuses: Record<number, string> = {};
+        const newCodes: Record<number, string> = {};
         mapped.forEach((m) => {
           newStatuses[m.id] = m.status;
+          newCodes[m.id] = m.referralCode;
         });
         prevStatusesRef.current = newStatuses;
+        prevCodesRef.current = newCodes;
 
         // Only update state if data actually changed to prevent mobile screen flicker / glitching!
         setHistory((prev) => {
@@ -1627,6 +1663,20 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
           )}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <QuickExitButton onTrigger={onSignOut} />
+            {removedNotices[0] && (
+              <ReportRemovedNotice
+                notice={removedNotices[0]}
+                defaultTl={isTl}
+                busy={ackBusy}
+                onOk={async () => {
+                  const n = removedNotices[0];
+                  setAckBusy(true);
+                  await portal.ackRemovedNotice(portalToken, n.id);
+                  setAckBusy(false);
+                  setRemovedNotices((l) => l.filter((x) => x.id !== n.id));
+                }}
+              />
+            )}
             {pendingPhoto && (
               <div className="fixed inset-0 z-[85] flex items-end sm:items-center justify-center bg-black/55 p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="photo-confirm-title">
                 <div className="w-full sm:max-w-[420px] rounded-t-[28px] sm:rounded-[28px] bg-white dark:bg-[#1C1C1E] text-[#1D1D1F] dark:text-[#F5F5F7] p-5 space-y-4">
@@ -1899,7 +1949,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                 </button>
               ) : (
                 <button type="button" onClick={() => goTab('submit')} className="flex-1 text-left">
-                  <span className="block text-[24px] xl:text-[30px] font-bold lg-ink">{isTl ? 'Wala ka pang report' : 'No reports yet'}</span>
+                  <span className="block text-[24px] xl:text-[30px] font-bold lg-ink">{isTl ? 'Walang bukas na report' : 'No open reports'}</span>
                   <span className="block text-[15px] lg-ink-soft">{isTl ? 'Pindutin ang + para magsimula. Confidential ito.' : 'Tap + to start one. It stays confidential.'}</span>
                 </button>
               )}
@@ -2478,8 +2528,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
             ) : history.length === 0 ? (
               <div className="lg-card p-10 text-center">
                 <span className="mx-auto w-14 h-14 rounded-2xl nav-c-home text-white flex items-center justify-center"><FileText className="w-7 h-7" /></span>
-                <p className="mt-4 text-[20px] font-semibold lg-ink">{isTl ? 'Wala ka pang report' : 'No reports yet'}</p>
+                <p className="mt-4 text-[20px] font-semibold lg-ink">{isTl ? 'Walang bukas na report' : 'No open reports'}</p>
                 <p className="mt-1 text-[15px] lg-ink-soft max-w-md mx-auto">{isTl ? 'Kapag may gusto kang sabihin, pindutin ang + para mag-report. Confidential ito.' : 'When something happens, tap + to report it. It stays confidential.'}</p>
+                <p className="mt-2 text-[13px] lg-ink-soft max-w-md mx-auto">{isTl ? 'Ang mga tapos nang report ay kusang inaalis sa app para sa privacy mo. Nasa Guidance Office pa rin ang record.' : 'Finished reports are removed from the app for your privacy. The Guidance Office still keeps the record.'}</p>
                 <button type="button" onClick={() => goTab('submit')} className="mt-5 h-11 px-6 rounded-full sd-primary text-white text-[15px] font-semibold inline-flex items-center gap-2"><Plus className="w-5 h-5" />{isTl ? 'Mag-report' : 'Report a concern'}</button>
               </div>
             ) : (
@@ -2505,6 +2556,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                           <span className={`inline-flex h-7 px-3 rounded-full items-center text-[13px] font-semibold text-white lg-status-${tone}`}>{word}</span>
                           <p className="mt-2 text-[24px] leading-tight font-bold tracking-tight lg-ink">{sel.category}</p>
                           <p className="mt-0.5 text-[14px] lg-ink-soft">{d(sel.createdAt)} · {sel.referralCode}</p>
+                          {sel.rejectReason && (
+                            <div className="mt-3 rounded-2xl bg-[#FF3B30]/[0.08] px-4 py-3">
+                              <p className="text-[13px] font-semibold text-[#D70015] dark:text-[#FF6961]">{isTl ? 'Dahilan mula sa Guidance Office' : 'Reason from the Guidance Office'}</p>
+                              <p className="mt-0.5 text-[15px] lg-ink">{sel.rejectReason}</p>
+                              <p className="mt-1.5 text-[12px] lg-ink-soft">{isTl ? 'Para sa privacy mo, mawawala ang report na ito sa app pagkalipas ng 1 araw.' : 'For your privacy, this report leaves the app after 1 day.'}</p>
+                            </div>
+                          )}
                         </div>
 
                         {/* timeline with dates */}
@@ -2630,6 +2688,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                         <div className="min-w-0 flex-1">
                           <p className="text-[20px] sm:text-[24px] leading-tight font-bold tracking-tight lg-ink">{item.category}</p>
                           <p className="mt-1 text-[14px] lg-ink-soft">{date}</p>
+                          {item.rejectReason && (
+                            <div className="mt-3 rounded-2xl bg-[#FF3B30]/[0.08] px-4 py-3">
+                              <p className="text-[13px] font-semibold text-[#D70015] dark:text-[#FF6961]">{isTl ? 'Dahilan mula sa Guidance Office' : 'Reason from the Guidance Office'}</p>
+                              <p className="mt-0.5 text-[15px] lg-ink">{item.rejectReason}</p>
+                              <p className="mt-1.5 text-[12px] lg-ink-soft">{isTl ? 'Para sa privacy mo, mawawala ang report na ito sa app pagkalipas ng 1 araw.' : 'For your privacy, this report leaves the app after 1 day.'}</p>
+                            </div>
+                          )}
                         </div>
                         <span className={`h-9 px-4 rounded-full inline-flex items-center gap-1.5 text-[14px] font-semibold text-white lg-status-${tone}`}>{word}</span>
                       </div>
@@ -2859,7 +2924,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                     ) : (
                       <p className="p-4 text-center text-[14px] lg-ink-soft border-t border-black/[0.06] dark:border-white/[0.08]">
                         {selectedChatConcern.chatStatus === 'Closed'
-                          ? isTl ? 'Isinara na ng Guidance Office ang chat na ito. Mababasa mo pa rin ang mga mensahe.' : 'The Guidance Office closed this chat. You can still read the messages.'
+                          ? isTl ? 'Isinara na ng Guidance Office ang chat na ito. Mawawala ito sa app pagkatapos ng pagbisita mo, para sa privacy mo.' : 'The Guidance Office closed this chat. It leaves the app after your visit, for your privacy.'
                           : isTl ? 'Bubuksan ng Guidance ang chat kapag tinanggap nila ang report mo.' : 'Guidance will open this chat when they accept your report.'}
                       </p>
                     )}

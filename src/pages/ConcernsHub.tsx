@@ -790,9 +790,12 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
               description: `${c.studentName} · ${c.type}`,
               rows: [
                 { label: 'Chat', before: isTl ? 'Bukas' : 'Open', after: isTl ? 'Sarado' : 'Closed' },
-                { label: isTl ? 'Mga mensahe' : 'Messages', after: isTl ? 'Nakatago pa rin, hindi mabubura' : 'Kept, never deleted' },
+                { label: isTl ? 'Mga mensahe' : 'Messages', after: isTl ? 'Nasa office pa rin, hindi mabubura' : 'Kept in the office, never deleted' },
+                { label: isTl ? 'Sa app ng estudyante' : 'In the student app', before: isTl ? 'Nakikita' : 'Visible', after: isTl ? 'Inalis agad (para sa privacy niya)' : 'Removed right away (for privacy)' },
               ],
-              note: isTl ? 'Hindi na makakapag-reply ang estudyante sa chat na ito.' : 'The student can no longer reply in this chat.',
+              note: isTl
+                ? 'Mawawala agad sa app ng estudyante ang report at ang chat (maliban kung may bukas pang pagbisita). Gawin ito kapag tapos na talaga.'
+                : 'The report and chat leave the student app right away (unless a visit is still open). Do this only when it is really finished.',
               confirmLabel: isTl ? 'Oo, isara' : 'Yes, close',
               tone: 'primary',
             });
@@ -1483,7 +1486,7 @@ const RejectWindow: React.FC<{ c: ConcernItem; isTl: boolean; busy: boolean; onC
   return (
     <Modal title={isTl ? `I-reject ang concern ni ${c.studentName}` : `Reject ${c.studentName}'s concern`} onClose={onCancel}>
       <div className="p-6 space-y-3">
-        <p className="text-xs font-extrabold text-[#1D1D1F] dark:text-white">{isTl ? 'Bakit? Makikita ito ng estudyante.' : 'Why? The student will see this.'}</p>
+        <p className="text-xs font-extrabold text-[#1D1D1F] dark:text-white">{isTl ? 'Bakit? Makikita ito ng estudyante sa loob ng 1 araw, tapos kusang mawawala ang report sa app niya.' : 'Why? The student sees this for 1 day, then the report leaves their app.'}</p>
         {REJECT_REASONS.map(([en, tl], i) => (
           <label key={i} className={`flex gap-2 items-start rounded-xl border px-3 py-2 cursor-pointer text-sm ${preset === i ? 'border-[#007AFF] bg-[#EAF3FF] dark:bg-[#2C2C2E]' : 'border-[#E5E5EA] dark:border-[#38383A]'}`}>
             <input type="radio" name="reject" checked={preset === i} onChange={() => setPreset(i)} className="mt-1" />

@@ -114,3 +114,12 @@ export async function answerVisit(
   sessionGone(r);
   return r ? { ok: r.ok, error: r.error } : { ok: false, error: 'offline' };
 }
+
+// ---------------- "Your report is finished and was removed from your app" (shown once) ----------------
+export type RemovedNotice = { id: number; code: string; outcome: 'finished' | 'not_accepted' };
+export async function fetchRemovedNotices(token: string): Promise<RemovedNotice[]> {
+  const r = await portalRpc<Ok<{ rows?: { id: number; referral_code: string; outcome: string }[] }>>('portal_removed_notices', { p_token: token });
+  return r?.ok ? (r.rows ?? []).map((x) => ({ id: Number(x.id), code: String(x.referral_code), outcome: x.outcome === 'not_accepted' ? 'not_accepted' : 'finished' })) : [];
+}
+export const ackRemovedNotice = (token: string, concernId: number) =>
+  portalRpc('portal_ack_removed', { p_token: token, p_concern: concernId }).then(() => undefined);
