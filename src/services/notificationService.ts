@@ -198,6 +198,31 @@ export class NotificationEngine {
       }
     }
   }
+
+  /**
+   * Reminder at a set time (Android app only; a website cannot wake up by itself).
+   * The same id replaces the old reminder, so moving a visit moves its reminder.
+   */
+  public async scheduleAt(id: number, title: string, body: string, at: Date): Promise<void> {
+    if (!this.enabled || !Capacitor.isNativePlatform() || at.getTime() <= Date.now() + 5_000) return;
+    try {
+      await LocalNotifications.schedule({
+        notifications: [{ id, title, body, schedule: { at, allowWhileIdle: true }, sound: 'beep.wav', smallIcon: 'ic_stat_icon_config_sample', actionTypeId: '', extra: { targetTab: 'chat' } }],
+      });
+    } catch (err) {
+      console.warn('Reminder not scheduled:', err);
+    }
+  }
+
+  /** Removes reminders that are no longer needed (visit cancelled, answered, moved). */
+  public async cancelScheduled(ids: number[]): Promise<void> {
+    if (!Capacitor.isNativePlatform() || !ids.length) return;
+    try {
+      await LocalNotifications.cancel({ notifications: ids.map((id) => ({ id })) });
+    } catch {
+      /* nothing scheduled */
+    }
+  }
 }
 
 export const notificationService = NotificationEngine.getInstance();

@@ -66,6 +66,9 @@ import { QuickExitButton } from '../components/security/QuickExitButton';
 import { MobileAppTourModal } from '../components/student/MobileAppTourModal';
 import { PhotoRulesModal } from '../components/student/PhotoRulesModal';
 import { chatPhotoSrc, photoToDataUrl } from '../services/chatPhoto';
+import { VisitCardStudent } from '../components/student/VisitCardStudent';
+import { toVisit, visitIdFromBody, whenText, type VisitItem } from '../services/visitText';
+import { visitStartMs } from '../components/visits/VisitsPanel';
 import { ChristmasLights, Parol, PaskoGreeting, PaskoChip, HollySprig } from '../components/student/ChristmasDecor';
 import { christmasOn, insideDecorWanted, setInsideDecorWanted, DECOR_EVENT } from '../config/seasonalTheme';
 import { moderateReportContent, recordSecurityAudit } from '../services/securityEngine';
@@ -413,6 +416,37 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
   const openPhotoPicker = (kind: 'camera' | 'gallery' | 'chat') => {
     const ref = kind === 'camera' ? cameraInputRef : kind === 'gallery' ? galleryInputRef : chatPhotoInputRef;
     ref.current?.click();
+  };
+  // "Visit the office" cards in the open chat (answer only) + phone reminders (Android app)
+  const [chatVisits, setChatVisits] = useState<Map<number, VisitItem>>(new Map());
+  const syncVisitReminders = (list: VisitItem[]) => {
+    for (const v of list) {
+      const base = v.id * 10;
+      const tl = v.lang === 'tl';
+      const when = whenText(v.date, v.timeSlot, v.lang);
+      const start = visitStartMs(v);
+      if (v.status === 'confirmed') {
+        void notificationService.cancelScheduled([base + 3]);
+        void notificationService.scheduleAt(base + 1, 'AICS', tl ? `Paalala: pupunta ka sa Guidance Office bukas, ${when}.` : `Reminder: you visit the Guidance Office tomorrow, ${when}.`, new Date(start - 24 * 3600_000));
+        void notificationService.scheduleAt(base + 2, 'AICS', tl ? `Paalala: pupunta ka sa Guidance Office sa loob ng 1 oras (${when}).` : `Reminder: your Guidance Office visit is in 1 hour (${when}).`, new Date(start - 3600_000));
+      } else if (v.status === 'waiting') {
+        const asked = new Date(v.history[0]?.at || Date.now()).getTime();
+        void notificationService.scheduleAt(base + 3, 'AICS', tl ? 'Hinihintay ng Guidance Office ang sagot mo sa pagbisita. Buksan ang app para sumagot.' : 'The Guidance Office is waiting for your answer about a visit. Open the app to answer.', new Date(asked + 3 * 3600_000));
+      } else {
+        void notificationService.cancelScheduled([base + 1, base + 2, base + 3]);
+      }
+    }
+  };
+  const loadChatVisits = async (concernId: number) => {
+    const rows = await portal.fetchVisits(portalToken, concernId);
+    if (!rows) return;
+    const list = rows.map(toVisit);
+    setChatVisits((m) => {
+      const next = new Map(m);
+      list.forEach((v) => next.set(v.id, v));
+      return next;
+    });
+    syncVisitReminders(list);
   };
   const requestPhoto = (kind: 'camera' | 'gallery' | 'chat') => {
     if (photoRulesAgreed) openPhotoPicker(kind);
@@ -816,6 +850,16 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
     return () => clearInterval(statusInterval);
   }, []);
 
+  // visit cards of the open chat: load now, then every 6 s
+  useEffect(() => {
+    if (!selectedChatConcern) return;
+    const id = selectedChatConcern.id;
+    void loadChatVisits(id);
+    const iv = window.setInterval(() => document.visibilityState === 'visible' && void loadChatVisits(id), 6000);
+    return () => window.clearInterval(iv);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedChatConcern?.id]);
+
   // Poll for new messages when in Chat tab with a selected concern
   useEffect(() => {
     if (!selectedChatConcern) return;
@@ -908,7 +952,12 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
         setUnreadChats((u) => {
           if ((u[String(c.id)] ?? 0) >= last.id) return u;
           soundFX.playStepUnlock();
-          void notificationService.sendDiscreetNotification('AICS', 'You have a new message from the Guidance Office.');
+          void notificationService.sendDiscreetNotification(
+            'AICS',
+            visitIdFromBody(last.body) != null
+              ? isTl ? 'Pinapapunta ka ng Guidance Office. Buksan ang app para sumagot.' : 'The Guidance Office asks you to visit. Open the app to answer.'
+              : 'You have a new message from the Guidance Office.'
+          );
           return { ...u, [String(c.id)]: last.id };
         });
       }
@@ -2710,7 +2759,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                             <React.Fragment key={msg.id}>
                               {newDay && <p className="pt-3 pb-2 text-center text-[12.5px] font-semibold lg-ink-soft">{d.toLocaleDateString(isTl ? 'fil-PH' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>}
                               <div className={`flex flex-col ${me ? 'items-end' : 'items-start'}`}>
-                                <div className={`max-w-[80%] sm:max-w-[65%] px-4 py-2.5 text-[15px] leading-snug whitespace-pre-wrap break-words ${me ? 'bg-[#0A84FF] text-white rounded-[20px] rounded-br-md' : 'lg-chip lg-ink rounded-[20px] rounded-bl-md'}`}>{chatPhotoSrc(msg.body) ? (
+                                <div className={`max-w-[80%] sm:max-w-[65%] px-4 py-2.5 text-[15px] leading-snug whitespace-pre-wrap break-words ${me ? 'bg-[#0A84FF] text-white rounded-[20px] rounded-br-md' : 'lg-chip lg-ink rounded-[20px] rounded-bl-md'}`}>{visitIdFromBody(msg.body) != null ? (
+                                  <VisitCardStudent v={chatVisits.get(visitIdFromBody(msg.body)!)} token={portalToken} studentName={user.fullName} onChanged={() => selectedChatConcern && void loadChatVisits(selectedChatConcern.id)} />
+                                ) : chatPhotoSrc(msg.body) ? (
                                   <img src={chatPhotoSrc(msg.body)!} alt={isTl ? 'Litratong ipinadala' : 'Photo sent'} loading="lazy" className="block max-w-full max-h-[320px] rounded-[14px] -mx-1 -my-0.5" />
                                 ) : msg.body}</div>
                                 {!nextSame && (

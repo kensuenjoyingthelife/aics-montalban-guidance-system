@@ -32,6 +32,10 @@ import {
   insertPracticeConcern,
 } from '../services/concernsDb';
 import { chatPhotoSrc, chatPreview } from '../services/chatPhoto';
+import { fetchVisits, setVisitStatus, type VisitRow } from '../services/visitsDb';
+import { visitIdFromBody, type VisitItem } from '../services/visitText';
+import { VisitRequestWindow } from '../components/visits/VisitRequestWindow';
+import { VisitsPanel, VisitCardStaff, visitNeedsAction } from '../components/visits/VisitsPanel';
 import { isOfficeDay, todayISO } from '../services/scheduling';
 import { Legend } from '../components/ui/Charts';
 import { StudentGenderAvatar } from '../components/students/StudentGenderAvatar';
@@ -72,7 +76,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
-export type ConcernsTab = 'reports' | 'chats' | 'accounts';
+export type ConcernsTab = 'reports' | 'chats' | 'visits' | 'accounts';
 
 interface ConcernsHubProps {
   students: StudentRecord[];
@@ -142,6 +146,46 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
   const confirmChange = useConfirmChange();
 
   const [tab, setTab] = useState<ConcernsTab>(initialTab ?? 'reports');
+  // Student visits ("Ask to visit the office")
+  const [visits, setVisits] = useState<VisitRow[] | null>(null);
+  const [visitFor, setVisitFor] = useState<{ concernId: number; studentName: string } | null>(null);
+  const loadVisits = React.useCallback(() => {
+    void fetchVisits().then((v) => v && setVisits(v));
+  }, []);
+  useEffect(() => {
+    loadVisits();
+    const t = window.setInterval(() => document.visibilityState === 'visible' && loadVisits(), 20_000);
+    return () => window.clearInterval(t);
+  }, [loadVisits]);
+  const visitsById = React.useMemo(() => new Map<number, VisitItem>((visits ?? []).map((v) => [v.id, v])), [visits]);
+  const visitsNeedingAction = (visits ?? []).filter((v) => visitNeedsAction(v)).length;
+  const markVisit = async (v: VisitRow, status: 'attended' | 'missed' | 'cancelled' | 'closed') => {
+    if (status === 'cancelled') {
+      const ok = await confirmChange({
+        title: isTl ? 'Kanselahin ang pagbisita?' : 'Cancel this visit?',
+        description: `${v.studentName} · ${v.date} ${v.timeSlot}`,
+        rows: [{ label: isTl ? 'Pagbisita' : 'Visit', before: isTl ? 'Naka-schedule' : 'Scheduled', after: isTl ? 'Kinansela' : 'Cancelled' }],
+        note: isTl ? 'Makikita ng estudyante sa chat na kinansela ito. Mababakante ang oras.' : 'The student sees in the chat that it was cancelled. The time becomes free.',
+        confirmLabel: isTl ? 'Oo, kanselahin' : 'Yes, cancel',
+        tone: 'primary',
+      });
+      if (!ok) return false;
+    }
+    const r = await setVisitStatus(v.id, status);
+    if (!r.ok) {
+      onTriggerToast(isTl ? 'Hindi na-save. I-check ang internet, tapos subukan ulit.' : 'Not saved. Check the internet, then try again.');
+      return false;
+    }
+    const done: Record<string, [string, string]> = {
+      attended: ['Na-mark na Attended.', 'Marked as Attended.'],
+      missed: ['Na-mark na Did not attend. Puwede mo siyang papuntahin ulit.', 'Marked as Did not attend. You can ask again.'],
+      cancelled: ['Kinansela ang pagbisita. Nabakante ang oras.', 'Visit cancelled. The time is free again.'],
+      closed: ['Isinara ang request.', 'Request closed.'],
+    };
+    onTriggerToast(isTl ? done[status][0] : done[status][1]);
+    loadVisits();
+    return true;
+  };
   const [concerns, setConcerns] = useState<ConcernItem[] | null>(null);
   const [accounts, setAccounts] = useState<PortalAccount[]>([]);
   const [lastMsg, setLastMsg] = useState<Map<number, ConcernMessage>>(new Map());
@@ -417,6 +461,7 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
   const tabs: [ConcernsTab, string, string][] = [
     ['reports', isTl ? `Mga concern · ${waiting.length} naghihintay` : `Submitted reports · ${waiting.length} waiting`, isTl ? 'Mga concern mula sa website o Android app ng estudyante' : 'Concerns sent from the student website or Android app'],
     ['chats', `${isTl ? 'Mga chat' : 'Chats'} · ${openChats.length} ${isTl ? 'bukas' : 'open'}${unreadCount ? ` · ${unreadCount} ${isTl ? 'bagong reply' : 'new'}` : ''}`, isTl ? 'Usapan sa estudyante pagka-approve ng concern' : 'Talk with the student after a concern is approved'],
+    ['visits', `${isTl ? 'Pagbisita sa office' : 'Student visits'}${visitsNeedingAction ? ` · ${visitsNeedingAction} ${isTl ? 'kailangan ng aksyon' : 'need action'}` : ''}`, isTl ? 'Mga estudyanteng pinapapunta sa office' : 'Students asked to visit the office'],
     ['accounts', `${isTl ? 'Naka-block na account' : 'Blocked accounts'} · ${blocked.length}`, isTl ? 'Mga account na hindi totoong estudyante' : 'Accounts that are not real students'],
   ];
 
@@ -693,10 +738,43 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
         </div>
       )}
 
+      {/* ================= STUDENT VISITS ================= */}
+      {tab === 'visits' && (
+        <VisitsPanel
+          isTl={isTl}
+          visits={visits}
+          onOpenChat={(id) => {
+            setChatId(id);
+            setTab('chats');
+          }}
+          onMark={(v, st) => void markVisit(v, st)}
+          onAskAgain={async (v) => {
+            // "cannot come" still holds the report's one open request: close it first, then ask with a new time
+            if (v.status === 'cant_come' && !(await markVisit(v, 'closed'))) return;
+            setVisitFor({ concernId: v.concernId, studentName: v.studentName });
+          }}
+        />
+      )}
+      {visitFor && (
+        <VisitRequestWindow
+          isTl={isTl}
+          concernId={visitFor.concernId}
+          studentName={visitFor.studentName}
+          onClose={() => setVisitFor(null)}
+          onSent={() => {
+            setVisitFor(null);
+            loadVisits();
+            onTriggerToast(isTl ? 'Naipadala ang request. Makikita mo ang sagot sa Pagbisita sa office.' : 'Request sent. You will see the answer in Student visits.');
+          }}
+        />
+      )}
+
       {/* ================= CHATS ================= */}
       {tab === 'chats' && (
         <ChatsView
           isTl={isTl}
+          visitsById={visitsById}
+          onAskVisit={(c) => setVisitFor({ concernId: c.id, studentName: c.studentName })}
           chats={chats}
           unread={unread}
           lastMsg={lastMsg}
@@ -1449,6 +1527,8 @@ const RejectWindow: React.FC<{ c: ConcernItem; isTl: boolean; busy: boolean; onC
 const SHOW_MSGS = 200;
 const ChatsView: React.FC<{
   isTl: boolean;
+  visitsById: Map<number, VisitItem>;
+  onAskVisit: (c: ConcernItem) => void;
   chats: ConcernItem[];
   unread: (c: ConcernItem) => boolean;
   lastMsg: Map<number, ConcernMessage>;
@@ -1459,7 +1539,7 @@ const ChatsView: React.FC<{
   onSeen: (concernId: number, msgId: number) => void;
   onClose: (c: ConcernItem) => void;
   onFailed: () => void;
-}> = ({ isTl, chats, unread, lastMsg, chatId, setChatId, when, onSent, onSeen, onClose, onFailed }) => {
+}> = ({ isTl, visitsById, onAskVisit, chats, unread, lastMsg, chatId, setChatId, when, onSent, onSeen, onClose, onFailed }) => {
   const active = chats.find((c) => c.id === chatId) ?? chats[0] ?? null;
   const [msgs, setMsgs] = useState<ConcernMessage[] | null>(null);
   const [text, setText] = useState('');
@@ -1585,11 +1665,18 @@ const ChatsView: React.FC<{
                 {active.type} · {active.code}
               </p>
             </div>
-            {active.chatStatus === 'Open' && (
-              <button type="button" data-action="close-chat" onClick={() => onClose(active)} className={`${btn} saas-card-subtle`}>
-                {isTl ? 'Isara ang chat' : 'Close chat'}
-              </button>
-            )}
+            <div className="flex flex-wrap gap-2">
+              {active.status === 'Approved' && (
+                <button type="button" data-action="ask-visit" onClick={() => onAskVisit(active)} className={`${btn} bg-[#007AFF] text-white`}>
+                  {isTl ? 'Papuntahin sa office' : 'Ask to visit the office'}
+                </button>
+              )}
+              {active.chatStatus === 'Open' && (
+                <button type="button" data-action="close-chat" onClick={() => onClose(active)} className={`${btn} saas-card-subtle`}>
+                  {isTl ? 'Isara ang chat' : 'Close chat'}
+                </button>
+              )}
+            </div>
           </div>
           <p className={`px-5 py-2 text-xs font-bold ${open ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300' : 'bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-200'}`}>
             
@@ -1605,7 +1692,7 @@ const ChatsView: React.FC<{
               </button>
             )}
             {msgs && msgs.length === 0 && <p className={`${sub} text-center`}>{isTl ? 'Wala pang mensahe.' : 'No messages yet.'}</p>}
-            {msgs && <Bubbles msgs={msgs} showAll={showAll} studentName={active.studentName} when={when} seenUpTo={chatState?.officeSeenUpTo ?? 0} />}
+            {msgs && <Bubbles msgs={msgs} showAll={showAll} studentName={active.studentName} when={when} seenUpTo={chatState?.officeSeenUpTo ?? 0} visitsById={visitsById} />}
             {chatState?.studentTyping && active.chatStatus === 'Open' && (
               <p className="text-xs font-bold text-[#6E6E73] dark:text-[#A1A1A6]" aria-live="polite">{active.studentName} {isTl ? 'ay nagta-type...' : 'is typing...'}</p>
             )}
@@ -1667,7 +1754,7 @@ const ChatsView: React.FC<{
 };
 
 // drawn once per new message — typing in the box does not redraw the chat
-const Bubbles = React.memo(function Bubbles({ msgs, showAll, studentName, when, seenUpTo }: { msgs: ConcernMessage[]; showAll: boolean; studentName: string; when: (s: string) => string; seenUpTo: number }) {
+const Bubbles = React.memo(function Bubbles({ msgs, showAll, studentName, when, seenUpTo, visitsById }: { msgs: ConcernMessage[]; showAll: boolean; studentName: string; when: (s: string) => string; seenUpTo: number; visitsById: Map<number, VisitItem> }) {
   const visible = showAll ? msgs : msgs.slice(-SHOW_MSGS);
   const isTl = useLanguage().locale === 'tl';
   return (
@@ -1692,7 +1779,9 @@ const Bubbles = React.memo(function Bubbles({ msgs, showAll, studentName, when, 
                   ))}
               </div>
             </div>
-            {chatPhotoSrc(m.body) ? (
+            {visitIdFromBody(m.body) != null ? (
+              <VisitCardStaff v={visitsById.get(visitIdFromBody(m.body)!)} isTl={isTl} />
+            ) : chatPhotoSrc(m.body) ? (
               <img src={chatPhotoSrc(m.body)!} alt={isTl ? 'Litratong ipinadala ng estudyante' : 'Photo sent by the student'} loading="lazy" className="mt-1 block max-w-full max-h-[320px] rounded-xl" />
             ) : (
               m.body

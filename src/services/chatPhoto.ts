@@ -9,7 +9,11 @@ export const chatPhotoSrc = (body: string): string | null => {
 
 /** Short text for previews ("Photo" instead of the long code). */
 export const chatPreview = (body: string, isTl: boolean): string =>
-  /^\[PHOTO\]: /.test(body || '') ? (isTl ? 'Litrato' : 'Photo') : body;
+  /^\[PHOTO\]: /.test(body || '')
+    ? isTl ? 'Litrato' : 'Photo'
+    : /^\[VISIT\]: \d+$/.test(body || '')
+    ? isTl ? 'Pinapapunta sa office' : 'Asked to visit the office'
+    : body;
 
 /** Shrinks a picked image to max 1000 px JPEG (about 100–250 KB) so the chat stays fast. */
 export function photoToDataUrl(file: File, maxDim = 1000, quality = 0.7): Promise<string> {

@@ -36,7 +36,8 @@ import { updateConcern, fetchConcerns } from '../services/concernsDb';
 import { Sparkline } from '../components/ui/Charts';
 import { useTheme } from '../context/ThemeContext';
 import { ParentsHub, type ParentsTab } from './ParentsHub';
-import ConcernsHub from './ConcernsHub';
+import ConcernsHub, { type ConcernsTab } from './ConcernsHub';
+import { StudentVisitsTile } from '../components/visits/StudentVisitsTile';
 import { SmsFallbackHost } from '../components/parents/SmsFallback';
 import { ScanningScene } from '../components/ui/ScanningScene';
 const SAVING_MS = 900;
@@ -769,6 +770,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const [parentsKey, setParentsKey] = useState(0);
   const [parentsScheduleCase, setParentsScheduleCase] = useState<string | null>(null);
   const [parentsTab, setParentsTab] = useState<ParentsTab | undefined>(undefined);
+  // which Concerns tab to open (the Dashboard "Student visits" tile opens 'visits'); the counter remounts the page
+  const [concernsTab, setConcernsTab] = useState<{ tab: ConcernsTab; n: number } | undefined>(undefined);
   const openParents = (tab?: ParentsTab, scheduleCase?: string) => {
     soundFX.playStepUnlock();
     setParentsTab(tab);
@@ -1835,6 +1838,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           />
         ) : activeCategory.id === 'support-hub' ? (
           <ConcernsHub
+            key={concernsTab?.n ?? 0}
+            initialTab={concernsTab?.tab}
             students={students}
             cases={cases}
             onTriggerToast={triggerToast}
@@ -2125,6 +2130,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 </div>
                 <span className="text-xs font-semibold text-[#007AFF] dark:text-[#0A84FF] shrink-0">{isTl ? 'Buksan ›' : 'Open ›'}</span>
               </button>
+            )}
+            {activeTab === 'queue' && (
+              <StudentVisitsTile
+                isTl={isTl}
+                onOpen={() => {
+                  setConcernsTab((c) => ({ tab: 'visits', n: (c?.n ?? 0) + 1 }));
+                  helpGo('concerns');
+                }}
+              />
             )}
             {activeTab === 'queue' && (
               <section className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">

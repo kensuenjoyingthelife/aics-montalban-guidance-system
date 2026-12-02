@@ -94,3 +94,23 @@ export async function sendPhoto(token: string, concernId: number, dataUrl: strin
   if (!r) return { msg: null, error: 'offline' };
   return r.ok && r.row ? { msg: toMsg(r.row) } : { msg: null, error: r.error };
 }
+
+// ---------------- Student visits (answer only; the Guidance Office starts them) ----------------
+export async function fetchVisits(token: string, concernId: number): Promise<Record<string, unknown>[] | null> {
+  const r = await portalRpc<Ok<{ rows?: Record<string, unknown>[] }>>('portal_visits', { p_token: token, p_concern: concernId });
+  sessionGone(r);
+  return r?.ok ? r.rows ?? [] : null;
+}
+/** confirm | move (date + slot) | cant (reason). Errors: taken | too_late | not_open | session | offline */
+export async function answerVisit(
+  token: string,
+  visitId: number,
+  action: 'confirm' | 'move' | 'cant',
+  extra: { date?: string; timeSlot?: string; reason?: string } = {}
+): Promise<{ ok: boolean; error?: string }> {
+  const r = await portalRpc<Ok<Record<string, unknown>>>('portal_visit_answer', {
+    p_token: token, p_visit: visitId, p_action: action, p_date: extra.date ?? null, p_slot: extra.timeSlot ?? null, p_reason: extra.reason ?? null,
+  });
+  sessionGone(r);
+  return r ? { ok: r.ok, error: r.error } : { ok: false, error: 'offline' };
+}
