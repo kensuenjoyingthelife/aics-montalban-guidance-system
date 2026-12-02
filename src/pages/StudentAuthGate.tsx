@@ -122,10 +122,12 @@ const MENTAL_HEALTH_AFFIRMATIONS = [
 
 interface StudentAuthGateProps {
   onLoginSuccess: (user: StudentPortalUser) => void;
+  onBackToGuide?: () => void;
 }
 
 export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
   onLoginSuccess,
+  onBackToGuide,
 }) => {
   const { locale } = useLanguage();
   const { theme } = useTheme();
@@ -268,7 +270,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
   const [showRegConfirmPassword, setShowRegConfirmPassword] = useState(false);
 
   // Student picker: searched on the server (fast at any masterlist size; never downloads the whole list)
-  type MasterlistPick = { student_number: string; full_name: string; grade_section: string };
+  type MasterlistPick = { student_number: string; full_name: string; grade_section: string; student_phone?: string };
   const PICKER_LIMIT = 20;
   const [availableStudentsForGrade, setAvailableStudentsForGrade] = useState<MasterlistPick[]>([]);
   const [studentSearchLoading, setStudentSearchLoading] = useState(false);
@@ -338,6 +340,8 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
     }
     soundFX.playStepUnlock();
     setRegStudentNumber(s.student_number);
+    // mobile no. from the masterlist (testing phase only, together with the picker)
+    setRegContactNumber(String(s.student_phone || '').replace(/\D/g, '').slice(0, 11));
     setStudentDropdownOpen(false);
     setStudentSearchQuery('');
 
@@ -1196,6 +1200,15 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
         <div className="hidden lg:flex max-w-6xl mx-auto rounded-full bg-[#0B1E48]/85 dark:bg-[#07132B]/85 backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-2xl shadow-blue-950/40 lg-glass-bar px-6 py-3 items-center justify-between gap-4 transition-all">
           {/* Left: Official Brand Seal & Campus Title */}
           <div className="flex items-center gap-3.5 min-w-0">
+            {onBackToGuide && (
+              <button
+                type="button"
+                onClick={onBackToGuide}
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold transition-all duration-150 active:scale-[0.97] cursor-pointer shrink-0"
+              >
+                <span>← Guide</span>
+              </button>
+            )}
             <div className="relative shrink-0">
               <img
                 src="/aics-logo.jpg"

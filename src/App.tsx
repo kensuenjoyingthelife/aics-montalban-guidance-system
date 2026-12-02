@@ -26,6 +26,7 @@ import { christmasOn, loadChristmasMode, useChristmasMode } from './config/seaso
 const LoginGate = lazy(() => import('./pages/LoginGate').then((m) => ({ default: m.LoginGate })));
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const StudentDashboard = lazy(() => import('./pages/StudentDashboard').then((m) => ({ default: m.StudentDashboard })));
+const PortalLandingPage = lazy(() => import('./portal/PortalLandingPage').then((m) => ({ default: m.PortalLandingPage })));
 const StudentPinLockScreen = lazy(() => import('./components/student/StudentPinLockScreen').then((m) => ({ default: m.StudentPinLockScreen })));
 const MonitoringApp = lazy(() => import('./pages/MonitoringApp'));
 // while a part loads: the plain app background (no flash, no spinner jump)
@@ -136,6 +137,15 @@ export const App: React.FC = () => {
       department: 'Guidance Office',
       badgeCode: 'AICS-GA-001',
     };
+  });
+
+  // Student Portal Landing Page (shown on web browser before Sign In; skipped inside installed Android APK)
+  const [showPortalLanding, setShowPortalLanding] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    if (isCapacitorNativeApp()) return false;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('login') === '1' || window.location.hash.toLowerCase().includes('login')) return false;
+    return true;
   });
 
   // Student Session (Student Web/Mobile Portal only) with session persistence
@@ -281,8 +291,23 @@ export const App: React.FC = () => {
                     </MotionConfig>
                   </InactivityShield>
                 )
+              ) : showPortalLanding ? (
+                <PortalLandingPage
+                  onOpenPortal={() => {
+                    setShowPortalLanding(false);
+                    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                  }}
+                />
               ) : (
                 <StudentAuthGate
+                  onBackToGuide={
+                    isCapacitorNativeApp()
+                      ? undefined
+                      : () => {
+                          setShowPortalLanding(true);
+                          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                        }
+                  }
                   onLoginSuccess={(user) => {
                     recordSecurityAudit('STUDENT_LOGIN', user.studentNumber);
                     try {
