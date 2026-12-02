@@ -3672,7 +3672,8 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                 ))}
               </div>
               </div>
-              <div className="flex items-center gap-2">
+              {/* always on the RIGHT (also when the section chips push it to a new line), so the menus open fully on screen */}
+              <div className="ml-auto flex items-center gap-2">
                 <details className="relative">
                   <summary className={`list-none [&::-webkit-details-marker]:hidden cursor-pointer h-9 px-3.5 rounded-full inline-flex items-center gap-1.5 text-xs font-medium transition-colors ${enrolledFilter !== 'enrolled' || studentOffense !== 'all' ? 'bg-[#007AFF]/10 text-[#007AFF] dark:text-[#409CFF]' : 'bg-white dark:bg-white/[0.06] text-[#1D1D1F] dark:text-[#F5F5F7] shadow-[0_0_0_0.5px_rgb(15_23_42/0.1)] hover:bg-[#F5F5F7] dark:hover:bg-white/[0.1]'}`}>
                     <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden />
