@@ -24,7 +24,7 @@ import {
   Phone,
   BookOpen,
 } from 'lucide-react';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../services/supabaseClient';
+import { pickStudents } from '../services/portalApi';
 import { StudentPairInteractiveWing } from '../components/auth/StudentEncouragementWing';
 import { soundFX } from '../services/soundEngine';
 import { isCapacitorNativeApp } from '../services/devicePerformance';
@@ -171,7 +171,16 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
   const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [loginLoading, setLoginLoading] = useState(false);
-  const [loginError, setLoginError] = useState<string | null>(null);
+  // Signed out because the session ended (expired / account turned off): say so once on the Sign In screen
+  const [loginError, setLoginError] = useState<string | null>(() => {
+    try {
+      if (sessionStorage.getItem('aics_portal_signed_out_reason') === 'expired') {
+        sessionStorage.removeItem('aics_portal_signed_out_reason');
+        return 'Your sign-in ended. Please sign in again with your Student ID and password.';
+      }
+    } catch { /* private mode */ }
+    return null;
+  });
   const [loginErrorTitle, setLoginErrorTitle] = useState<string | null>(null);
   const [loginErrorField, setLoginErrorField] = useState<'id' | 'password' | null>(null);
   const [loginTriesLeft, setLoginTriesLeft] = useState<number | null>(null);
@@ -258,41 +267,19 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [showRegConfirmPassword, setShowRegConfirmPassword] = useState(false);
 
-  // Available students list from masterlist (excluding already-registered portal accounts)
-  const [allMasterlistStudents, setAllMasterlistStudents] = useState<Array<{ student_number: string; full_name: string; grade_section: string; parent_phone?: string; parent_email?: string }>>([]);
+  // Student picker: searched on the server (fast at any masterlist size; never downloads the whole list)
+  type MasterlistPick = { student_number: string; full_name: string; grade_section: string };
+  const PICKER_LIMIT = 20;
+  const [availableStudentsForGrade, setAvailableStudentsForGrade] = useState<MasterlistPick[]>([]);
+  const [studentSearchLoading, setStudentSearchLoading] = useState(false);
+  const [studentSearchFailed, setStudentSearchFailed] = useState(false);
   const [registeredNumbers, setRegisteredNumbers] = useState<Set<string>>(new Set());
   const [studentDropdownOpen, setStudentDropdownOpen] = useState(false);
   const [studentSearchQuery, setStudentSearchQuery] = useState('');
+  const [studentSearchRetry, setStudentSearchRetry] = useState(0);
   const studentDropdownRef = useRef<HTMLDivElement>(null);
   const regSubmitLockRef = useRef(false);
   const loginSubmitLockRef = useRef(false);
-
-  // Load masterlist and registered accounts
-  useEffect(() => {
-    let mounted = true;
-    const loadStudentData = async () => {
-      try {
-        const headers = { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` };
-        const [studRes, portalRes] = await Promise.all([
-          fetch(`${SUPABASE_URL}/rest/v1/students?select=student_number,full_name,grade_section,parent_phone,parent_email&order=student_number.asc&limit=1000`, { headers }),
-          fetch(`${SUPABASE_URL}/rest/v1/portal_accounts?select=student_number`, { headers }),
-        ]);
-        if (mounted && studRes.ok) {
-          const sData = await studRes.json();
-          setAllMasterlistStudents(sData || []);
-        }
-        if (mounted && portalRes.ok) {
-          const pData = await portalRes.json();
-          const pSet = new Set<string>((pData || []).map((p: any) => String(p.student_number || '').trim()));
-          setRegisteredNumbers(pSet);
-        }
-      } catch (err) {
-        console.error('Failed to load student directory for registration:', err);
-      }
-    };
-    loadStudentData();
-    return () => { mounted = false; };
-  }, [mode]);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -305,51 +292,41 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
-  // Filter available students: match selected Grade Level, exclude registered, match search (with or without dash e.g. "250020" or "25-0020" or "20")
-  const availableStudentsForGrade = useMemo(() => {
-    const gradePrefix = regGradeLevel === '11' ? '25-' : '26-';
-    const cleanSearch = studentSearchQuery.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-
-    return allMasterlistStudents.filter((s) => {
-      const sNum = String(s.student_number || '').trim();
-      const numClean = sNum.replace('-', '').toLowerCase();
-      // Exclude if already registered
-      if (registeredNumbers.has(sNum) || registeredNumbers.has(numClean)) return false;
-      // Filter by Grade Level
-      if (!sNum.startsWith(gradePrefix) && !s.grade_section?.includes(`Grade ${regGradeLevel}`)) return false;
-      // Search filter: matches with dash, without dash, by number, or by student name
-      if (cleanSearch) {
-        const nameClean = (s.full_name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        const matchNum = numClean.includes(cleanSearch) || sNum.toLowerCase().includes(cleanSearch);
-        const matchName = nameClean.includes(cleanSearch);
-        return matchNum || matchName;
+  // Search the masterlist while the dropdown is open: by Student ID (with or without dash, e.g. "250020",
+  // "25-0020", "20") or by name ("bautista mark"). Waits 250ms after typing, cancels older requests,
+  // returns at most 20 not-yet-registered students of the chosen grade.
+  useEffect(() => {
+    if (!studentDropdownOpen) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setStudentSearchLoading(true);
+      setStudentSearchFailed(false);
+      try {
+        // one server call: max 20 students of this grade who have no account yet (the public key cannot read the table)
+        const rows = await pickStudents(regGradeLevel, studentSearchQuery.trim().slice(0, 60));
+        if (controller.signal.aborted) return;
+        if (!rows) throw new Error('pick_students failed');
+        setAvailableStudentsForGrade(rows);
+      } catch (err) {
+        if ((err as Error)?.name === 'AbortError') return;
+        console.error('Student search failed:', err);
+        setStudentSearchFailed(true);
+        setAvailableStudentsForGrade([]);
+      } finally {
+        if (!controller.signal.aborted) setStudentSearchLoading(false);
       }
-      return true;
-    });
-  }, [allMasterlistStudents, registeredNumbers, regGradeLevel, studentSearchQuery]);
+    }, 250);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [studentDropdownOpen, studentSearchQuery, regGradeLevel, studentSearchRetry]);
 
-  // Toggle dropdown with background sync of registered IDs
-  const toggleStudentDropdown = () => {
-    setStudentDropdownOpen((prev) => {
-      const next = !prev;
-      if (next) {
-        fetch(`${SUPABASE_URL}/rest/v1/portal_accounts?select=student_number`, {
-          headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-        })
-          .then((r) => (r.ok ? r.json() : []))
-          .then((pData) => {
-            if (Array.isArray(pData) && pData.length > 0) {
-              setRegisteredNumbers(new Set(pData.map((p: any) => String(p.student_number || '').trim())));
-            }
-          })
-          .catch(() => {});
-      }
-      return next;
-    });
-  };
+  // Toggle dropdown (the search effect above loads the list and the registered IDs when it opens)
+  const toggleStudentDropdown = () => setStudentDropdownOpen((prev) => !prev);
 
   // Handle student selection from dropdown with automatic fillup
-  const handleSelectStudentNumber = (s: { student_number: string; full_name: string; grade_section: string; parent_phone?: string; parent_email?: string }) => {
+  const handleSelectStudentNumber = (s: MasterlistPick) => {
     const sNumClean = String(s.student_number || '').replace('-', '').trim();
     if (registeredNumbers.has(s.student_number) || registeredNumbers.has(sNumClean)) {
       soundFX.playError();
@@ -376,7 +353,21 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
       setRegFirstName(fName);
       setRegMiddleInitial(mi.replace('.', ''));
     } else {
-      setRegLastName(s.full_name || '');
+      // Masterlist import format: "FIRST [SECOND] M. LAST [LAST2]", e.g. "Mary Grace S. Dela Cruz".
+      // The middle initial ("S.") splits first name from surname; without it, the last word is the surname.
+      const words = (s.full_name || '').trim().split(/\s+/).filter(Boolean);
+      const miIdx = words.findIndex((w, i) => i > 0 && i < words.length - 1 && /^[A-Za-zÑñ]\.$/.test(w));
+      if (miIdx > 0) {
+        setRegFirstName(words.slice(0, miIdx).join(' '));
+        setRegMiddleInitial(words[miIdx].replace('.', ''));
+        setRegLastName(words.slice(miIdx + 1).join(' '));
+      } else if (words.length > 1) {
+        setRegFirstName(words.slice(0, -1).join(' '));
+        setRegMiddleInitial('');
+        setRegLastName(words[words.length - 1]);
+      } else {
+        setRegLastName(s.full_name || '');
+      }
     }
 
     // Auto-detect strand from grade_section (e.g. "Grade 11 - STEM 2")
@@ -386,11 +377,6 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
       else if (s.grade_section.includes('ABM')) setRegStrand('ABM');
       else if (s.grade_section.includes('HUMSS')) setRegStrand('HUMSS');
       else if (s.grade_section.includes('GAS')) setRegStrand('GAS');
-    }
-
-    // Default contact if present
-    if (s.parent_phone && !regContactNumber) {
-      setRegContactNumber(s.parent_phone);
     }
   };
 
@@ -1827,10 +1813,25 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
 
                         {/* Dropdown Items List: max 5 items visible (each item ~42px, max-h-[210px]) */}
                         <div className="max-h-[210px] overflow-y-auto divide-y divide-white/5">
-                          {availableStudentsForGrade.length === 0 ? (
+                          {studentSearchFailed ? (
+                            <div className="p-4 text-center text-xs font-medium text-slate-300 space-y-2" role="alert">
+                              <p>{isTl ? 'Hindi ma-load ang listahan. I-check ang internet, tapos subukan ulit.' : 'Could not load the list. Check your internet, then try again.'}</p>
+                              <button
+                                type="button"
+                                onClick={() => setStudentSearchRetry((n) => n + 1)}
+                                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                              >
+                                {isTl ? 'Subukan ulit' : 'Try again'}
+                              </button>
+                            </div>
+                          ) : studentSearchLoading && availableStudentsForGrade.length === 0 ? (
+                            <div className="p-4 text-center text-xs font-medium text-slate-400" aria-live="polite">
+                              {isTl ? 'Hinahanap...' : 'Searching...'}
+                            </div>
+                          ) : availableStudentsForGrade.length === 0 ? (
                             <div className="p-4 text-center text-xs font-medium text-slate-400">
                               {studentSearchQuery
-                                ? (isTl ? 'Walang nahanap na Student ID.' : 'No matching Student ID found.')
+                                ? (isTl ? 'Walang nahanap. I-check ang Student ID o pangalan.' : 'No match found. Check the Student ID or name.')
                                 : (isTl ? 'Lahat ng Student ID sa baitang na ito ay nakarehistro na.' : 'All Student IDs for this grade are already registered.')}
                             </div>
                           ) : (

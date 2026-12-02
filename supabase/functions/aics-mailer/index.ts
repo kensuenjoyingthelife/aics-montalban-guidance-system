@@ -323,17 +323,32 @@ async function loginState(k: string) {
 }
 const saveState = (k: string, patch: Record<string, unknown>) =>
   sb('staff_login_state', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ k, ...patch }) });
-/** PIN check with lockout. Returns '' when OK, else an error code. */
-async function checkOfficePin(pin: string): Promise<string> {
+/** True only for a signed-in, active Guidance staff member (desktop sends its Supabase Auth token). */
+async function isStaffRequest(req: Request): Promise<boolean> {
+  const jwt = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  if (!jwt || jwt.split('.').length !== 3) return false;
+  try {
+    const r = await fetch(`${SB_URL}/auth/v1/user`, { headers: { apikey: SB_KEY, Authorization: `Bearer ${jwt}` } });
+    if (!r.ok) return false;
+    const u = (await r.json()) as { email?: string };
+    return !!u.email && (await staffEmailOk(String(u.email).toLowerCase()));
+  } catch {
+    return false;
+  }
+}
+
+/** PIN check with lockout PER DEVICE/IP (one stranger cannot lock the whole office out). No default PIN. */
+async function checkOfficePin(pin: string, ip = ''): Promise<string> {
   const sec = await security();
-  const st = await loginState('pin');
+  const lockKey = ip ? `pin:${ip}` : 'pin';
+  const st = await loginState(lockKey);
   if (st.locked_until && new Date(st.locked_until) > new Date()) return 'locked';
   const rec = await setting<{ salt: string; hash: string }>('app_pin');
-  const ok = rec ? (await sha256(rec.salt + pin)) === rec.hash : pin === '123456';
-  if (ok) { await saveState('pin', { fails: 0, locked_until: null }); return ''; }
+  const ok = rec ? (await sha256(rec.salt + pin)) === rec.hash : false; // no PIN saved = nobody gets in
+  if (ok) { await saveState(lockKey, { fails: 0, locked_until: null }); return ''; }
   const fails = (st.fails || 0) + 1;
   const lock = fails >= sec.tries;
-  await saveState('pin', { fails: lock ? 0 : fails, locked_until: lock ? new Date(Date.now() + sec.lockMin * 60000).toISOString() : null });
+  await saveState(lockKey, { fails: lock ? 0 : fails, locked_until: lock ? new Date(Date.now() + sec.lockMin * 60000).toISOString() : null });
   return lock ? 'locked' : 'wrong_pin';
 }
 async function staffEmailOk(email: string) {
@@ -424,7 +439,7 @@ Deno.serve(async (req) => {
 
   // ---- staff: PIN only (first screen). Lockout is kept on the server.
   if (p.type === 'staff-pin') {
-    const err = await checkOfficePin(String(p.pin || ''));
+    const err = await checkOfficePin(String(p.pin || ''), (req.headers.get('cf-connecting-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0].trim()));
     return json(err ? { ok: false, error: err } : { ok: true });
   }
   // ---- SMS (installed app). Same honest codes as the dev server.
@@ -432,6 +447,7 @@ Deno.serve(async (req) => {
     return json({ configured: Boolean(Deno.env.get('PHILSMS_API_TOKEN')), provider: Deno.env.get('PHILSMS_API_TOKEN') ? 'PhilSMS' : null });
   }
   if (p.type === 'sms') {
+    if (!(await isStaffRequest(req))) return json({ ok: false, code: 'staff_only', error: 'Only a signed-in Guidance staff member can send SMS.' }, 403);
     const to = phDigits(String(p.to || ''));
     const message = String(p.message || '').trim().slice(0, 480);
     if (!to) return json({ ok: false, code: 'bad_number', error: 'Invalid mobile number (must be 09 + 9 digits).' });
@@ -450,7 +466,7 @@ Deno.serve(async (req) => {
   // ---- staff: PIN + email → the server makes the 6-character code and emails it (never made in the app)
   if (p.type === 'staff-start') {
     const email = String(p.email || '').trim().toLowerCase();
-    const err = await checkOfficePin(String(p.pin || ''));
+    const err = await checkOfficePin(String(p.pin || ''), (req.headers.get('cf-connecting-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0].trim()));
     if (err) return json({ ok: false, error: err });
     if (!EMAIL_RE.test(email) || !(await staffEmailOk(email))) return json({ ok: false, error: 'not_staff' });
     const code = newOtp();
@@ -496,15 +512,27 @@ Deno.serve(async (req) => {
   if (p.type === 'portal-reset') {
     const id = String(p.identifier || '').trim();
     if (!id) return json({ ok: false, error: 'no_account' }, 400);
-    const q = id.includes('@') ? `email=ilike.${enc(id)}` : `student_number=eq.${enc(id)}`;
-    const r = await sb(`portal_accounts?select=id,email,status&${q}&limit=1`);
-    const acc = r.ok ? ((await r.json()) as { id: number; email: string | null; status: string }[])[0] : undefined;
+    // "25-0001" and "250001" are the same student
+    const digits = id.replace(/[^0-9]/g, '');
+    const dashed = digits.length > 2 ? `${digits.slice(0, 2)}-${digits.slice(2)}` : id;
+    const q = id.includes('@')
+      ? `email=ilike.${enc(id)}`
+      : `or=(student_number.eq.${enc(id)},student_number.eq.${enc(digits)},student_number.eq.${enc(dashed)})`;
+    const r = await sb(`portal_accounts?select=id,email,status,otp_sent_at&${q}&limit=1`);
+    const acc = r.ok ? ((await r.json()) as { id: number; email: string | null; status: string; otp_sent_at: string | null }[])[0] : undefined;
     if (!acc) return json({ ok: false, error: 'no_account' });
     if (!acc.email) return json({ ok: false, error: 'no_email' });
+    // one code per minute per account (stops inbox flooding)
+    if (acc.otp_sent_at && Date.now() - new Date(acc.otp_sent_at).getTime() < 60_000) return json({ ok: false, error: 'wait' });
     const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
     const saved = await sb(`portal_accounts?id=eq.${acc.id}`, {
       method: 'PATCH',
-      body: JSON.stringify({ otp_code: code, otp_expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString() }),
+      body: JSON.stringify({
+        otp_code: await sha256(code), // only the hash is saved; the database compares hashes
+        otp_tries: 0,
+        otp_sent_at: new Date().toISOString(),
+        otp_expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+      }),
     });
     if (!saved.ok) return json({ ok: false, error: 'save_failed' }, 500);
     const tpl = buildAicsOtpEmailTemplate({ code, recipientEmail: acc.email, locale });
@@ -523,6 +551,7 @@ Deno.serve(async (req) => {
   if (!(await knownEmail(email))) return json({ ok: false, error: 'This email is not in the records.' }, 403);
   let tpl: { subject: string; html: string; text: string };
   if (p.type === 'parent-notice') {
+    if (!(await isStaffRequest(req))) return json({ ok: false, error: 'Only a signed-in Guidance staff member can send this email.' }, 403);
     const message = String(p.message || '').trim().slice(0, 2000);
     if (!message) return json({ ok: false, error: 'Missing message text.' }, 400);
     tpl = buildAicsParentNoticeEmailTemplate({

@@ -115,7 +115,7 @@ export const App: React.FC = () => {
     if (typeof window === 'undefined') return null;
     const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
     const params = new URLSearchParams(window.location.search);
-    if (isLocal && (params.get('qa') === 'staff' || (import.meta.env.DEV && (params.get('mode') === 'staff' || window.location.hash.includes('staff'))))) {
+    if (isLocal && import.meta.env.DEV && (params.get('qa') === 'staff' || params.get('mode') === 'staff' || window.location.hash.includes('staff'))) {
       return {
         email: 'aicsmontalbansafeguard@gmail.com',
         fullName: 'AICS Montalban Guidance Associate',
@@ -143,7 +143,7 @@ export const App: React.FC = () => {
     if (typeof window === 'undefined') return null;
     const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
     const params = new URLSearchParams(window.location.search);
-    if (isLocal && params.get('qa') === 'student') {
+    if (isLocal && import.meta.env.DEV && params.get('qa') === 'student') {
       return {
         id: 1,
         studentNumber: '25-0001',
@@ -162,6 +162,11 @@ export const App: React.FC = () => {
         if (isCapacitorNativeApp() && !parsed?.quickPin) {
           localStorage.removeItem('student_portal_user');
           localStorage.removeItem('student_pin_locked');
+          return null;
+        }
+        // saved before session tokens existed (2026-12-02): sign in again (a PIN unlock also gives a new token)
+        if (!parsed?.sessionToken && !parsed?.quickPin) {
+          localStorage.removeItem('student_portal_user');
           return null;
         }
         return parsed;
@@ -240,6 +245,9 @@ export const App: React.FC = () => {
                   <StudentPinLockScreen
                     user={activeStudentSession}
                     onUnlock={(unlockedUser) => {
+                      try {
+                        localStorage.setItem('student_portal_user', JSON.stringify(unlockedUser)); // keeps the fresh session token
+                      } catch {}
                       setIsPinLocked(false);
                       setActiveStudentSession(unlockedUser);
                     }}

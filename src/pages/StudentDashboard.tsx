@@ -58,7 +58,6 @@ import { isCapacitorNativeApp } from '../services/devicePerformance';
 import { SkyThemePill, useTheme } from '../context/ThemeContext';
 import { LocaleSwitchPill, useLanguage } from '../context/LanguageContext';
 import { StudentPortalUser, changeStudentPassword } from '../services/studentAuthService';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../services/supabaseClient';
 import { loadAppConfig, useAppConfig } from '../services/appConfig';
 import { officeHoursText, isOfficeDay, todayISO, SLOT_STARTS, SLOT_MINUTES } from '../services/scheduling';
 import { SafezoneMascot } from '../components/auth/SafezoneMascot';
@@ -68,16 +67,8 @@ import { MobileAppTourModal } from '../components/student/MobileAppTourModal';
 import { ChristmasLights, Parol, PaskoGreeting, PaskoChip, HollySprig } from '../components/student/ChristmasDecor';
 import { christmasOn, insideDecorWanted, setInsideDecorWanted, DECOR_EVENT } from '../config/seasonalTheme';
 import { moderateReportContent, recordSecurityAudit } from '../services/securityEngine';
-import {
-  ConcernMessage,
-  fetchMessages,
-  fetchMessagesAfter,
-  sendMessage,
-  ChatState,
-  fetchChatState,
-  markChatSeen,
-  setChatTyping,
-} from '../services/concernsDb';
+import type { ConcernMessage, ChatState } from '../services/concernsDb';
+import * as portal from '../services/portalApi';
 
 interface StudentDashboardProps {
   user: StudentPortalUser;
@@ -454,43 +445,29 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
   };
   const [submittedConcernCode, setSubmittedConcernCode] = useState<string | null>(null);
 
-  // Load masterlist for fast, smart student matching during report submission
+  // "Who was involved" autocomplete: searched on the server (max 8), 250ms after typing stops
+  const portalToken = user.sessionToken || '';
   useEffect(() => {
+    const q = suspectQuery.trim();
+    if (q.length < 2 || !portalToken) { setMasterlistStudents([]); return; }
     let active = true;
-    const loadMasterlist = async () => {
-      try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/students?select=student_number,full_name,grade_section&order=full_name.asc&limit=1000`, {
-          headers: {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-          },
-        });
-        if (res.ok && active) {
-          const data = await res.json();
-          if (Array.isArray(data) && data.length > 0) {
-            setMasterlistStudents(data);
-          }
-        }
-      } catch {
-        // quiet fallback
-      }
-    };
-    void loadMasterlist();
-    return () => { active = false; };
-  }, []);
+    const t = window.setTimeout(async () => {
+      const rows = await portal.findStudents(portalToken, q.slice(0, 60));
+      if (active && rows) setMasterlistStudents(rows);
+    }, 250);
+    return () => { active = false; window.clearTimeout(t); };
+  }, [suspectQuery, portalToken]);
+  const refreshMasterlist = async () => { /* results load while typing */ };
 
-  const refreshMasterlist = async () => {
-    if (masterlistStudents.length > 0) return;
-    try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/students?select=student_number,full_name,grade_section&order=full_name.asc&limit=1000`, {
-        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) setMasterlistStudents(data);
-      }
-    } catch {}
-  };
+  // Sign-in expired or the Guidance Office turned the account off: go back to Sign In
+  useEffect(() => {
+    const onGone = () => {
+      try { sessionStorage.setItem('aics_portal_signed_out_reason', 'expired'); } catch { /* private mode */ }
+      onSignOut();
+    };
+    window.addEventListener(portal.PORTAL_SESSION_EVENT, onGone);
+    return () => window.removeEventListener(portal.PORTAL_SESSION_EVENT, onGone);
+  }, [onSignOut]);
 
   const matchingSuspectStudents = React.useMemo(() => {
     const q = suspectQuery.trim().toLowerCase();
@@ -499,7 +476,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
     return masterlistStudents
       .filter((s) => {
         if (addedKeys.has(s.student_number) || addedKeys.has(s.full_name.toLowerCase())) return false;
-        const nameMatch = s.full_name.toLowerCase().includes(q);
+        const name = s.full_name.toLowerCase();
+        const nameMatch = name.includes(q) || q.split(/s+/).every((w) => name.includes(w));
         const sectionMatch = (s.grade_section || '').toLowerCase().includes(q);
         return nameMatch || sectionMatch;
       })
@@ -738,19 +716,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
   const fetchMyHistory = async (notifyOnChange: boolean = false) => {
     setLoadingHistory(true);
     try {
-      const res = await fetch(
-        `${SUPABASE_URL}/rest/v1/student_concerns?student_number=eq.${encodeURIComponent(
-          user.studentNumber
-        )}&select=*&order=id.desc`,
-        {
-          headers: {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-          },
-        }
-      );
-      if (res.ok) {
-        const rows = await res.json();
+      const rows = await portal.fetchMyConcerns(portalToken);
+      if (rows) {
         const mapped: StudentConcernHistory[] = rows.map((r: Record<string, unknown>) => ({
           id: Number(r.id),
           referralCode: String(r.referral_code || 'CON-REF'),
@@ -839,7 +806,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
 
     const loadInitialMessages = async () => {
       setLoadingMessages(true);
-      const msgs = await fetchMessages(selectedChatConcern.id);
+      const msgs = await portal.fetchMessages(portalToken, selectedChatConcern.id);
       if (!isMounted) return;
       if (msgs) {
         setChatMessages(msgs);
@@ -854,9 +821,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
     // every 2 s: new messages, "typing...", and what Guidance has seen
     const interval = setInterval(async () => {
       if (document.visibilityState !== 'visible' || !isMounted) return;
-      void fetchChatState(selectedChatConcern.id).then((st) => { if (isMounted) setChatState(st); });
+      void portal.fetchChatState(portalToken, selectedChatConcern.id).then((st) => { if (isMounted) setChatState(st); });
       {
-        const newer = await fetchMessagesAfter(selectedChatConcern.id, lastMsgId);
+        const newer = await portal.fetchMessages(portalToken, selectedChatConcern.id, lastMsgId);
         if (isMounted && newer && newer.length > 0) {
           lastMsgId = newer[newer.length - 1].id;
           if (newer.some((m) => m.sender !== 'student')) soundFX.playStepUnlock();
@@ -902,7 +869,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
     const lastOffice = [...chatMessages].reverse().find((m) => m.sender !== 'student');
     if (lastOffice) {
       markChatRead(selectedChatConcern.id, lastOffice.id);
-      if (document.visibilityState === 'visible') void markChatSeen(selectedChatConcern.id, 'student');
+      if (document.visibilityState === 'visible') void portal.markChatSeen(portalToken, selectedChatConcern.id);
     }
   }, [activeTab, selectedChatConcern?.id, chatMessages]);
   // every 6 s: any new Guidance message in any open chat?
@@ -914,7 +881,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
     const check = async () => {
       if (document.visibilityState !== 'visible') return;
       for (const c of open) {
-        const msgs = await fetchMessagesAfter(c.id, readUpTo[String(c.id)] ?? 0);
+        const msgs = await portal.fetchMessages(portalToken, c.id, readUpTo[String(c.id)] ?? 0);
         if (!alive || !msgs) continue;
         const office = msgs.filter((m) => m.sender !== 'student');
         if (!office.length) continue;
@@ -1005,7 +972,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
     setSendFailed(false);
     soundFX.playToggleSwitch(true);
 
-    const saved = await sendMessage(selectedChatConcern.id, 'student', textToSend);
+    const saved = await portal.sendMessage(portalToken, selectedChatConcern.id, textToSend);
     setSendingMsg(false);
 
     if (saved) {
@@ -1177,15 +1144,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
     ].join('\n\n');
 
     try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/student_concerns`, {
-        method: 'POST',
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-          'Content-Type': 'application/json',
-          Prefer: 'return=representation',
-        },
-        body: JSON.stringify({
+      const sent = await portal.addConcern(portalToken, {
           referral_code: refCode,
           student_name: isPeer && friendName.trim() ? friendName.trim() : user.fullName,
           grade_section: isPeer && friendGradeSection.trim() ? friendGradeSection.trim() : user.gradeSection || 'SHS Student',
@@ -1208,12 +1167,17 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
           status: 'Pending',
           chat_status: 'None',
           is_practice: false,
-        }),
       });
 
-      if (!res.ok) {
+      if (!sent.ok) {
         soundFX.playError();
-        setSubmitError('Failed to submit concern. Please try again.');
+        setSubmitError(
+          sent.error === 'too_many'
+            ? 'You sent many reports in the last hour. Please wait a little, or visit the Guidance Office.'
+            : sent.error === 'session'
+            ? 'Your sign-in expired. Please sign in again, then send your report.'
+            : 'Failed to submit concern. Check your internet, then try again.'
+        );
         return;
       }
 
@@ -2724,7 +2688,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                             const now = Date.now();
                             if (e.target.value.trim() && now - lastTypingPing.current > 2500) {
                               lastTypingPing.current = now;
-                              void setChatTyping(selectedChatConcern.id, 'student');
+                              void portal.setChatTyping(portalToken, selectedChatConcern.id);
                             }
                           }}
                           disabled={sendingMsg}

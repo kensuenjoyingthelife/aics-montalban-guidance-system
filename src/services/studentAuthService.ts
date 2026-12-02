@@ -1,6 +1,7 @@
 import { postPortalReset } from './mailApi';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseClient';
 import { uploadImageToCloudinary } from './cloudinaryService';
+import { portalRpc } from './portalApi';
 
 export interface StudentPortalUser {
   id: number;
@@ -12,6 +13,8 @@ export interface StudentPortalUser {
   studentIdImageUrl?: string | null;
   nationalIdImageUrl?: string | null;
   quickPin?: string | null;
+  /** Session token from Sign In / PIN / Create Account. Every portal action needs it (security-b3-portal.sql). */
+  sessionToken?: string;
 }
 
 export interface RegisterStudentParams {
@@ -126,19 +129,16 @@ export async function registerStudentPortalAccount(params: RegisterStudentParams
       params.middleInitial.trim() ? ' ' + params.middleInitial.trim() + '.' : ''
     }`;
 
-    // A. Check if account already exists
-    const checkRes = await fetch(
-      `${SUPABASE_URL}/rest/v1/portal_accounts?student_number=eq.${encodeURIComponent(cleanNumber)}&select=id`,
-      { headers: headers() }
-    );
-    if (checkRes.ok) {
-      const existing = await checkRes.json();
-      if (existing && existing.length > 0) {
-        return {
-          success: false,
-          error: "An account for this Student ID already exists. Please sign in, or tap Forgot Password if you cannot remember it.",
-        };
-      }
+    // A. Quick check before uploading photos (the server checks again when saving)
+    const free = await portalRpc<Array<{ student_number: string }>>('portal_pick_students', { p_grade: '', p_query: cleanNumber });
+    if (free && !free.some((r) => r.student_number.replace(/-/g, '') === cleanNumber.replace(/-/g, ''))) {
+      const master = await verifyStudentInMasterlist(cleanNumber);
+      return {
+        success: false,
+        error: master.exists
+          ? 'An account for this Student ID already exists. Please sign in, or tap Forgot Password if you cannot remember it.'
+          : 'This Student ID is not in the school masterlist. Please check the number or ask the Guidance Office.',
+      };
     }
 
     // B. Upload IDs to Storage
@@ -170,45 +170,29 @@ export async function registerStudentPortalAccount(params: RegisterStudentParams
     const passwordHash = await hashPassword(params.password);
     const pinHash = params.quickPin ? await hashPassword(params.quickPin) : null;
 
-    // D. Insert new portal account (with graceful fallback if quick_pin_hash is not in schema)
-    const basePayload: Record<string, any> = {
-      student_number: cleanNumber,
-      full_name: fullName,
-      email: cleanEmail,
-      contact_number: cleanPhone,
-      password_hash: passwordHash,
-      student_id_image: studentIdUrl || 'UPLOADED_STUDENT_ID',
-      national_id_image: nationalIdUrl || null,
-      status: 'Active', // Automatic Approved!
-      is_practice: false,
-    };
-
-    let insertRes = await fetch(`${SUPABASE_URL}/rest/v1/portal_accounts?select=id`, {
-      method: 'POST',
-      headers: headers(),
-      body: JSON.stringify({
-        ...basePayload,
-        quick_pin_hash: pinHash,
-      }),
+    // D. Save the account on the server: it must be in the masterlist + enrolled, one account per student
+    type RegRes = { ok: boolean; error?: string; token?: string; account?: Record<string, unknown> };
+    const r = await portalRpc<RegRes>('portal_register', {
+      p: {
+        student_number: cleanNumber,
+        full_name: fullName,
+        email: cleanEmail,
+        contact_number: cleanPhone,
+        password_hash: passwordHash,
+        pin_hash: pinHash,
+        student_id_image: studentIdUrl,
+        national_id_image: nationalIdUrl,
+      },
     });
-
-    // If Supabase reports 'quick_pin_hash' column does not exist in schema cache, fallback to basePayload
-    if (!insertRes.ok) {
-      const errText = await insertRes.text();
-      if (errText.includes('quick_pin_hash')) {
-        insertRes = await fetch(`${SUPABASE_URL}/rest/v1/portal_accounts?select=id`, {
-          method: 'POST',
-          headers: headers(),
-          body: JSON.stringify(basePayload),
-        });
-      } else {
-        return { success: false, error: `Database insert failed: ${errText}` };
-      }
-    }
-
-    if (!insertRes.ok) {
-      const errText = await insertRes.text();
-      return { success: false, error: `Database insert failed: ${errText}` };
+    if (!r) return { success: false, error: 'Could not connect. Check your internet, then try again.' };
+    if (!r.ok) {
+      const msg: Record<string, string> = {
+        exists: 'An account for this Student ID already exists. Please sign in, or tap Forgot Password if you cannot remember it.',
+        not_in_masterlist: 'This Student ID is not in the school masterlist. Please check the number or ask the Guidance Office.',
+        bad_email: 'Please enter a valid email address.',
+        bad_phone: 'Please enter a valid mobile number (09 + 9 digits).',
+      };
+      return { success: false, error: msg[r.error || ''] || 'Your account could not be saved. Please try again.' };
     }
 
     // Save PIN locally in student storage so PIN unlock works smoothly
@@ -218,22 +202,20 @@ export async function registerStudentPortalAccount(params: RegisterStudentParams
       } catch {}
     }
 
-    const insertedRows = await insertRes.json();
-    const newAcc = insertedRows[0];
-
-    const master = await verifyStudentInMasterlist(cleanNumber);
-
+    const acc = r.account ?? {};
     return {
       success: true,
       account: {
-        id: Number(newAcc.id),
-        studentNumber: cleanNumber,
-        fullName: fullName,
-        email: cleanEmail,
-        contactNumber: cleanPhone,
-        gradeSection: master.gradeSection || params.gradeSection || 'SHS Student',
+        id: Number(acc.id),
+        studentNumber: String(acc.student_number ?? cleanNumber),
+        fullName: String(acc.full_name ?? fullName),
+        email: String(acc.email ?? cleanEmail),
+        contactNumber: String(acc.contact_number ?? cleanPhone),
+        gradeSection: String(acc.grade_section || params.gradeSection || 'SHS Student'),
         studentIdImageUrl: studentIdUrl,
         nationalIdImageUrl: nationalIdUrl,
+        quickPin: pinHash ? 'SET' : null,
+        sessionToken: r.token,
       },
     };
   } catch (err: unknown) {
@@ -263,7 +245,7 @@ export async function loginStudentPortal(
 
     // Sign In goes through the server: it checks Cloudflare (siteverify) AND the password (portal_login)
     // in one call. The public key cannot run portal_login directly. The hash never comes back to the browser.
-    type LoginRes = { ok: boolean; error?: string; reason?: string; account?: Record<string, unknown>; has_pin?: boolean };
+    type LoginRes = { ok: boolean; error?: string; reason?: string; account?: Record<string, unknown>; has_pin?: boolean; token?: string };
     const pHash = await hashPassword(plainPassword);
     let r: LoginRes | null = null;
     try {
@@ -284,7 +266,6 @@ export async function loginStudentPortal(
       return { success: false, code: 'wrong_password', error: 'Wrong password.' };
     }
     const account = r.account ?? {};
-    const master = await verifyStudentInMasterlist(cleanNumber);
 
     try {
       // Record login ping for monitoring telemetry
@@ -299,14 +280,15 @@ export async function loginStudentPortal(
       success: true,
       account: {
         id: Number(account.id),
-        studentNumber: cleanNumber,
+        studentNumber: String(account.student_number || cleanNumber),
         fullName: String(account.full_name ?? ''),
         email: String(account.email ?? ''),
         contactNumber: String(account.contact_number ?? ''),
-        gradeSection: master.gradeSection || 'SHS Student',
+        gradeSection: String(account.grade_section || 'SHS Student'),
         studentIdImageUrl: account.student_id_image as string | undefined,
         nationalIdImageUrl: account.national_id_image as string | undefined,
         quickPin: r.has_pin ? 'SET' : null,
+        sessionToken: r.token,
       },
     };
   } catch (err: unknown) {
@@ -315,19 +297,8 @@ export async function loginStudentPortal(
   }
 }
 
-/** call a database function (security definer) with the public key */
-async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T | null> {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
-    method: 'POST',
-    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(args),
-  });
-  if (!res.ok) return null;
-  return (await res.json()) as T;
-}
+const rpc = portalRpc;
 
-/** the safe (non-secret) account fields */
-const SAFE_COLS = 'id,student_number,full_name,email,status,contact_number,student_id_image,national_id_image';
 
 /**
  * 5.1 Quick PIN Login / Unlock for Mobile App
@@ -347,44 +318,30 @@ export async function verifyStudentQuickPin(
       return { success: false, error: 'Please enter a valid 5-digit PIN.' };
     }
 
-    const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/portal_accounts?student_number=eq.${encodeURIComponent(cleanNumber)}&select=${SAFE_COLS}`,
-      { headers: headers() }
-    );
-    if (!res.ok) {
-      return { success: false, error: 'Connection error with database.' };
-    }
-    const rows = await res.json();
-    if (!rows || rows.length === 0) {
-      return { success: false, error: 'Student account not found.' };
-    }
-    const account = rows[0];
-    if (account.status === 'Deactivated') {
-      return { success: false, error: 'This account is deactivated.' };
-    }
-
-    const hashedInputPin = await hashPassword(cleanPin);
-    // checked in the database; the phone's own saved PIN still works offline-first
-    const okDb = await rpc<boolean>('portal_check_pin', { p_number: cleanNumber, p_pin_hash: hashedInputPin });
-    const localPin = typeof localStorage !== 'undefined' ? localStorage.getItem(`aics_pin_${cleanNumber}`) : null;
-    if (!okDb && localPin !== hashedInputPin) {
+    // checked on the server (5 wrong tries = locked 15 minutes); gives a fresh session token
+    type PinRes = { ok: boolean; error?: string; minutes?: number; token?: string; account?: Record<string, unknown> };
+    const r = await portalRpc<PinRes>('portal_pin_login', { p_number: cleanNumber, p_pin_hash: await hashPassword(cleanPin) });
+    if (!r) return { success: false, error: 'Could not connect. Check your internet, then try again.' };
+    if (!r.ok) {
+      if (r.error === 'locked') return { success: false, error: `Too many wrong PINs. Try again in ${r.minutes ?? 15} minutes, or sign in with your password.` };
+      if (r.error === 'deactivated') return { success: false, error: 'This account is deactivated.' };
+      if (r.error === 'no_account') return { success: false, error: 'Student account not found.' };
       return { success: false, error: 'Incorrect 5-digit PIN. Please try again or login with password.' };
     }
-
-    const master = await verifyStudentInMasterlist(cleanNumber);
-
+    const account = r.account ?? {};
     return {
       success: true,
       account: {
         id: Number(account.id),
-        studentNumber: cleanNumber,
-        fullName: account.full_name,
-        email: account.email || '',
-        contactNumber: account.contact_number || '',
-        gradeSection: master.gradeSection || 'SHS Student',
-        studentIdImageUrl: account.student_id_image,
-        nationalIdImageUrl: account.national_id_image,
+        studentNumber: String(account.student_number || cleanNumber),
+        fullName: String(account.full_name ?? ''),
+        email: String(account.email ?? ''),
+        contactNumber: String(account.contact_number ?? ''),
+        gradeSection: String(account.grade_section || 'SHS Student'),
+        studentIdImageUrl: account.student_id_image as string | undefined,
+        nationalIdImageUrl: account.national_id_image as string | undefined,
         quickPin: 'SET',
+        sessionToken: r.token,
       },
     };
   } catch (err: unknown) {

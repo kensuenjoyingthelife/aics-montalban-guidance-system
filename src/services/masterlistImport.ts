@@ -33,7 +33,9 @@ export type FieldKey =
   | 'gradeSection'
   | 'parentName'
   | 'phone'
-  | 'email';
+  | 'email'
+  | 'relationship'
+  | 'studentPhone';
 
 export const FIELD_LABELS: Record<FieldKey, { en: string; tl: string; required: boolean }> = {
   studentNumber: { en: 'Student ID / LRN', tl: 'Student ID / LRN', required: true },
@@ -47,6 +49,8 @@ export const FIELD_LABELS: Record<FieldKey, { en: string; tl: string; required: 
   parentName: { en: 'Parent / Guardian Name', tl: 'Pangalan ng Magulang', required: true },
   phone: { en: 'Parent Mobile', tl: 'Mobile ng Magulang', required: true },
   email: { en: 'Parent Gmail (optional)', tl: 'Gmail ng Magulang (optional)', required: false },
+  relationship: { en: 'Relationship (optional)', tl: 'Relasyon sa estudyante (optional)', required: false },
+  studentPhone: { en: 'Student Mobile (optional)', tl: 'Mobile ng Estudyante (optional)', required: false },
 };
 
 export const FIELD_ORDER: FieldKey[] = [
@@ -61,6 +65,8 @@ export const FIELD_ORDER: FieldKey[] = [
   'parentName',
   'phone',
   'email',
+  'relationship',
+  'studentPhone',
 ];
 
 export type ColumnMapping = Record<FieldKey, number>; // -1 = not in file
@@ -129,7 +135,14 @@ export const guessHeader = (raw: RawCell): HeaderGuess | null => {
     has(h, 'contact', 'mobile', 'cellphone', 'cell', 'cp', 'phone', 'tel', 'telephone', 'cel', 'numero', 'telepono', 'mobile no', 'contact no') ||
     hasPart(h, 'cellphone', 'mobile', 'contact', 'phone')
   ) {
-    return { field: 'phone', score: parentHint ? 10 : studentHint ? 3 : 7, parentHint };
+    // "Student Mobile" / "Learner Contact No." is the student's own number, not the parent's
+    if (studentHint && !parentHint) return { field: 'studentPhone', score: 9, parentHint };
+    return { field: 'phone', score: parentHint ? 10 : 7, parentHint };
+  }
+
+  // Relationship to the student ("Relationship", "Relasyon", "Mother/Father/Guardian")
+  if (has(h, 'relationship', 'relation', 'relasyon', 'kaugnayan', 'relationship to student', 'relationship to learner')) {
+    return { field: 'relationship', score: 9, parentHint };
   }
 
   // Grade & Section in one column
@@ -374,6 +387,17 @@ export const normalizePhone = (raw: string): string => {
   return first.trim(); // leave as-is so the row gets flagged with the real value
 };
 
+/** "mother", "NANAY", "Ina" → "Mother"; anything else stays as typed (e.g. "Grandmother", "Aunt"). */
+export const normalizeRelationship = (raw: string): string => {
+  const s = stripFormulaPrefix(cellText(raw)).trim();
+  if (!s) return '';
+  const k = s.toLowerCase();
+  if (/^(mother|mom|mama|nanay|ina|inay)$/.test(k)) return 'Mother';
+  if (/^(father|dad|papa|tatay|ama|itay)$/.test(k)) return 'Father';
+  if (/^(guardian|tagapag ?alaga)$/.test(k)) return 'Guardian';
+  return tidyName(s);
+};
+
 export const normalizeEmail = (raw: string): string => {
   const s = stripFormulaPrefix(cellText(raw)).toLowerCase();
   if (!s) return '';
@@ -498,6 +522,8 @@ export const extractRows = (
       phonesFixed++;
     }
     const parentEmail = normalizeEmail(get(row, 'email'));
+    const parentRelationship = normalizeRelationship(get(row, 'relationship'));
+    const studentPhone = normalizePhone(get(row, 'studentPhone'));
 
     // Row that has nothing we care about (e.g. a section sub-title like "ICT-1")
     if (!studentNumber && !fullName && !parentName && !parentPhone) {
@@ -514,6 +540,8 @@ export const extractRows = (
       parentName,
       parentPhone,
       parentEmail,
+      ...(parentRelationship ? { parentRelationship } : {}),
+      ...(/^09\d{2}-\d{3}-\d{4}$/.test(studentPhone) ? { studentPhone } : {}),
     });
     sourceRowNumbers.push(r + 1);
   }

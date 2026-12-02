@@ -79,6 +79,41 @@ export interface DbDashboardSnapshot {
  */
 async function fetchAll(pathWithQuery: string): Promise<Response> {
   const PAGE = 1000;
+  const url = `${SUPABASE_URL}/rest/v1/${pathWithQuery}`;
+  const pageHeaders = (from: number, extra: Record<string, string> = {}) => ({
+    ...(getHeaders() as Record<string, string>),
+    'Range-Unit': 'items',
+    Range: `${from}-${from + PAGE - 1}`,
+    ...extra,
+  });
+  const json = (rows: unknown[]) => new Response(JSON.stringify(rows), { status: 200, headers: { 'Content-Type': 'application/json' } });
+
+  // Fast path: page 1 also tells us the total ("0-999/5000"), then every other page loads AT THE SAME TIME
+  // (5000 students = 1 wait instead of 5 in a row).
+  const first = await fetch(url, { headers: pageHeaders(0, { Prefer: 'count=exact' }) });
+  if (!first.ok && first.status !== 416) return first;
+  if (first.status === 416) return json([]);
+  const firstRows = (await first.json()) as unknown[];
+  const total = Number((first.headers.get('Content-Range') || '').split('/')[1]);
+  if (firstRows.length !== PAGE || !Number.isFinite(total) || total <= PAGE) return json(firstRows);
+
+  const starts: number[] = [];
+  for (let from = PAGE; from < Math.min(total, 500000); from += PAGE) starts.push(from);
+  const pages: unknown[][] = new Array(starts.length);
+  let failed: Response | null = null;
+  let next = 0;
+  const worker = async () => {
+    while (next < starts.length && !failed) {
+      const i = next++;
+      const res = await fetch(url, { headers: pageHeaders(starts[i]) });
+      if (!res.ok && res.status !== 416) { failed = res; return; }
+      pages[i] = res.status === 416 ? [] : ((await res.json()) as unknown[]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(6, starts.length) }, worker)); // max 6 at once
+  if (!failed) return json(firstRows.concat(...pages));
+
+  // Fallback: the old one-page-at-a-time reader
   const all: unknown[] = [];
   for (let from = 0; from < 500000; from += PAGE) {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/${pathWithQuery}`, {

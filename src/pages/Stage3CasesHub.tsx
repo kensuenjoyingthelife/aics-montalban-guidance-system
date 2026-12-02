@@ -1,6 +1,6 @@
 import { nameMatchScore } from '../services/nameMatch';
 import { decisionNoticeMessage } from '../services/summonsLadder';
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useDeferredValue } from 'react';
 import { UserPlus, Printer, Layers, Upload, X, Image as ImageIcon, Trash2, Check, Search, Info, Plus, Undo2, SlidersHorizontal, MoreHorizontal, FolderOpen, AlertTriangle, CalendarDays, Download, ChevronRight, Pencil, MessageSquare, ShieldCheck } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { createPortal } from 'react-dom';
@@ -476,6 +476,8 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
   // ---------- case board: draw in pages of 30 ----------
   const BOARD_PAGE = 30;
   const [boardLimit, setBoardLimit] = useState<number>(BOARD_PAGE);
+  // Typing stays instant: the big case/student lists re-filter right after, not on every key press
+  const deferredSearch = useDeferredValue(quickSearch);
   useEffect(() => setBoardLimit(BOARD_PAGE), [caseStatusFilter, quickSearch]);
   const groupSizeByIncident = useMemo(() => {
     const m = new Map<string, number>();
@@ -623,7 +625,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
   const filtersOn = gradeF !== 'all' || periodF !== 'all' || flagF !== 'all';
   // Filtered Cases for Sub-Tab 2
   const filteredCases = useMemo(() => {
-    const q = quickSearch.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
     const list = cases.filter((c) => {
       const matchesStatus = caseStatusFilter === 'ALL' || bucketOf(c) === caseStatusFilter;
       const matchesSearch =
@@ -656,7 +658,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
       }
       return caseSort === 'oldest' ? caseTime(a) - caseTime(b) : caseTime(b) - caseTime(a);
     });
-  }, [cases, caseStatusFilter, quickSearch, caseSort, gradeF, periodF, fromF, toF, flagF, overdueDays]);
+  }, [cases, caseStatusFilter, deferredSearch, caseSort, gradeF, periodF, fromF, toF, flagF, overdueDays]);
 
   const caseStatusCount = useMemo(() => {
     const m: Record<string, number> = { ALL: cases.length };
@@ -825,7 +827,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
     s.majorOffenseCount > 0 ? 'serious' : s.minorOffenseCount >= 2 ? 'watch' : s.minorOffenseCount === 1 ? 'minor' : 'none';
   const filteredDirectoryStudents = useMemo(() => {
     if (subTab !== 'students') return [] as StudentRecord[]; // only sort 1,000 students when that tab is open
-    const q = quickSearch.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
     const list = students.filter((s) => {
       if ((s.enrolled !== false) !== (enrolledFilter === 'enrolled')) return false;
       const matchesSec = sectionFilter === 'ALL' || s.sectionCode === sectionFilter;
@@ -840,7 +842,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
       return matchesSec && matchesSearch;
     });
     return sortStudents(list, studentSort);
-  }, [students, sectionFilter, quickSearch, subTab, studentSort, enrolledFilter, studentGrade, studentOffense]);
+  }, [students, sectionFilter, deferredSearch, subTab, studentSort, enrolledFilter, studentGrade, studentOffense]);
 
   // section counts follow the chosen grade, so "ABM 33" means Grade 11 ABM when Grade 11 is picked
   const sectionOptions = useMemo(() => {
@@ -1969,9 +1971,10 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
         gradeSection: r.gradeSection,
         sectionCode: r.sectionCode,
         parentName: r.parentName.trim(),
-        parentRelationship: 'Parent / Guardian',
+        parentRelationship: r.parentRelationship || 'Parent / Guardian',
         parentPhone: r.parentPhone.trim(),
         parentEmail: r.parentEmail.trim(),
+        ...(r.studentPhone ? { extra: { student_phone: r.studentPhone } } : {}),
         minorOffenseCount: 0,
         majorOffenseCount: 0,
         clearanceStatus: 'Cleared',
@@ -1992,7 +1995,18 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
     const updateIds = new Set(validRows.filter((r) => r.isUpdate).map((r) => r.studentNumber.trim()));
     const toInsert = newStudentRecords.filter((s) => !updateIds.has(s.studentNumber));
     const toUpdate = newStudentRecords.filter((s) => updateIds.has(s.studentNumber));
-    const ins = toInsert.length ? await insertStudentsBatchInDb(toInsert) : { saved: 0, failed: 0, failedIds: [] as string[] };
+    // Same loading card, now with a live count so a big list never looks frozen
+    const showProgress = (done: number, total: number) =>
+      startLoading({
+        id: taskId,
+        titleEn: `Importing ${validRows.length} students to database...`,
+        titleTl: `Ina-upload ang ${validRows.length} estudyante sa database...`,
+        messageEn: `Saved ${done} of ${total}. Please do not close the window.`,
+        messageTl: `Na-save ang ${done} sa ${total}. Huwag isara ang window.`,
+      });
+    const ins = toInsert.length
+      ? await insertStudentsBatchInDb(toInsert, showProgress)
+      : { saved: 0, failed: 0, failedIds: [] as string[] };
     const upd = toUpdate.length ? await updateStudentsProfileBatchInDb(toUpdate) : { saved: 0, failed: 0, failedIds: [] as string[] };
     const result = { saved: ins.saved + upd.saved, failed: ins.failed + upd.failed, failedIds: [...ins.failedIds, ...upd.failedIds] };
     setSavingMasterlist(false);

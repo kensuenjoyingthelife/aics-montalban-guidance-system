@@ -668,6 +668,10 @@ export interface MasterlistPreviewRow {
   parentName: string;
   parentPhone: string;
   parentEmail: string;
+  /** From an optional "Relationship" column (Mother / Father / Guardian ...) */
+  parentRelationship?: string;
+  /** From an optional "Student Mobile" column, saved in extra.student_phone */
+  studentPhone?: string;
 }
 
 export const SAMPLE_MASTERLIST_IMPORT_BATCH: MasterlistPreviewRow[] = [
