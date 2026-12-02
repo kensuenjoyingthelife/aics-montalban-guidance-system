@@ -144,6 +144,23 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
     { href: '#faq', label: 'FAQ' },
   ];
 
+  const handleSmoothNav = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (!href.startsWith('#')) return;
+    e.preventDefault();
+    setMobileMenuOpen(false);
+    if (href === '#hero') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.history.replaceState(null, '', '#hero');
+      return;
+    }
+    const target = document.querySelector(href);
+    if (target) {
+      const top = target.getBoundingClientRect().top + window.scrollY - 72;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      window.history.replaceState(null, '', href);
+    }
+  };
+
   const ICON_TONE =
     'bg-[#0071E3]/10 text-[#0071E3] dark:bg-[#2997FF]/15 dark:text-[#2997FF] transition-all duration-200 group-hover:bg-[#0071E3] group-hover:text-white group-hover:scale-105 group-hover:shadow-[0_8px_20px_-6px_rgba(0,113,227,0.55)]';
   const INTERACTIVE_CARD =
@@ -232,7 +249,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
         }`}
       >
         <div className="max-w-[1680px] w-full mx-auto px-5 sm:px-8 h-[72px] flex items-center justify-between gap-4">
-          <a href="#hero" className="flex items-center gap-3 min-w-0 group">
+          <a href="#hero" onClick={(e) => handleSmoothNav(e, '#hero')} className="flex items-center gap-3 min-w-0 group">
             <img
               src="/aics-logo.jpg"
               alt="AICS Montalban"
@@ -265,6 +282,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                 <a
                   key={item.href}
                   href={item.href}
+                  onClick={(e) => handleSmoothNav(e, item.href)}
                   className={`text-[14.5px] font-semibold transition-colors duration-150 ${
                     scrolled
                       ? isActive
@@ -385,7 +403,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                   <a
                     key={item.href}
                     href={item.href}
-                    onClick={() => setMobileMenuOpen(false)}
+                    onClick={(e) => handleSmoothNav(e, item.href)}
                     className="py-2.5 text-[15px] font-semibold text-[#1D1D1F] dark:text-white"
                   >
                     {item.label}
@@ -533,6 +551,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
 
                   <a
                     href="#access"
+                    onClick={(e) => handleSmoothNav(e, '#access')}
                     className="group lg:hidden inline-flex items-center justify-center gap-2 h-12 px-6 rounded-full bg-white/12 backdrop-blur-2xl hover:bg-white/22 text-white border border-white/30 text-[14px] font-semibold transition-all duration-150 active:scale-[0.97]"
                   >
                     <span>{isTl ? 'Paano I-install (Android / iOS)' : 'Installation Guide'}</span>
@@ -541,6 +560,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
 
                   <a
                     href="#reportable"
+                    onClick={(e) => handleSmoothNav(e, '#reportable')}
                     className="group hidden lg:inline-flex items-center justify-center gap-2 h-12 px-6 rounded-full bg-white/12 backdrop-blur-2xl hover:bg-white/22 text-white border border-white/30 text-[15px] font-semibold transition-all duration-150 active:scale-[0.97]"
                   >
                     <span>What You Can Report</span>
@@ -1230,6 +1250,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
 
               <a
                 href="#access"
+                onClick={(e) => handleSmoothNav(e, '#access')}
                 className="group inline-flex items-center justify-center gap-2 h-12 px-6 rounded-full bg-white/12 backdrop-blur-xl hover:bg-white/22 text-white border border-white/25 text-[14.5px] font-semibold transition-all duration-150 active:scale-[0.97]"
               >
                 <span>View Access Guide</span>
@@ -1259,7 +1280,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
 
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                 {navItems.map((item) => (
-                  <a key={item.href} href={item.href} className="hover:text-white transition-colors font-medium">
+                  <a key={item.href} href={item.href} onClick={(e) => handleSmoothNav(e, item.href)} className="hover:text-white transition-colors font-medium">
                     {item.label}
                   </a>
                 ))}
