@@ -86,3 +86,11 @@ export const markChatSeen = (token: string, concernId: number) =>
   portalRpc('portal_chat_seen', { p_token: token, p_concern: concernId }).then(() => undefined);
 export const setChatTyping = (token: string, concernId: number) =>
   portalRpc('portal_chat_typing', { p_token: token, p_concern: concernId }).then(() => undefined);
+
+/** Chat photo (own report, chat Open). Errors: closed | not_image | too_big | too_many | session | offline */
+export async function sendPhoto(token: string, concernId: number, dataUrl: string): Promise<{ msg: ConcernMessage | null; error?: string }> {
+  const r = await portalRpc<Ok<{ row?: Record<string, unknown> }>>('portal_chat_send_photo', { p_token: token, p_concern: concernId, p_image: dataUrl });
+  sessionGone(r);
+  if (!r) return { msg: null, error: 'offline' };
+  return r.ok && r.row ? { msg: toMsg(r.row) } : { msg: null, error: r.error };
+}

@@ -64,6 +64,8 @@ import { SafezoneMascot } from '../components/auth/SafezoneMascot';
 import { Clock as ClockIcon, Check as CheckIcon, ShieldCheck as ShieldIcon } from 'lucide-react';
 import { QuickExitButton } from '../components/security/QuickExitButton';
 import { MobileAppTourModal } from '../components/student/MobileAppTourModal';
+import { PhotoRulesModal } from '../components/student/PhotoRulesModal';
+import { chatPhotoSrc, photoToDataUrl } from '../services/chatPhoto';
 import { ChristmasLights, Parol, PaskoGreeting, PaskoChip, HollySprig } from '../components/student/ChristmasDecor';
 import { christmasOn, insideDecorWanted, setInsideDecorWanted, DECOR_EVENT } from '../config/seasonalTheme';
 import { moderateReportContent, recordSecurityAudit } from '../services/securityEngine';
@@ -400,6 +402,22 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
   const [isUrgent, setIsUrgent] = useState<boolean>(false);
   const [truthfulAck, setTruthfulAck] = useState<boolean>(false);
   const [evidencePhotos, setEvidencePhotos] = useState<string[]>([]);
+  // Photo rules (Reminder → How to use → Agree) show before the first photo; once agreed, not again until the app is closed
+  const [photoRulesAgreed, setPhotoRulesAgreed] = useState(false);
+  const [photoRulesFor, setPhotoRulesFor] = useState<null | 'camera' | 'gallery' | 'chat'>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+  const chatPhotoInputRef = useRef<HTMLInputElement>(null);
+  const [sendingPhoto, setSendingPhoto] = useState(false);
+  const [chatPhotoError, setChatPhotoError] = useState<string | null>(null);
+  const openPhotoPicker = (kind: 'camera' | 'gallery' | 'chat') => {
+    const ref = kind === 'camera' ? cameraInputRef : kind === 'gallery' ? galleryInputRef : chatPhotoInputRef;
+    ref.current?.click();
+  };
+  const requestPhoto = (kind: 'camera' | 'gallery' | 'chat') => {
+    if (photoRulesAgreed) openPhotoPicker(kind);
+    else setPhotoRulesFor(kind);
+  };
   const [photoError, setPhotoError] = useState<string | null>(null);
 
   const [submitting, setSubmitting] = useState<boolean>(false);
@@ -1055,6 +1073,40 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
     }
   };
 
+  const handleChatPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !selectedChatConcern) return;
+    setChatPhotoError(null);
+    if (file.size > 15 * 1024 * 1024) {
+      setChatPhotoError(isTl ? 'Masyadong malaki ang litrato. Pumili ng mas maliit (hanggang 15 MB).' : 'That photo is too big. Choose a smaller one (up to 15 MB).');
+      return;
+    }
+    setSendingPhoto(true);
+    try {
+      const dataUrl = await photoToDataUrl(file);
+      const r = await portal.sendPhoto(portalToken, selectedChatConcern.id, dataUrl);
+      if (r.msg) {
+        setChatMessages((prev) => [...prev, r.msg!]);
+        setTimeout(scrollToBottom, 100);
+      } else {
+        const why: Record<string, [string, string]> = {
+          too_many: ['Umabot ka na sa 10 litrato ngayong araw para sa report na ito. Subukan ulit bukas.', 'You reached 10 photos today for this report. Try again tomorrow.'],
+          closed: ['Sarado na ang chat na ito, kaya hindi na makakapagpadala ng litrato.', 'This chat is closed, so photos can no longer be sent.'],
+          not_image: ['Litrato lang (JPG, PNG) ang puwedeng ipadala.', 'Only photos (JPG, PNG) can be sent.'],
+          too_big: ['Masyadong malaki ang litrato. Pumili ng iba.', 'That photo is too big. Choose another one.'],
+        };
+        const m = why[r.error || ''] || ['Hindi naipadala ang litrato. Tingnan ang internet, tapos subukan ulit.', 'The photo was not sent. Check your internet, then try again.'];
+        setChatPhotoError(isTl ? m[0] : m[1]);
+        soundFX.playError();
+      }
+    } catch {
+      setChatPhotoError(isTl ? 'Hindi mabuksan ang litratong ito. Pumili ng iba.' : 'This photo could not be opened. Choose another one.');
+    } finally {
+      setSendingPhoto(false);
+    }
+  };
+
   const removeEvidencePhoto = (idx: number) => {
     soundFX.playBackspace();
     setEvidencePhotos((prev) => prev.filter((_, i) => i !== idx));
@@ -1515,6 +1567,19 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
           )}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <QuickExitButton onTrigger={onSignOut} />
+            {photoRulesFor && (
+              <PhotoRulesModal
+                isTl={isTl}
+                onCancel={() => setPhotoRulesFor(null)}
+                onAgree={() => {
+                  const kind = photoRulesFor;
+                  setPhotoRulesAgreed(true);
+                  setPhotoRulesFor(null);
+                  // open the picker right away (same tap), so the student does not have to press again
+                  openPhotoPicker(kind);
+                }}
+              />
+            )}
           </div>
         </div>
       </header>
@@ -2227,16 +2292,16 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                     {photoError && <p className="mb-2 text-[14px] font-semibold text-[#D70015] dark:text-[#FF6961] flex items-center gap-2"><AlertTriangle className="w-4 h-4" />{photoError}</p>}
                     {evidencePhotos.length < 10 && (
                       <div className="grid grid-cols-2 gap-3">
-                        <label className="p-4 rounded-[22px] lg-chip flex items-center gap-3 cursor-pointer border-2 border-transparent hover:border-[#0A84FF]/30">
-                          <input type="file" accept="image/*" capture="environment" onChange={handleEvidenceUpload} className="hidden" />
+                        <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleEvidenceUpload} className="hidden" />
+                        <input ref={galleryInputRef} type="file" accept="image/*" multiple onChange={handleEvidenceUpload} className="hidden" />
+                        <button type="button" onClick={() => requestPhoto('camera')} className="p-4 rounded-[22px] lg-chip flex items-center gap-3 text-left cursor-pointer border-2 border-transparent hover:border-[#0A84FF]/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A84FF]">
                           <span className="w-12 h-12 rounded-full nav-c-home text-white flex items-center justify-center shrink-0"><Camera className="w-6 h-6" /></span>
                           <span className="text-[16px] font-semibold lg-ink">{isTl ? 'Kumuha ng litrato' : 'Take a photo'}</span>
-                        </label>
-                        <label className="p-4 rounded-[22px] lg-chip flex items-center gap-3 cursor-pointer border-2 border-transparent hover:border-[#0A84FF]/30">
-                          <input type="file" accept="image/*" multiple onChange={handleEvidenceUpload} className="hidden" />
+                        </button>
+                        <button type="button" onClick={() => requestPhoto('gallery')} className="p-4 rounded-[22px] lg-chip flex items-center gap-3 text-left cursor-pointer border-2 border-transparent hover:border-[#0A84FF]/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A84FF]">
                           <span className="w-12 h-12 rounded-full nav-c-me text-white flex items-center justify-center shrink-0"><ImageIcon className="w-6 h-6" /></span>
                           <span className="text-[16px] font-semibold lg-ink">{isTl ? 'Pumili sa gallery' : 'Choose from gallery'}</span>
-                        </label>
+                        </button>
                       </div>
                     )}
                     {evidencePhotos.length > 0 && (
@@ -2645,7 +2710,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                             <React.Fragment key={msg.id}>
                               {newDay && <p className="pt-3 pb-2 text-center text-[12.5px] font-semibold lg-ink-soft">{d.toLocaleDateString(isTl ? 'fil-PH' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>}
                               <div className={`flex flex-col ${me ? 'items-end' : 'items-start'}`}>
-                                <div className={`max-w-[80%] sm:max-w-[65%] px-4 py-2.5 text-[15px] leading-snug whitespace-pre-wrap break-words ${me ? 'bg-[#0A84FF] text-white rounded-[20px] rounded-br-md' : 'lg-chip lg-ink rounded-[20px] rounded-bl-md'}`}>{msg.body}</div>
+                                <div className={`max-w-[80%] sm:max-w-[65%] px-4 py-2.5 text-[15px] leading-snug whitespace-pre-wrap break-words ${me ? 'bg-[#0A84FF] text-white rounded-[20px] rounded-br-md' : 'lg-chip lg-ink rounded-[20px] rounded-bl-md'}`}>{chatPhotoSrc(msg.body) ? (
+                                  <img src={chatPhotoSrc(msg.body)!} alt={isTl ? 'Litratong ipinadala' : 'Photo sent'} loading="lazy" className="block max-w-full max-h-[320px] rounded-[14px] -mx-1 -my-0.5" />
+                                ) : msg.body}</div>
                                 {!nextSame && (
                                   <p className="mt-1 mb-2 px-1 text-[12px] lg-ink-soft">
                                     {me ? (isTl ? 'Ikaw' : 'You') : 'Guidance Office'} · {d.toLocaleTimeString(isTl ? 'fil-PH' : 'en-US', { hour: 'numeric', minute: '2-digit' })}
@@ -2674,11 +2741,25 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                     {selectedChatConcern.chatStatus === 'Open' && !openNow && (
                       <p className="px-4 py-2 text-[13px] text-center bg-[#FF9F0A]/[0.12] text-[#B25E00] dark:text-[#FFB340]">{isTl ? 'Sarado ang office ngayon. ' : 'The office is closed now. '}{officeNote}</p>
                     )}
+                    {chatPhotoError && (
+                      <p role="alert" className="px-4 py-2 text-[13px] text-center bg-[#FF3B30]/[0.1] text-[#D70015] dark:text-[#FF6961]">{chatPhotoError}</p>
+                    )}
                     {sendFailed && (
                       <p role="alert" className="px-4 py-2 text-[13px] text-center bg-[#FF3B30]/[0.1] text-[#D70015] dark:text-[#FF6961]">{isTl ? 'Hindi naipadala. Tingnan ang internet, tapos pindutin ulit ang Send.' : 'Not sent. Check your internet, then tap Send again.'}</p>
                     )}
                     {selectedChatConcern.chatStatus === 'Open' ? (
                       <form onSubmit={handleSendMessage} className="p-3 sm:p-4 flex items-center gap-2 border-t border-black/[0.06] dark:border-white/[0.08]">
+                        <input ref={chatPhotoInputRef} type="file" accept="image/*" onChange={handleChatPhoto} className="hidden" />
+                        <button
+                          type="button"
+                          onClick={() => requestPhoto('chat')}
+                          disabled={sendingPhoto}
+                          title={isTl ? 'Magpadala ng litrato' : 'Send a photo'}
+                          aria-label={isTl ? 'Magpadala ng litrato' : 'Send a photo'}
+                          className="w-12 h-12 rounded-full lg-chip lg-ink flex items-center justify-center shrink-0 disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A84FF]"
+                        >
+                          {sendingPhoto ? <RefreshCw className="w-5 h-5 animate-spin" /> : <ImageIcon className="w-5 h-5" />}
+                        </button>
                         <input
                           type="text"
                           placeholder={isTl ? 'Mensahe sa Guidance Office' : 'Message the Guidance Office'}

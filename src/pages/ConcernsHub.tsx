@@ -31,6 +31,7 @@ import {
   setAccountStatus,
   insertPracticeConcern,
 } from '../services/concernsDb';
+import { chatPhotoSrc, chatPreview } from '../services/chatPhoto';
 import { isOfficeDay, todayISO } from '../services/scheduling';
 import { Legend } from '../components/ui/Charts';
 import { StudentGenderAvatar } from '../components/students/StudentGenderAvatar';
@@ -1562,7 +1563,7 @@ const ChatsView: React.FC<{
                   </span>
                 </div>
                 <p className="text-xs text-[#6E6E73] dark:text-[#A1A1A6] truncate">
-                  {lm ? `${lm.sender === 'office' ? (isTl ? 'Ikaw: ' : 'You: ') : ''}${lm.body}` : c.type}
+                  {lm ? `${lm.sender === 'office' ? (isTl ? 'Ikaw: ' : 'You: ') : ''}${chatPreview(lm.body, isTl)}` : c.type}
                 </p>
               </button>
             );
@@ -1691,7 +1692,11 @@ const Bubbles = React.memo(function Bubbles({ msgs, showAll, studentName, when, 
                   ))}
               </div>
             </div>
-            {m.body}
+            {chatPhotoSrc(m.body) ? (
+              <img src={chatPhotoSrc(m.body)!} alt={isTl ? 'Litratong ipinadala ng estudyante' : 'Photo sent by the student'} loading="lazy" className="mt-1 block max-w-full max-h-[320px] rounded-xl" />
+            ) : (
+              m.body
+            )}
           </div>
         </div>
       ))}
