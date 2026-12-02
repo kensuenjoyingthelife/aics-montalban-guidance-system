@@ -64,9 +64,9 @@ language plpgsql stable security definer set search_path = public as $$
 begin
   if not is_staff() and (p_token is null or portal_session_student(p_token) is null) then return; end if;
   return query
-    select v.visit_date, v.time_slot from student_visits v where v.visit_date >= current_date and v.status in ('waiting', 'confirmed')
+    select v.visit_date, v.time_slot from student_visits v where v.visit_date >= (now() at time zone 'Asia/Manila')::date and v.status in ('waiting', 'confirmed')
     union
-    select a.appointment_date, a.time_slot from parent_appointments a where a.appointment_date >= current_date and a.status in ('Scheduled', 'Attended');
+    select a.appointment_date, a.time_slot from parent_appointments a where a.appointment_date >= (now() at time zone 'Asia/Manila')::date and a.status in ('Scheduled', 'Attended');
 end $$;
 
 -- ---------------- staff ----------------
@@ -79,7 +79,7 @@ begin
   select * into c from student_concerns where id = p_concern;
   if not found then return jsonb_build_object('ok', false, 'error', 'no_report'); end if;
   if c.status <> 'Approved' then return jsonb_build_object('ok', false, 'error', 'not_approved'); end if;
-  if p_date < current_date then return jsonb_build_object('ok', false, 'error', 'past'); end if;
+  if p_date < (now() at time zone 'Asia/Manila')::date then return jsonb_build_object('ok', false, 'error', 'past'); end if;
   if exists (select 1 from student_visits where concern_id = p_concern and status in ('waiting', 'confirmed', 'cant_come')) then
     return jsonb_build_object('ok', false, 'error', 'already_active');
   end if;
@@ -138,13 +138,19 @@ begin
   select * into v from student_visits where id = p_visit;
   if not found or not portal_owns_concern(p_token, v.concern_id) then return jsonb_build_object('ok', false, 'error', 'session'); end if;
   if v.status not in ('waiting', 'confirmed') then return jsonb_build_object('ok', false, 'error', 'not_open'); end if;
-  if v.visit_date < current_date then return jsonb_build_object('ok', false, 'error', 'too_late'); end if;
+  -- only before the visit STARTS (Philippine time), not until midnight of that day
+  if ((v.visit_date::text || ' ' || split_part(v.time_slot, ' – ', 1))::timestamp at time zone 'Asia/Manila') <= now() then
+    return jsonb_build_object('ok', false, 'error', 'too_late');
+  end if;
   if p_action = 'confirm' then
     update student_visits set status = 'confirmed', updated_at = now(),
            history = history || jsonb_build_array(jsonb_build_object('at', now(), 'what', 'confirmed'))
      where id = p_visit returning * into v;
   elsif p_action = 'move' then
-    if p_date is null or p_slot is null or p_date < current_date then return jsonb_build_object('ok', false, 'error', 'bad_time'); end if;
+    if p_date is null or p_slot is null
+       or ((p_date::text || ' ' || split_part(p_slot, ' – ', 1))::timestamp at time zone 'Asia/Manila') <= now() then
+      return jsonb_build_object('ok', false, 'error', 'bad_time');
+    end if;
     if not visit_slot_free(p_date, p_slot, p_visit) then return jsonb_build_object('ok', false, 'error', 'taken'); end if;
     update student_visits set visit_date = p_date, time_slot = p_slot, status = 'confirmed', moved_count = moved_count + 1, updated_at = now(),
            history = history || jsonb_build_array(jsonb_build_object('at', now(), 'what', 'moved',

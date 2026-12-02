@@ -1779,7 +1779,7 @@ const Bubbles = React.memo(function Bubbles({ msgs, showAll, studentName, when, 
                   ))}
               </div>
             </div>
-            {visitIdFromBody(m.body) != null ? (
+            {m.sender === 'office' && visitIdFromBody(m.body) != null ? (
               <VisitCardStaff v={visitsById.get(visitIdFromBody(m.body)!)} isTl={isTl} />
             ) : chatPhotoSrc(m.body) ? (
               <img src={chatPhotoSrc(m.body)!} alt={isTl ? 'Litratong ipinadala ng estudyante' : 'Photo sent by the student'} loading="lazy" className="mt-1 block max-w-full max-h-[320px] rounded-xl" />

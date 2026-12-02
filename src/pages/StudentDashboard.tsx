@@ -2759,7 +2759,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                             <React.Fragment key={msg.id}>
                               {newDay && <p className="pt-3 pb-2 text-center text-[12.5px] font-semibold lg-ink-soft">{d.toLocaleDateString(isTl ? 'fil-PH' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>}
                               <div className={`flex flex-col ${me ? 'items-end' : 'items-start'}`}>
-                                <div className={`max-w-[80%] sm:max-w-[65%] px-4 py-2.5 text-[15px] leading-snug whitespace-pre-wrap break-words ${me ? 'bg-[#0A84FF] text-white rounded-[20px] rounded-br-md' : 'lg-chip lg-ink rounded-[20px] rounded-bl-md'}`}>{visitIdFromBody(msg.body) != null ? (
+                                <div className={`max-w-[80%] sm:max-w-[65%] px-4 py-2.5 text-[15px] leading-snug whitespace-pre-wrap break-words ${me ? 'bg-[#0A84FF] text-white rounded-[20px] rounded-br-md' : 'lg-chip lg-ink rounded-[20px] rounded-bl-md'}`}>{msg.sender === 'office' && visitIdFromBody(msg.body) != null ? (
                                   <VisitCardStudent v={chatVisits.get(visitIdFromBody(msg.body)!)} token={portalToken} studentName={user.fullName} onChanged={() => selectedChatConcern && void loadChatVisits(selectedChatConcern.id)} />
                                 ) : chatPhotoSrc(msg.body) ? (
                                   <img src={chatPhotoSrc(msg.body)!} alt={isTl ? 'Litratong ipinadala' : 'Photo sent'} loading="lazy" className="block max-w-full max-h-[320px] rounded-[14px] -mx-1 -my-0.5" />
