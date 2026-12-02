@@ -15,3 +15,6 @@ backups/
 release/
 docs/
 demo-files/AICS_MASTERLIST_400_STUDENTS.csv
+
+.vercel
+.env*

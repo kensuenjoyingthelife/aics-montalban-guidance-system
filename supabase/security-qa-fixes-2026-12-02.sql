@@ -82,3 +82,9 @@ update storage.buckets set file_size_limit = 5242880, allowed_mime_types = array
  where id = 'student-ids';
 
 notify pgrst, 'reload schema';
+
+-- #11: staff emails (the staff sign-in id) are not public. Before sign-in the server checks the email
+-- (aics-mailer staff-start answers "not_staff"); after sign-in staff read the list with their token.
+drop policy if exists read_all on public.guidance_staff;
+revoke all on public.guidance_staff from anon;
+notify pgrst, 'reload schema';

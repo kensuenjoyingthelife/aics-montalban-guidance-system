@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+backups/
+docs/
+release/
+src-tauri/target/
+android/
+.claude/
+scripts/*.json
+scripts/*.csv
+dist/
+*.apk
+*.exe

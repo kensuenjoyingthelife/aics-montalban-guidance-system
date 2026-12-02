@@ -268,7 +268,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({
     const cfg = getAppConfig();
     const listed = cfg.staff.length
       ? cfg.staff.some((a) => a.active && a.email.toLowerCase() === cleanedEmail)
-      : !!findRegisteredStaff(cleanedEmail); // settings not reachable: use the built-in list
+      : true; // before sign-in the staff list is private (2026-12-02): the server checks the email and answers "not_staff"
     if (!listed) {
       soundFX.playError();
       setEmailError(
