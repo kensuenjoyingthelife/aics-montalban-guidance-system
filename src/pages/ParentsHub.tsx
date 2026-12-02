@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { fetchVisits, type VisitRow } from '../services/visitsDb';
 import { isStaleReminderTask } from '../services/followUpRules';
 import { DateField } from '../components/ui/DateField';
 import { createPortal } from 'react-dom';
@@ -529,6 +530,14 @@ export const ParentsHub: React.FC<ParentsHubProps> = ({
   })();
   const confsOn = (iso: string) =>
     appointments.filter((a) => a.date === iso && a.status !== 'Rescheduled').sort(byDateTime);
+  // student visits (Concerns › Student visits) shown on the same calendar so the office sees the whole day
+  const [visits, setVisits] = useState<VisitRow[]>([]);
+  useEffect(() => {
+    void fetchVisits().then((v) => v && setVisits(v));
+  }, []);
+  const visitsOn = (iso: string) =>
+    visits.filter((v) => v.date === iso && (v.status === 'waiting' || v.status === 'confirmed' || v.status === 'attended' || v.status === 'missed'))
+      .sort((a, b) => a.timeSlot.localeCompare(b.timeSlot));
 
   // ======================================================================
   return (
@@ -785,6 +794,7 @@ export const ParentsHub: React.FC<ParentsHubProps> = ({
                   { color: '#3B82F6', label: isTl ? 'Naka-schedule' : 'Scheduled', shape: 'box' },
                   { color: '#10B981', label: isTl ? 'Dumalo' : 'Attended', shape: 'box' },
                   { color: '#F43F5E', label: isTl ? 'Hindi dumalo' : 'Did not attend', shape: 'box' },
+                  { color: '#8B5CF6', label: isTl ? 'Pagbisita ng estudyante' : 'Student visit', shape: 'box' },
                 ]}
               />
             )}
@@ -817,8 +827,18 @@ export const ParentsHub: React.FC<ParentsHubProps> = ({
                           <span className="font-semibold block truncate">{a.parentName}</span>
                         </button>
                       ))}
-                      {confsOn(d).length === 0 && (
-                        <p className="text-[11px] text-[#6E6E73] dark:text-[#A1A1A6]">{isTl ? 'Walang conference' : 'No conferences'}</p>
+                      {visitsOn(d).map((v) => (
+                        <div
+                          key={`v${v.id}`}
+                          title={isTl ? 'Pagbisita ng estudyante — tingnan sa Concerns › Pagbisita sa office' : 'Student visit — see Concerns › Student visits'}
+                          className="w-full px-2 py-1.5 rounded-lg text-[11px] leading-tight border bg-violet-50 dark:bg-violet-950/40 border-violet-200 dark:border-violet-800"
+                        >
+                          <span className="font-extrabold font-mono block">{v.timeSlot.split('–')[0].trim()}</span>
+                          <span className="font-semibold block truncate">{isTl ? 'Estudyante' : 'Student'}: {v.studentName}</span>
+                        </div>
+                      ))}
+                      {confsOn(d).length === 0 && visitsOn(d).length === 0 && (
+                        <p className="text-[11px] text-[#6E6E73] dark:text-[#A1A1A6]">{isTl ? 'Walang naka-schedule' : 'Nothing scheduled'}</p>
                       )}
                     </div>
                   </div>
@@ -858,6 +878,11 @@ export const ParentsHub: React.FC<ParentsHubProps> = ({
                         {n > 0 && (
                           <span className="block mt-0.5 text-[10px] font-extrabold text-[#007AFF] dark:text-[#409CFF]">
                             {n} {isTl ? 'conf' : 'conf'}
+                          </span>
+                        )}
+                        {visitsOn(d).length > 0 && (
+                          <span className="block text-[10px] font-extrabold text-violet-600 dark:text-violet-300">
+                            {visitsOn(d).length} {isTl ? 'bisita' : 'visit'}
                           </span>
                         )}
                       </button>

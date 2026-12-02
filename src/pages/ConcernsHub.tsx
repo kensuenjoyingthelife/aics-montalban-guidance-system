@@ -641,6 +641,7 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                   setTab('chats');
                   setChatId(selected.id);
                 }}
+                onAskVisit={() => setVisitFor({ concernId: selected.id, studentName: selected.studentName })}
                 onOpenCase={onOpenCase}
                 onCreateCase={
                   onCreateCase && selected.status !== 'Rejected'
@@ -963,9 +964,10 @@ const ConcernDetail: React.FC<{
   onReject: () => void;
   onDeactivate: () => void;
   onOpenChat: () => void;
+  onAskVisit: () => void;
   onOpenCase?: (code: string) => void;
   onCreateCase?: () => void;
-}> = ({ c, isTl, students = [], match, numberFound, byNumber, account, when, statusPill, matchPill, busy, onApprove, onReject, onDeactivate, onOpenChat, onOpenCase, onCreateCase }) => {
+}> = ({ c, isTl, students = [], match, numberFound, byNumber, account, when, statusPill, matchPill, busy, onApprove, onReject, onDeactivate, onOpenChat, onAskVisit, onOpenCase, onCreateCase }) => {
   const none = isTl ? 'Hindi sinagot' : 'Not answered';
   const [moreOpen, setMoreOpen] = useState(false);
   // keyboard: A = approve, R = reject (only while waiting, never while typing in a box)
@@ -1270,7 +1272,7 @@ const ConcernDetail: React.FC<{
                         className="btn-lit btn-lit-green h-9 px-4 text-[13px] font-bold inline-flex items-center gap-1.5 shadow-sm active:scale-[0.97]"
                       >
                         <FileEdit className="w-4 h-4" />
-                        {isTl ? 'Auto-Link & Gumawa ng Kaso' : 'Auto-Link & Create Case'}
+                        {isTl ? 'Gumawa ng kaso para sa isinumbong' : 'Record a case for the reported student'}
                       </button>
                     )}
                   </div>
@@ -1348,6 +1350,11 @@ const ConcernDetail: React.FC<{
                     {(c.chatStatus === 'Open' || c.chatStatus === 'Closed') && (
                       <button type="button" onClick={onOpenChat} className="h-10 px-5 rounded-full text-[14px] font-medium text-[#007AFF] dark:text-[#409CFF] bg-white/80 dark:bg-white/[0.06] shadow-[0_0_0_0.5px_rgb(15_23_42/0.12)] hover:bg-white dark:hover:bg-white/[0.1] active:scale-[0.97] transition">
                         {c.chatStatus === 'Open' ? (isTl ? 'Buksan ang chat' : 'Open chat') : isTl ? 'Tingnan ang chat' : 'View chat'}
+                      </button>
+                    )}
+                    {c.status === 'Approved' && (
+                      <button type="button" data-action="ask-visit-report" onClick={onAskVisit} className="h-10 px-5 rounded-full text-[14px] font-semibold bg-[#007AFF] text-white active:scale-[0.97] transition">
+                        {isTl ? 'Papuntahin sa office' : 'Ask to visit the office'}
                       </button>
                     )}
                     {c.status === 'Approved' && !c.linkedCaseCode && onCreateCase && (
@@ -1757,8 +1764,17 @@ const ChatsView: React.FC<{
 const Bubbles = React.memo(function Bubbles({ msgs, showAll, studentName, when, seenUpTo, visitsById }: { msgs: ConcernMessage[]; showAll: boolean; studentName: string; when: (s: string) => string; seenUpTo: number; visitsById: Map<number, VisitItem> }) {
   const visible = showAll ? msgs : msgs.slice(-SHOW_MSGS);
   const isTl = useLanguage().locale === 'tl';
+  const [big, setBig] = useState<string | null>(null);
   return (
     <>
+      {big &&
+        createPortal(
+          <div className="fixed inset-0 z-[96] bg-black/85 flex flex-col items-center justify-center p-6 gap-3" role="dialog" aria-modal="true" aria-label={isTl ? 'Litrato' : 'Photo'} onMouseDown={(e) => e.target === e.currentTarget && setBig(null)}>
+            <img src={big} alt={isTl ? 'Litratong ipinadala ng estudyante' : 'Photo sent by the student'} className="max-w-[92vw] max-h-[82vh] rounded-xl object-contain" />
+            <button type="button" onClick={() => setBig(null)} className="px-5 h-10 rounded-full bg-white text-[#1D1D1F] text-sm font-semibold">{isTl ? 'Isara' : 'Close'}</button>
+          </div>,
+          document.body
+        )}
       {visible.map((m) => (
         <div key={m.id} className={`flex ${m.sender === 'office' ? 'justify-end' : 'justify-start'}`}>
           <div className={`max-w-[75%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words ${m.sender === 'office' ? 'bg-[#007AFF] text-white rounded-br-md' : 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white border border-[#E5E5EA] dark:border-[#38383A] rounded-bl-md'}`}>
@@ -1782,7 +1798,9 @@ const Bubbles = React.memo(function Bubbles({ msgs, showAll, studentName, when, 
             {m.sender === 'office' && visitIdFromBody(m.body) != null ? (
               <VisitCardStaff v={visitsById.get(visitIdFromBody(m.body)!)} isTl={isTl} />
             ) : chatPhotoSrc(m.body) ? (
-              <img src={chatPhotoSrc(m.body)!} alt={isTl ? 'Litratong ipinadala ng estudyante' : 'Photo sent by the student'} loading="lazy" className="mt-1 block max-w-full max-h-[320px] rounded-xl" />
+              <button type="button" onClick={() => setBig(chatPhotoSrc(m.body))} title={isTl ? 'Pindutin para lumaki' : 'Click to see it bigger'} className="mt-1 block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]">
+                <img src={chatPhotoSrc(m.body)!} alt={isTl ? 'Litratong ipinadala ng estudyante' : 'Photo sent by the student'} loading="lazy" className="block max-w-full max-h-[320px] rounded-xl cursor-zoom-in" />
+              </button>
             ) : (
               m.body
             )}

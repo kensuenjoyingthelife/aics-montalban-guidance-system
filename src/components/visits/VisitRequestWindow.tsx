@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CalendarClock, X } from 'lucide-react';
-import { fetchTakenSlots, nextFreeTimes, freeTimesOn, createVisit, type TakenSlot } from '../../services/visitsDb';
+import { fetchTakenSlots, nextFreeTimes, freeTimesOn, createVisit, isCounselorDay, type TakenSlot } from '../../services/visitsDb';
 import { REASONS, requestMessage, shortWhen, type VisitLang, type VisitReason, type VisitItem } from '../../services/visitText';
 import { isOfficeDay, todayISO } from '../../services/scheduling';
 
@@ -15,7 +15,7 @@ export const VisitRequestWindow: React.FC<{
 }> = ({ isTl, concernId, studentName, onClose, onSent }) => {
   const [reason, setReason] = useState<VisitReason>('talk');
   const [other, setOther] = useState('');
-  const [lang, setLang] = useState<VisitLang>(isTl ? 'tl' : 'en');
+  const [lang, setLang] = useState<VisitLang>('tl');
   const [taken, setTaken] = useState<TakenSlot[] | null>(null);
   const [pick, setPick] = useState<TakenSlot | null>(null);
   const [showOther, setShowOther] = useState(false);
@@ -140,6 +140,8 @@ export const VisitRequestWindow: React.FC<{
                   />
                   {otherDate && !isOfficeDay(otherDate) ? (
                     <span className="text-[13px] text-[#C2410C]">{isTl ? 'Sarado ang office sa araw na ito. Pumili ng iba.' : 'The office is closed on this day. Pick another.'}</span>
+                  ) : otherDate && !isCounselorDay(otherDate) ? (
+                    <span className="text-[13px] text-[#C2410C]">{isTl ? 'Wala ang counselor sa araw na ito (Settings). Pumili ng iba.' : 'The counselor is not in on this day (Settings). Pick another.'}</span>
                   ) : otherDate ? (
                     dayTimes.length ? (
                       <select

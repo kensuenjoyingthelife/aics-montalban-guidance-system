@@ -413,6 +413,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
   const chatPhotoInputRef = useRef<HTMLInputElement>(null);
   const [sendingPhoto, setSendingPhoto] = useState(false);
   const [chatPhotoError, setChatPhotoError] = useState<string | null>(null);
+  // the picked photo waits here until the student taps "Send" (a wrong pick can still be changed)
+  const [pendingPhoto, setPendingPhoto] = useState<string | null>(null);
   const openPhotoPicker = (kind: 'camera' | 'gallery' | 'chat') => {
     const ref = kind === 'camera' ? cameraInputRef : kind === 'gallery' ? galleryInputRef : chatPhotoInputRef;
     ref.current?.click();
@@ -1131,10 +1133,19 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
       setChatPhotoError(isTl ? 'Masyadong malaki ang litrato. Pumili ng mas maliit (hanggang 15 MB).' : 'That photo is too big. Choose a smaller one (up to 15 MB).');
       return;
     }
+    try {
+      setPendingPhoto(await photoToDataUrl(file));
+    } catch {
+      setChatPhotoError(isTl ? 'Hindi mabuksan ang litratong ito. Pumili ng iba.' : 'This photo could not be opened. Choose another one.');
+    }
+  };
+
+  const sendPendingPhoto = async () => {
+    if (!pendingPhoto || !selectedChatConcern) return;
     setSendingPhoto(true);
     try {
-      const dataUrl = await photoToDataUrl(file);
-      const r = await portal.sendPhoto(portalToken, selectedChatConcern.id, dataUrl);
+      const r = await portal.sendPhoto(portalToken, selectedChatConcern.id, pendingPhoto);
+      setPendingPhoto(null);
       if (r.msg) {
         setChatMessages((prev) => [...prev, r.msg!]);
         setTimeout(scrollToBottom, 100);
@@ -1616,6 +1627,20 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
           )}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <QuickExitButton onTrigger={onSignOut} />
+            {pendingPhoto && (
+              <div className="fixed inset-0 z-[85] flex items-end sm:items-center justify-center bg-black/55 p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="photo-confirm-title">
+                <div className="w-full sm:max-w-[420px] rounded-t-[28px] sm:rounded-[28px] bg-white dark:bg-[#1C1C1E] text-[#1D1D1F] dark:text-[#F5F5F7] p-5 space-y-4">
+                  <h2 id="photo-confirm-title" className="text-[18px] font-bold">{isTl ? 'Ipadala ang litratong ito?' : 'Send this photo?'}</h2>
+                  <img src={pendingPhoto} alt={isTl ? 'Napiling litrato' : 'Chosen photo'} className="w-full max-h-[50vh] object-contain rounded-2xl bg-black/5" />
+                  <p className="text-[14px] text-[#6E6E73] dark:text-[#A1A1A6]">{isTl ? 'Ang Guidance Office lang ang makakakita nito. Hindi na ito mabubura kapag naipadala.' : 'Only the Guidance Office can see it. It cannot be deleted once sent.'}</p>
+                  <div className="flex gap-2">
+                    <button type="button" disabled={sendingPhoto} onClick={() => { setPendingPhoto(null); requestPhoto('chat'); }} className="flex-1 h-12 rounded-full text-[16px] font-semibold bg-black/[0.05] dark:bg-white/[0.08]">{isTl ? 'Pumili ng iba' : 'Choose another'}</button>
+                    <button type="button" disabled={sendingPhoto} onClick={() => void sendPendingPhoto()} className="flex-1 h-12 rounded-full text-[16px] font-semibold bg-[#0A84FF] text-white disabled:opacity-50">{sendingPhoto ? (isTl ? 'Ipinapadala…' : 'Sending…') : isTl ? 'Ipadala' : 'Send'}</button>
+                  </div>
+                  <button type="button" disabled={sendingPhoto} onClick={() => setPendingPhoto(null)} className="w-full h-11 text-[15px] font-semibold text-[#6E6E73]">{isTl ? 'Huwag na lang' : 'Cancel'}</button>
+                </div>
+              </div>
+            )}
             {photoRulesFor && (
               <PhotoRulesModal
                 isTl={isTl}

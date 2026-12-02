@@ -3,6 +3,16 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseClient';
 import type { ParentAppointmentItem } from '../data/dashboardMockData';
 import { suggestSlots, freeSlotsOn, slotLabel } from './scheduling';
 import { toVisit, type VisitItem, type VisitLang, type VisitReason } from './visitText';
+import { getAppConfig } from './appConfig';
+import { dayKey } from './scheduling';
+
+/** A visit needs the counselor in: only the counselor days from Settings (empty list = every office day). */
+const counselorIn = (date: string) => {
+  const days = getAppConfig().counselorDays || [];
+  return days.length === 0 || days.includes(dayKey(date));
+};
+/** true when the counselor is in on this date (for the "Other date…" picker) */
+export const isCounselorDay = counselorIn;
 
 const headers = (): HeadersInit => ({ apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' });
 async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T | null> {
@@ -63,12 +73,15 @@ const asAppointments = (taken: TakenSlot[]) =>
 
 /** The next free times (office days, office hours, not closed, not taken) */
 export function nextFreeTimes(taken: TakenSlot[], limit = 3, skip?: TakenSlot): TakenSlot[] {
-  return suggestSlots(asAppointments(taken), { days: 15, limit: limit + 1 })
+  return suggestSlots(asAppointments(taken), { days: 30, limit: 200 })
+    .filter((s) => counselorIn(s.date))
     .map((s) => ({ date: s.date, timeSlot: s.label }))
     .filter((s) => !(skip && s.date === skip.date && s.timeSlot === skip.timeSlot))
+    .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, limit);
 }
 /** Free times on one day (for "Other date…") */
 export function freeTimesOn(taken: TakenSlot[], date: string): string[] {
+  if (!counselorIn(date)) return [];
   return freeSlotsOn(asAppointments(taken), date).map((start) => slotLabel(start));
 }
