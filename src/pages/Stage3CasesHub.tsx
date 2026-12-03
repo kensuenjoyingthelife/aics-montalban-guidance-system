@@ -211,7 +211,21 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
       }
     }
     if (prefill.reportedBy) setReportedBy(prefill.reportedBy);
-    if (prefill.notes) setIncidentNotes(prefill.notes);
+    if (prefill.notes) {
+      setIncidentNotes(prefill.notes);
+      // Auto-extract HH:MM time (e.g. "10:15 AM" or "2:30 PM") from student report if present
+      const tm = /\b(\d{1,2}):(\d{2})\s*(am|pm)?\b/i.exec(prefill.notes);
+      if (tm) {
+        let h = Number(tm[1]);
+        const m = Number(tm[2]);
+        const ap = (tm[3] || '').toLowerCase();
+        if (ap === 'pm' && h < 12) h += 12;
+        if (ap === 'am' && h === 12) h = 0;
+        if (h >= 0 && h <= 23 && m >= 0 && m <= 59) {
+          setIncidentTime(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
+        }
+      }
+    }
     if (prefill.place) setIncidentPlace(prefill.place);
     if (prefill.witnesses) setIncidentWitness(prefill.witnesses);
   }, [prefill, students]);
@@ -2865,7 +2879,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-[12px] font-bold uppercase tracking-wide text-[#007AFF] dark:text-[#409CFF]">
-                      {isTl ? 'Nag-report (staff lang ang nakakakita)' : 'Reported by (staff only)'}
+                      {isTl ? 'Nag-report (Guidance Office lang ang nakakakita)' : 'Reported by (Guidance Office only)'}
                     </p>
                     <p className="text-[16px] font-bold text-[#1D1D1F] dark:text-white mt-0.5">{prefill.reporter.name}</p>
                     <p className="text-[13px] text-[#6E6E73] dark:text-[#A1A1A6]">
