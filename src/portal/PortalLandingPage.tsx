@@ -953,34 +953,70 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                         </div>
                       </div>
 
-                      <div className="lg:col-span-2 rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-4">
-                        <div className="rounded-2xl bg-white dark:bg-[#0B1325] border border-black/[0.08] dark:border-white/[0.1] p-4 shadow-sm space-y-3">
-                          <div className="flex items-center gap-3">
-                            <img src="/aics-logo.jpg" alt="AICS" className="w-9 h-9 rounded-xl object-cover ring-1 ring-black/10" />
-                            <div className="min-w-0">
-                              <p className="text-[13px] font-bold text-[#1D1D1F] dark:text-white truncate">AICS Guidance Portal</p>
-                              <p className="text-[11px] text-[#6E6E73] dark:text-[#98989D]">AICS_Report_Concern.apk</p>
+                      <div className="lg:col-span-2 flex flex-col items-center">
+                        {/* Realistic Android Hardware Phone Frame */}
+                        <div className="relative w-full max-w-[270px] rounded-[40px] border-[8px] border-[#1D1D1F] dark:border-[#2C2C2E] bg-[#F5F5F7] dark:bg-[#0B1220] shadow-[0_28px_60px_-20px_rgba(0,113,227,0.28)] overflow-hidden">
+                          {/* Punch-hole camera & status bar */}
+                          <div className="px-5 pt-2.5 pb-1.5 flex items-center justify-between text-[10px] font-bold text-[#1D1D1F] dark:text-white">
+                            <span>9:41</span>
+                            <span className="w-3 h-3 rounded-full bg-[#1D1D1F] dark:bg-black" />
+                            <span className="opacity-70">5G</span>
+                          </div>
+                          {/* Browser bar */}
+                          <div className="mx-3 mb-3 px-3 py-1.5 rounded-full bg-white dark:bg-[#162035] border border-black/[0.06] dark:border-white/[0.08] text-[10px] text-[#6E6E73] dark:text-[#98989D] truncate text-center">
+                            aicskalangba.vercel.app
+                          </div>
+                          {/* Step 1: Download Pill */}
+                          <div className="px-3.5 pb-3 space-y-2.5">
+                            <div className="relative rounded-2xl bg-[#0071E3] text-white px-3 py-2.5 flex items-center justify-between shadow-sm">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <Download className="w-3.5 h-3.5 shrink-0" />
+                                <span className="text-[11px] font-bold truncate">AICS_Report_Concern.apk</span>
+                              </div>
+                              <span className="px-1.5 py-0.5 rounded-full bg-white/25 text-[9px] font-extrabold uppercase tracking-wider shrink-0">
+                                Step 1
+                              </span>
+                            </div>
+
+                            {/* Step 2 & 3: Native Android Install Sheet */}
+                            <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-black/[0.08] dark:border-white/[0.1] p-3.5 shadow-md space-y-2.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <img src="/aics-logo.jpg" alt="AICS" className="w-8 h-8 rounded-xl object-cover ring-1 ring-black/10 shrink-0" />
+                                  <div className="min-w-0">
+                                    <p className="text-[11.5px] font-bold text-[#1D1D1F] dark:text-white truncate">AICS Report Concern</p>
+                                    <p className="text-[9.5px] text-[#6E6E73] dark:text-[#98989D]">Native Android App</p>
+                                  </div>
+                                </div>
+                                <span className="px-1.5 py-0.5 rounded-full bg-[#0071E3]/12 text-[#0071E3] dark:text-[#2997FF] text-[9px] font-extrabold uppercase shrink-0">
+                                  Step 2
+                                </span>
+                              </div>
+                              <p className="text-[10.5px] text-[#424245] dark:text-[#D1D1D6]">
+                                {isTl ? 'Gusto mo bang i-install ang app na ito?' : 'Do you want to install this app?'}
+                              </p>
+                              <div className="flex items-center justify-end gap-2 pt-1">
+                                <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold text-[#6E6E73] dark:text-[#98989D]">
+                                  Cancel
+                                </span>
+                                <span className="px-3 py-1 rounded-full bg-[#0071E3] text-white text-[10px] font-bold shadow-xs ring-2 ring-[#0071E3]/30">
+                                  Install · Step 3
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Security badge */}
+                            <div className="rounded-xl bg-[#0071E3]/[0.08] dark:bg-[#2997FF]/12 px-3 py-2 flex items-center gap-2">
+                              <ShieldCheck className="w-3.5 h-3.5 text-[#0071E3] dark:text-[#2997FF] shrink-0" />
+                              <span className="text-[10px] font-semibold text-[#0071E3] dark:text-[#2997FF] leading-tight">
+                                {isTl ? 'Anti-screenshot + discreet alerts' : 'Anti-screenshot + discreet alerts'}
+                              </span>
                             </div>
                           </div>
-                          <p className="text-[12px] text-[#424245] dark:text-[#D1D1D6]">
-                            {isTl ? 'Gusto mo bang i-install ang app na ito?' : 'Do you want to install this app?'}
-                          </p>
-                          <div className="flex items-center justify-end gap-2 pt-1">
-                            <span className="px-3 py-1 rounded-full text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D]">
-                              Cancel
-                            </span>
-                            <span className="px-3.5 py-1 rounded-full bg-[#0071E3] text-white text-[11px] font-bold">
-                              Install
-                            </span>
+                          {/* Home bar */}
+                          <div className="pb-2 pt-1 flex justify-center">
+                            <span className="w-20 h-1 rounded-full bg-black/20 dark:bg-white/25" />
                           </div>
-                        </div>
-                        <div className="flex items-start gap-2.5 px-1">
-                          <Bell className="w-4 h-4 text-[#0071E3] dark:text-[#2997FF] shrink-0 mt-0.5" />
-                          <p className="text-[12px] text-[#6E6E73] dark:text-[#98989D] leading-relaxed">
-                            {isTl
-                              ? 'Discreet lock-screen alerts — walang sensitibong detalye na makikita ng iba.'
-                              : 'Discreet lock-screen alerts — no sensitive details ever appear outside the app.'}
-                          </p>
                         </div>
                       </div>
                     </div>
@@ -1039,25 +1075,65 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                         </button>
                       </div>
 
-                      <div className="lg:col-span-2 rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-4">
-                        <div className="rounded-2xl bg-white dark:bg-[#0B1325] border border-black/[0.08] dark:border-white/[0.1] p-4 shadow-sm space-y-3">
-                          <div className="flex items-center gap-3 pb-2.5 border-b border-black/[0.06] dark:border-white/[0.08]">
-                            <img src="/aics-logo.jpg" alt="AICS" className="w-9 h-9 rounded-xl object-cover ring-1 ring-black/10" />
-                            <div className="min-w-0">
-                              <p className="text-[13px] font-bold text-[#1D1D1F] dark:text-white truncate">AICS Report Concern</p>
-                              <p className="text-[11px] text-[#6E6E73] dark:text-[#98989D]">Safari · iOS Home Screen</p>
+                      <div className="lg:col-span-2 flex flex-col items-center">
+                        {/* Realistic iPhone Hardware Frame (Safari Share -> Add to Home Screen) */}
+                        <div className="relative w-full max-w-[270px] rounded-[42px] border-[8px] border-[#1D1D1F] dark:border-[#2C2C2E] bg-[#F5F5F7] dark:bg-[#0B1220] shadow-[0_28px_60px_-20px_rgba(0,113,227,0.28)] overflow-hidden">
+                          {/* Dynamic Island & iOS status bar */}
+                          <div className="px-5 pt-2.5 pb-1.5 flex items-center justify-between text-[10px] font-bold text-[#1D1D1F] dark:text-white">
+                            <span>9:41</span>
+                            <span className="w-16 h-4 rounded-full bg-[#1D1D1F] dark:bg-black" />
+                            <span className="opacity-70">5G</span>
+                          </div>
+                          {/* Safari URL pill */}
+                          <div className="mx-3 mb-2.5 px-3 py-1.5 rounded-full bg-white dark:bg-[#162035] border border-black/[0.06] dark:border-white/[0.08] text-[10px] text-[#6E6E73] dark:text-[#98989D] truncate text-center">
+                            aicskalangba.vercel.app
+                          </div>
+
+                          {/* iOS Share Sheet Card */}
+                          <div className="px-3.5 pb-3 space-y-2.5">
+                            <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-black/[0.08] dark:border-white/[0.1] p-3.5 shadow-md space-y-2.5">
+                              <div className="flex items-center justify-between pb-2 border-b border-black/[0.06] dark:border-white/[0.08]">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <img src="/aics-logo.jpg" alt="AICS" className="w-7 h-7 rounded-lg object-cover ring-1 ring-black/10 shrink-0" />
+                                  <div className="min-w-0">
+                                    <p className="text-[11px] font-bold text-[#1D1D1F] dark:text-white truncate">AICS Report Concern</p>
+                                    <p className="text-[9.5px] text-[#6E6E73] dark:text-[#98989D]">Safari Share Sheet</p>
+                                  </div>
+                                </div>
+                                <span className="px-2 py-0.5 rounded-full bg-[#0071E3] text-white text-[9.5px] font-bold shrink-0">
+                                  Add · Step 3
+                                </span>
+                              </div>
+
+                              {/* Step 2: Add to Home Screen Highlighted Row */}
+                              <div className="rounded-xl bg-[#0071E3]/10 dark:bg-[#2997FF]/15 border border-[#0071E3]/30 px-3 py-2 flex items-center justify-between text-[#0071E3] dark:text-[#2997FF] text-[11px] font-bold">
+                                <span>Add to Home Screen</span>
+                                <span className="px-1.5 py-0.5 rounded-md bg-[#0071E3] text-white text-[9px] font-extrabold uppercase">
+                                  Step 2
+                                </span>
+                              </div>
+
+                              <div className="px-3 py-1.5 rounded-xl bg-black/[0.03] dark:bg-white/[0.04] flex items-center justify-between text-[10.5px] text-[#6E6E73] dark:text-[#98989D]">
+                                <span>Add to Reading List</span>
+                                <span>›</span>
+                              </div>
+                            </div>
+
+                            {/* Step 1: Safari Bottom Share Bar */}
+                            <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-black/[0.06] dark:border-white/[0.08] px-4 py-2 flex items-center justify-between text-[#6E6E73] dark:text-[#98989D]">
+                              <span className="text-[11px]">‹</span>
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0071E3] text-white text-[10px] font-bold shadow-xs">
+                                <span>Share · Step 1</span>
+                              </span>
+                              <span className="text-[11px]">›</span>
                             </div>
                           </div>
-                          <div className="rounded-xl bg-[#0071E3]/10 dark:bg-[#2997FF]/15 px-3.5 py-2.5 flex items-center justify-between text-[#0071E3] dark:text-[#2997FF] text-[12.5px] font-semibold">
-                            <span>Add to Home Screen</span>
-                            <span className="w-5 h-5 rounded-md border border-current flex items-center justify-center text-xs font-bold">+</span>
+
+                          {/* iOS Home Indicator */}
+                          <div className="pb-2 pt-1 flex justify-center">
+                            <span className="w-24 h-1 rounded-full bg-black/25 dark:bg-white/30" />
                           </div>
                         </div>
-                        <p className="text-[12px] text-[#6E6E73] dark:text-[#98989D] leading-relaxed px-1">
-                          {isTl
-                            ? 'Lilitaw ito na parang totoong iPhone app sa Home Screen mo nang walang kailangang i-download mula sa App Store.'
-                            : 'Launches full-screen like a native iPhone app right from your Home Screen — no App Store needed.'}
-                        </p>
                       </div>
                     </div>
                   </motion.div>
