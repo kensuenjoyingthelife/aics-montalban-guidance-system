@@ -2749,8 +2749,8 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                   </datalist>
                   <p className="text-[11px] text-[#6E6E73] dark:text-[#A1A1A6]">
                     {affectedStudent
-                      ? isTl ? `Naitala: ${affectedStudent.fullName}. Staff lang ang makakakita.` : `Linked: ${affectedStudent.fullName}. Only staff can see this.`
-                      : isTl ? 'Staff lang ang makakakita. Hindi ito lalabas sa SMS o sa kopya ng magulang.' : 'Only staff can see this. It never appears in SMS or the parent copy.'}
+                      ? isTl ? `Naitala: ${affectedStudent.fullName}. Guidance Office lang ang makakakita.` : `Linked: ${affectedStudent.fullName}. Only the Guidance Office can see this.`
+                      : isTl ? 'Guidance Office lang ang makakakita. Hindi ito lalabas sa SMS o sa kopya ng magulang.' : 'Only the Guidance Office can see this. It never appears in SMS or the parent copy.'}
                   </p>
                 </div>
 
@@ -2910,8 +2910,8 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                 />
               </div>
 
-              {/* Anchored Directly Below Incident Narrative (No Floating / No Sticky Scroll Overlay) */}
-              <div className="mt-4 pt-4 border-t border-[#E5E5EA] dark:border-[#38383A] flex flex-wrap items-center justify-between gap-3 bg-[#F5F5F7] dark:bg-[#1C1C1E] p-4 rounded-xl border border-[#D1D1D6] dark:border-[#38383A]">
+              {/* Sticky Action Bar so Save & Proceed is always visible */}
+              <div className="sticky bottom-0 z-10 mt-4 pt-4 border-t border-[#E5E5EA] dark:border-[#38383A] flex flex-wrap items-center justify-between gap-3 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md p-4 rounded-xl border border-[#D1D1D6] dark:border-[#38383A] shadow-lg">
                 <div className="min-w-0 space-y-1">
                   <p className="text-[11px] font-bold text-[#6E6E73] dark:text-[#A1A1A6]">
                     {noStudentYet
@@ -2941,7 +2941,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                     </label>
                   ) : (
                     <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                      {isTl ? 'ℹ️ 1st Minor Offense: Walang SMS sa magulang (Paalala at tala lamang).' : 'ℹ️ 1st Minor Offense: Internal warning only (No parent SMS required).'}
+                      {isTl ? '1st Minor Offense: Walang SMS sa magulang (Paalala at tala lamang).' : '1st Minor Offense: Internal warning only (No parent SMS required).'}
                     </p>
                   )}
                 </div>
@@ -2962,8 +2962,8 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                   {selectedStudentNumbers.length === 0
                     ? isTl ? 'Pumili muna ng estudyante' : 'Pick a student first'
                     : isTl
-                    ? ` I-save ang case (${selectedStudentNumbers.length} estudyante)`
-                    : ` Save case (${selectedStudentNumbers.length} student${selectedStudentNumbers.length === 1 ? '' : 's'})`}
+                    ? `I-save at Ituloy ang Case (${selectedStudentNumbers.length} estudyante)`
+                    : `Save & Proceed to Case (${selectedStudentNumbers.length} student${selectedStudentNumbers.length === 1 ? '' : 's'})`}
                 </button>
               </div>
 
