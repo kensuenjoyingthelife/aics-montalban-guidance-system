@@ -569,14 +569,19 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                   </p>
                 </div>
               )}
-              {shown.slice(0, limit).map((c) => {
+              {shown.slice(0, limit).map((c, idx, arr) => {
                 const th = typeTheme(c.type);
                 const Icon = th.Icon;
                 const on = selectedId === c.id;
-                const preview = parseIncidentData(c.whatHappened, c.who).cleanNarrative.replace(/\s+/g, ' ').trim();
+                // Date group header (Today / Yesterday / This week / Earlier) when the group changes.
+                const group = dayGroup(c.createdAt, isTl);
+                const showHeader = idx === 0 || dayGroup(arr[idx - 1].createdAt, isTl) !== group;
                 return (
+                  <React.Fragment key={c.id}>
+                  {showHeader && (
+                    <p className="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-[#8E8E93]">{group}</p>
+                  )}
                   <button
-                    key={c.id}
                     type="button"
                     data-concern-row={c.code}
                     onClick={() => setSelectedId(c.id)}
@@ -590,12 +595,13 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                       {c.status === 'Pending' && <span className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-[#2563EB]" title={isTl ? 'Hindi pa nade-desisyunan' : 'Not decided yet'} />}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-baseline justify-between gap-2">
-                        <span className="text-[14px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">{c.studentName}</span>
-                        <span className="text-[11px] text-[#8E8E93] whitespace-nowrap">{when(c.createdAt)}</span>
+                      {/* Title first (the kind of report), then who + when. The story shows only in the detail pane. */}
+                      <span className="text-[14px] leading-snug font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] line-clamp-2" title={c.type || undefined}>{c.type || (isTl ? 'Walang uri' : 'No type')}</span>
+                      <span className="mt-0.5 flex items-baseline gap-1.5 text-[12px] text-[#6E6E73] dark:text-[#A1A1A6]">
+                        <span className="truncate">{c.studentName}</span>
+                        <span aria-hidden>·</span>
+                        <span className="whitespace-nowrap">{when(c.createdAt)}</span>
                       </span>
-                      <span className="block text-[13px] text-[#1D1D1F] dark:text-[#E5E5EA] truncate">{c.type || (isTl ? 'Walang uri' : 'No type')}</span>
-                      <span className="block text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] line-clamp-1">{preview || '—'}</span>
                       {(c.urgent && c.status === 'Pending') || nameMismatch(c) || c.status !== 'Pending' ? (
                         <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
                           {c.urgent && c.status === 'Pending' && <span className="urgent-pill">{isTl ? 'Urgent' : 'Urgent'}</span>}
@@ -605,6 +611,7 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                       ) : null}
                     </span>
                   </button>
+                  </React.Fragment>
                 );
               })}
               {shown.length > limit && (
@@ -877,6 +884,18 @@ const Field: React.FC<{ label: string; value: string; empty: string }> = ({ labe
 );
 
 // Smart helper: extracts structured cards from student submission narrative
+/** List group for a report date, in Philippine time: Today, Yesterday, This week, Earlier. */
+function dayGroup(iso: string, isTl: boolean): string {
+  if (!iso) return isTl ? 'Mas luma' : 'Earlier';
+  const ph = (d: Date) => new Date(d.getTime() + 8 * 3600_000).toISOString().slice(0, 10);
+  const day = ph(new Date(iso));
+  const now = new Date();
+  if (day === ph(now)) return isTl ? 'Ngayong araw' : 'Today';
+  if (day === ph(new Date(now.getTime() - 86400_000))) return isTl ? 'Kahapon' : 'Yesterday';
+  if (now.getTime() - new Date(iso).getTime() < 7 * 86400_000) return isTl ? 'Ngayong linggo' : 'This week';
+  return isTl ? 'Mas luma' : 'Earlier';
+}
+
 function parseIncidentData(whatHappened: string, rawWho: string) {
   // Extract [RESPONDENT_STUDENT_NUMBER: ...] or [#25-XXXX] (supports multiple numbers)
   let respondentStudentNumber = '';
