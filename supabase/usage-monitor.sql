@@ -101,8 +101,9 @@ select jsonb_build_object(
                   from ev where page is not null and event in ('page_view','page_time') group by page) x),
   'platform', (select coalesce(jsonb_agg(jsonb_build_object('name', p, 'sessions', s) order by s desc), '[]')
                from (select p, count(*) s from (select session_id, coalesce(max(platform), 'unknown') p from ev group by 1) y group by 1) x),
-  'device', (select coalesce(jsonb_agg(jsonb_build_object('name', p, 'sessions', s) order by s desc), '[]')
-             from (select p, count(*) s from (select session_id, coalesce(max(device), 'unknown') p from ev group by 1) y group by 1) x),
+  'device', (select coalesce(jsonb_agg(jsonb_build_object('name', p, 'sessions', s, 'users', u) order by s desc), '[]')
+             from (select p, count(*) s, count(distinct person) u from
+                     (select session_id, max(person) person, coalesce(max(device), 'unknown') p from ev group by 1) y group by 1) x),
   'frequency', (select coalesce(jsonb_agg(jsonb_build_object('bucket', b, 'users', n) order by b), '[]')
                 from (select least(c, 5) b, count(*) n from
                         (select person k, count(distinct session_id) c from ev group by 1) y

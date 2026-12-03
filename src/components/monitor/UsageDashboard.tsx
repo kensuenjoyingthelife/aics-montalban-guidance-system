@@ -4,8 +4,8 @@
  * what users did, devices. Charts are plain HTML/CSS (no chart library), view-only.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BarChart3, LogOut, Printer, RefreshCw, Users, Smartphone, MousePointerClick, Repeat, Timer, FileText, Monitor } from 'lucide-react';
-import { fetchUsageSummary, UsageSummary } from '../../services/monitoringService';
+import { BarChart3, LogOut, Printer, RefreshCw, Users, Smartphone, MousePointerClick, Repeat, Timer, FileText, Monitor, Laptop, Tablet, UserPlus, Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { fetchUsageSummary, fetchMonitorAccounts, MonitorAccount, UsageSummary } from '../../services/monitoringService';
 
 const RANGES = [7, 30, 90] as const;
 const DAY_NAMES = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -116,7 +116,138 @@ const Legend: React.FC<{ items: { color: string; label: string }[] }> = ({ items
 
 /* ---------- page ---------- */
 
-export const UsageDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
+const DEVICE_META: Record<string, { label: string; icon: React.ElementType; color: string; soft: string }> = {
+  phone: { label: 'Phone', icon: Smartphone, color: 'bg-sky-600', soft: 'bg-sky-50' },
+  computer: { label: 'Computer', icon: Laptop, color: 'bg-indigo-500', soft: 'bg-indigo-50' },
+  tablet: { label: 'Tablet', icon: Tablet, color: 'bg-teal-500', soft: 'bg-teal-50' },
+};
+const fmtDateTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—');
+const PAGE_SIZE = 15;
+
+/** Phone vs computer vs tablet: three tiles, one split bar, one plain sentence. */
+const DeviceSplit: React.FC<{ rows: { name: string; sessions: number; users: number }[] }> = ({ rows }) => {
+  const by = (n: string) => rows.find((r) => r.name === n) ?? { name: n, sessions: 0, users: 0 };
+  const list = ['phone', 'computer', 'tablet'].map(by);
+  const total = list.reduce((a, r) => a + r.sessions, 0);
+  const top = total > 0 ? list.reduce((b, r) => (r.sessions > b.sessions ? r : b)) : null;
+  return (
+    <div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {list.map((r) => {
+          const m = DEVICE_META[r.name];
+          const Icon = m.icon;
+          return (
+            <div key={r.name} className={`rounded-xl ${m.soft} px-4 py-3`}>
+              <div className="flex items-center gap-2 text-slate-600 text-[13px] font-medium"><Icon className="w-4 h-4" aria-hidden />{m.label}</div>
+              <p className="mt-1.5 text-[26px] leading-none font-semibold tabular-nums text-slate-900">{pct(r.sessions, total)}%</p>
+              <p className="mt-1 text-[12px] text-slate-500">{r.sessions} visits · {r.users} {r.users === 1 ? 'person' : 'people'}</p>
+            </div>
+          );
+        })}
+      </div>
+      {total > 0 && (
+        <div className="flex h-3 rounded-full overflow-hidden mt-4" role="img" aria-label={list.map((r) => `${DEVICE_META[r.name].label} ${pct(r.sessions, total)}%`).join(', ')}>
+          {list.filter((r) => r.sessions > 0).map((r) => <div key={r.name} className={DEVICE_META[r.name].color} style={{ width: `${(r.sessions / total) * 100}%` }} />)}
+        </div>
+      )}
+      <p className="mt-3 text-[13px] text-slate-600">
+        {top ? <>Mas maraming gumagamit sa <b>{DEVICE_META[top.name].label}</b> ({pct(top.sessions, total)}% ng visits).</> : 'Wala pang visits.'}
+      </p>
+    </div>
+  );
+};
+
+/** Created accounts with names. The database checks the monitor password before sending names. */
+const AccountsList: React.FC<{ pass: string; refreshKey: number }> = ({ pass, refreshKey }) => {
+  const [rows, setRows] = useState<MonitorAccount[] | null>(null);
+  const [state, setState] = useState<'loading' | 'ok' | 'wrong' | 'failed'>('loading');
+  const [q, setQ] = useState('');
+  const [page, setPage] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    void fetchMonitorAccounts(pass).then((r) => {
+      if (!alive) return;
+      if (r === 'wrong') setState('wrong');
+      else if (!r) setState('failed');
+      else { setRows(r); setState('ok'); }
+    });
+    return () => { alive = false; };
+  }, [pass, refreshKey]);
+
+  const filtered = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    return (rows ?? []).filter((r) => !s || r.full_name.toLowerCase().includes(s) || r.student_number.toLowerCase().includes(s));
+  }, [rows, q]);
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const shown = filtered.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
+  useEffect(() => { setPage(0); }, [q]);
+
+  if (state === 'wrong') return <p className="text-[13px] text-amber-800">Hindi maipakita ang mga pangalan: nagbago ang monitor password. Mag-sign out at mag-sign in ulit.</p>;
+  if (state === 'failed') return <p className="text-[13px] text-amber-800">Hindi makuha ang listahan ngayon. Check ang internet, tapos pindutin ang Refresh.</p>;
+  if (state === 'loading') return <p className="text-[13px] text-slate-500">Loading accounts…</p>;
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <p className="text-[13px] text-slate-600"><b className="text-slate-900 text-[15px] tabular-nums">{rows?.length ?? 0}</b> accounts created{q && <> · {filtered.length} match</>}</p>
+        <label className="relative print:hidden">
+          <span className="sr-only">Search name or student number</span>
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or student no."
+            className="h-9 w-64 max-w-full pl-9 pr-3 rounded-lg border border-slate-200 text-[13px] outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100" />
+        </label>
+      </div>
+      {filtered.length === 0 ? (
+        <p className="text-[13px] text-slate-500 py-6 text-center">{rows?.length ? 'Walang tugma sa hinanap mo.' : 'Wala pang nakagawa ng account.'}</p>
+      ) : (
+        <div className="overflow-x-auto -mx-5 px-5">
+          <table className="w-full text-[13px] min-w-[720px]">
+            <thead>
+              <tr className="text-left text-slate-500 border-b border-slate-200">
+                <th className="py-2 pr-3 font-medium w-10">#</th>
+                <th className="py-2 pr-3 font-medium">Name</th>
+                <th className="py-2 pr-3 font-medium">Student no.</th>
+                <th className="py-2 pr-3 font-medium">Account created</th>
+                <th className="py-2 pr-3 font-medium">Last used</th>
+                <th className="py-2 pr-3 font-medium text-right">Visits</th>
+                <th className="py-2 font-medium">Device</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((r, i) => (
+                <tr key={r.student_number} className="border-b border-slate-100 last:border-0">
+                  <td className="py-2.5 pr-3 text-slate-400 tabular-nums">{page * PAGE_SIZE + i + 1}</td>
+                  <td className="py-2.5 pr-3 text-slate-900 font-medium">
+                    {r.full_name}
+                    {r.practice && <span className="ml-2 px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[11px] font-normal">Practice</span>}
+                    {r.status.toLowerCase() !== 'active' && <span className="ml-2 px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[11px] font-normal capitalize">{r.status}</span>}
+                  </td>
+                  <td className="py-2.5 pr-3 text-slate-600 tabular-nums">{r.student_number}</td>
+                  <td className="py-2.5 pr-3 text-slate-600">{fmtDateTime(r.created_at)}</td>
+                  <td className="py-2.5 pr-3 text-slate-600">{r.last_active ? fmtDateTime(r.last_active) : <span className="text-slate-400">Not yet tracked</span>}</td>
+                  <td className="py-2.5 pr-3 text-slate-900 tabular-nums text-right">{r.visits}</td>
+                  <td className="py-2.5 text-slate-600">{r.device ? DEVICE_META[r.device]?.label ?? r.device : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {pages > 1 && (
+        <div className="flex items-center justify-end gap-2 mt-3 print:hidden">
+          <span className="text-[12px] text-slate-500 mr-1">Page {page + 1} of {pages}</span>
+          <button type="button" aria-label="Previous page" disabled={page === 0} onClick={() => setPage(page - 1)} className="h-8 w-8 rounded-lg border border-slate-200 inline-flex items-center justify-center disabled:opacity-40 hover:bg-slate-50"><ChevronLeft className="w-4 h-4" /></button>
+          <button type="button" aria-label="Next page" disabled={page >= pages - 1} onClick={() => setPage(page + 1)} className="h-8 w-8 rounded-lg border border-slate-200 inline-flex items-center justify-center disabled:opacity-40 hover:bg-slate-50"><ChevronRight className="w-4 h-4" /></button>
+        </div>
+      )}
+      <p className="mt-3 text-[12px] text-slate-500">"Last used" at "Visits" ay nagsimulang bilangin noong Dec 3, 2026.</p>
+    </div>
+  );
+};
+
+export const UsageDashboard: React.FC<{ onLogout: () => void; pass: string }> = ({ onLogout, pass }) => {
+  const [refreshKey, setRefreshKey] = useState(0);
   const [days, setDays] = useState<(typeof RANGES)[number]>(30);
   const [data, setData] = useState<UsageSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -125,6 +256,7 @@ export const UsageDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout })
 
   const load = useCallback(async () => {
     setLoading(true);
+    setRefreshKey((k) => k + 1);
     const u = await fetchUsageSummary(days);
     setFailed(!u);
     if (u) setData(u);
@@ -239,7 +371,7 @@ export const UsageDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout })
         {/* KPIs */}
         <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
           <Kpi icon={Users} label="Respondents" value={t?.students ?? '–'} note="Students who signed in" href="#sec-days" />
-          <Kpi icon={Smartphone} label="Devices" value={t?.devices ?? '–'} note="Phones/PCs that opened it" href="#sec-devices" />
+          <Kpi icon={UserPlus} label="Accounts created" value={data?.accounts ?? '–'} note="See the names below" href="#sec-accounts" />
           <Kpi icon={MousePointerClick} label="Visits" value={t?.sessions ?? '–'} note="Times the portal was opened" href="#sec-days" />
           <Kpi icon={Repeat} label="Came back" value={t?.returning ?? '–'} note="Used it on 2+ different days" href="#sec-freq" />
           <Kpi icon={Timer} label="Avg. visit" value={data ? fmtSecs(data.avg_session_secs) : '–'} note="Time spent per visit" href="#sec-pages" />
@@ -256,12 +388,21 @@ export const UsageDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout })
             items={dailyFull.map((d) => ({ key: d.date, label: days === 7 ? longDate(d.date).split(',')[0] : shortDate(d.date), value: d.users, tip: `${longDate(d.date)}: ${d.users} users, ${d.sessions} visits, ${d.reports} reports` }))}
           />
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-[13px]">
-            <div className="rounded-xl bg-sky-50 px-3 py-2.5"><p className="text-slate-500">Busiest day</p><p className="font-semibold text-slate-900">{dayStats.busiest ? `${longDate(dayStats.busiest.date)} · ${dayStats.busiest.users} users` : 'None yet'}</p></div>
-            <div className="rounded-xl bg-amber-50 px-3 py-2.5"><p className="text-slate-500">Quietest day (with users)</p><p className="font-semibold text-slate-900">{dayStats.quietest ? `${longDate(dayStats.quietest.date)} · ${dayStats.quietest.users} users` : 'None yet'}</p></div>
+            <div className="rounded-xl bg-sky-50 px-3 py-2.5"><p className="text-slate-500">Busiest day</p><p className="font-semibold text-slate-900">{dayStats.busiest ? `${longDate(dayStats.busiest.date)} · ${dayStats.busiest.users} ${dayStats.busiest.users === 1 ? "user" : "users"}` : 'None yet'}</p></div>
+            <div className="rounded-xl bg-amber-50 px-3 py-2.5"><p className="text-slate-500">Quietest day (with users)</p><p className="font-semibold text-slate-900">{dayStats.quietest ? `${longDate(dayStats.quietest.date)} · ${dayStats.quietest.users} ${dayStats.quietest.users === 1 ? "user" : "users"}` : 'None yet'}</p></div>
             <div className="rounded-xl bg-slate-100 px-3 py-2.5"><p className="text-slate-500">Days with no users</p><p className="font-semibold text-slate-900">{dayStats.zeroDays} of {days} days</p></div>
           </div>
           <Legend items={[{ color: 'bg-sky-600', label: 'Busiest' }, { color: 'bg-amber-400', label: 'Quietest' }, { color: 'bg-slate-200', label: 'No users' }]} />
         </Card>
+
+        <div className="grid lg:grid-cols-3 gap-5">
+          <Card id="sec-devices" className="lg:col-span-2" title="Phone or computer" hint={`Which device people use the most. ${t?.devices ?? 0} different devices opened the portal.`}>
+            {data && <DeviceSplit rows={data.device} />}
+          </Card>
+          <Card title="App or website" hint="Visits by where the portal was opened.">
+            {data && <BarList unit="visits" rows={data.platform.map((p) => ({ label: NAME[p.name] ?? p.name, value: p.sessions, color: p.name === 'android_app' ? 'bg-emerald-500' : 'bg-sky-500' }))} />}
+          </Card>
+        </div>
 
         <div className="grid lg:grid-cols-2 gap-5">
           <Card title="Busy days of the week" hint="Visits by day of the week.">
@@ -329,25 +470,17 @@ export const UsageDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout })
           </Card>
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-5">
-          <Card id="sec-devices" title="App or website" hint="Visits by where the portal was opened.">
-            {data && <BarList unit="visits" rows={data.platform.map((p) => ({ label: NAME[p.name] ?? p.name, value: p.sessions, color: p.name === 'android_app' ? 'bg-emerald-500' : 'bg-sky-500' }))} />}
-          </Card>
-          <Card title="Device type" hint="Visits by kind of device.">
-            {data && <BarList unit="visits" rows={data.device.map((p) => ({ label: NAME[p.name] ?? p.name, value: p.sessions, color: 'bg-slate-500' }))} />}
-          </Card>
-          <Card title="Accounts & concerns (all time)" hint="From the portal database.">
-            <div className="grid grid-cols-2 gap-3 mb-4">
-              <div className="rounded-xl bg-slate-100 px-3 py-2.5"><p className="text-[12px] text-slate-500">Registered accounts</p><p className="text-[20px] font-semibold tabular-nums">{data?.accounts ?? '–'}</p></div>
-              <div className="rounded-xl bg-slate-100 px-3 py-2.5"><p className="text-[12px] text-slate-500">Concerns sent</p><p className="text-[20px] font-semibold tabular-nums">{data?.concerns ?? '–'}</p></div>
-            </div>
-            {data && data.categories.length > 0 && <BarList unit="" rows={data.categories.map((c) => ({ ...c, color: 'bg-rose-400' }))} />}
-          </Card>
-        </div>
+        <Card id="sec-accounts" title="Accounts created" hint="Students who made a portal account, newest first (all time).">
+          <AccountsList pass={pass} refreshKey={refreshKey} />
+        </Card>
+
+        <Card title="Concerns by category (all time)" hint={`${data?.concerns ?? 0} concerns sent through the portal.`}>
+          {data && data.categories.length > 0 ? <BarList unit="" rows={data.categories.map((c) => ({ ...c, color: 'bg-rose-400' }))} /> : <p className="text-[13px] text-slate-500">Wala pang concerns.</p>}
+        </Card>
 
         <p className="flex items-start gap-2 text-[12px] text-slate-500 pb-6">
           <Monitor className="w-4 h-4 mt-px shrink-0" aria-hidden />
-          Totals only. Hindi nire-record ang laman ng reports, chat, IP address o location. Hindi kasama ang staff app at ang page na ito.
+          Hindi nire-record ang laman ng reports, chat, IP address o location. Lumalabas lang ang mga pangalan kapag tama ang monitor password. Hindi kasama ang staff app at ang page na ito.
         </p>
       </main>
     </div>

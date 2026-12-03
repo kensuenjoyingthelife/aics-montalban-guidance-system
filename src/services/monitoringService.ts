@@ -300,7 +300,7 @@ export interface UsageSummary {
   funnel: { opened: number; logged_in: number; opened_report: number; submitted: number };
   pages: { page: string; views: number; avg_secs: number }[];
   platform: { name: string; sessions: number }[];
-  device: { name: string; sessions: number }[];
+  device: { name: string; sessions: number; users: number }[];
   frequency: { bucket: number; users: number }[];
 }
 
@@ -314,6 +314,29 @@ export async function fetchUsageSummary(days: number): Promise<UsageSummary | nu
     });
     if (!res.ok) return null;
     return (await res.json()) as UsageSummary;
+  } catch {
+    return null;
+  }
+}
+
+export interface MonitorAccount {
+  full_name: string; student_number: string; created_at: string; status: string; practice: boolean;
+  last_active: string | null; visits: number; device: string | null;
+}
+
+/** Account names for the monitor. The database checks the password; 'wrong' = bad password. */
+export async function fetchMonitorAccounts(pass: string): Promise<MonitorAccount[] | 'wrong' | null> {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/monitor_accounts`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_pass: pass }),
+    });
+    if (!res.ok) {
+      const body = await res.text();
+      return body.includes('wrong monitor password') ? 'wrong' : null;
+    }
+    return (await res.json()) as MonitorAccount[];
   } catch {
     return null;
   }
