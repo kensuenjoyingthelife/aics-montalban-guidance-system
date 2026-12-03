@@ -155,9 +155,18 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   };
 
   // Option 1 Sidebar Category navigation state (6 Main Categories)
-  const [activeCategory, setActiveCategory] = useState<MainCategoryNavItem>(
-    MAIN_SIDEBAR_CATEGORIES[0] // First-time users land on the Dashboard overview
-  );
+  // First-time users land on the Dashboard overview; after Ctrl+R / reload the same page opens again.
+  const [activeCategory, setActiveCategory] = useState<MainCategoryNavItem>(() => {
+    try {
+      const id = sessionStorage.getItem('aics_staff_page');
+      return MAIN_SIDEBAR_CATEGORIES.find((c) => c.id === id) ?? MAIN_SIDEBAR_CATEGORIES[0];
+    } catch {
+      return MAIN_SIDEBAR_CATEGORIES[0];
+    }
+  });
+  useEffect(() => {
+    try { sessionStorage.setItem('aics_staff_page', activeCategory.id); } catch { /* ignore */ }
+  }, [activeCategory.id]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   // Golden Rule 10: a short "start here" guide on the first visit (remembered per computer)
   const [showGettingStarted, setShowGettingStarted] = useState<boolean>(() => {
