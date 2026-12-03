@@ -2361,7 +2361,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
             )}
             {/* LEFT 5 COLS: Student Selector (Supports 1 or Multiple Students) */}
             {/* each step scrolls on its own (scrolling Step 1 never moves Step 2, and the other way around) */}
-            <div data-step-scroll="1" className="xl:col-span-5 ring-card p-6 flex flex-col gap-4 xl:sticky xl:top-2 xl:h-[calc(100dvh/var(--app-zoom,1)-120px)] xl:overflow-y-auto overscroll-contain clean-scroll">
+            <div data-step-scroll="1" className="xl:col-span-5 ring-card p-6 flex flex-col gap-4 xl:sticky xl:top-2 xl:h-[calc(100dvh/var(--app-zoom,1)-120px)] xl:overflow-y-auto clean-scroll">
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-extrabold text-[#1D1D1F] dark:text-white">
@@ -2497,7 +2497,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
             </div>
 
             {/* RIGHT 7 COLS: Offense Details, Auto-Classification & Early Intervention Alert */}
-            <div data-step-scroll="2" className="xl:col-span-7 ring-card p-6 space-y-5 flex flex-col xl:sticky xl:top-2 xl:h-[calc(100dvh/var(--app-zoom,1)-120px)] xl:overflow-y-auto overscroll-contain clean-scroll">
+            <div data-step-scroll="2" className="xl:col-span-7 ring-card p-6 space-y-5 flex flex-col xl:sticky xl:top-2 xl:h-[calc(100dvh/var(--app-zoom,1)-120px)] xl:overflow-y-auto clean-scroll">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-base font-extrabold text-[#1D1D1F] dark:text-white">
