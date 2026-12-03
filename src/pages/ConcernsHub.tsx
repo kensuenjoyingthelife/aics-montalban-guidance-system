@@ -569,13 +569,19 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                   </p>
                 </div>
               )}
-              {shown.slice(0, limit).map((c) => {
+              {shown.slice(0, limit).map((c, idx, arr) => {
                 const th = typeTheme(c.type);
                 const Icon = th.Icon;
                 const on = selectedId === c.id;
+                // Date group header (Today / Yesterday / This week / Earlier) when the group changes.
+                const group = dayGroup(c.createdAt, isTl);
+                const showHeader = idx === 0 || dayGroup(arr[idx - 1].createdAt, isTl) !== group;
                 return (
+                  <React.Fragment key={c.id}>
+                  {showHeader && (
+                    <p className="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-[#8E8E93]">{group}</p>
+                  )}
                   <button
-                    key={c.id}
                     type="button"
                     data-concern-row={c.code}
                     onClick={() => setSelectedId(c.id)}
@@ -605,6 +611,7 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                       ) : null}
                     </span>
                   </button>
+                  </React.Fragment>
                 );
               })}
               {shown.length > limit && (
@@ -877,6 +884,18 @@ const Field: React.FC<{ label: string; value: string; empty: string }> = ({ labe
 );
 
 // Smart helper: extracts structured cards from student submission narrative
+/** List group for a report date, in Philippine time: Today, Yesterday, This week, Earlier. */
+function dayGroup(iso: string, isTl: boolean): string {
+  if (!iso) return isTl ? 'Mas luma' : 'Earlier';
+  const ph = (d: Date) => new Date(d.getTime() + 8 * 3600_000).toISOString().slice(0, 10);
+  const day = ph(new Date(iso));
+  const now = new Date();
+  if (day === ph(now)) return isTl ? 'Ngayong araw' : 'Today';
+  if (day === ph(new Date(now.getTime() - 86400_000))) return isTl ? 'Kahapon' : 'Yesterday';
+  if (now.getTime() - new Date(iso).getTime() < 7 * 86400_000) return isTl ? 'Ngayong linggo' : 'This week';
+  return isTl ? 'Mas luma' : 'Earlier';
+}
+
 function parseIncidentData(whatHappened: string, rawWho: string) {
   // Extract [RESPONDENT_STUDENT_NUMBER: ...] or [#25-XXXX] (supports multiple numbers)
   let respondentStudentNumber = '';
