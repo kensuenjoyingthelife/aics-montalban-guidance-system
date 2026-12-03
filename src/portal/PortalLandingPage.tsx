@@ -43,8 +43,9 @@ const EASE_APPLE: [number, number, number, number] = [0.23, 1, 0.32, 1];
 const ScrollReveal: React.FC<{
   children: React.ReactNode;
   delay?: number;
+  direction?: 'up' | 'left' | 'right' | 'zoom';
   className?: string;
-}> = ({ children, delay = 0, className = '' }) => {
+}> = ({ children, delay = 0, direction = 'up', className = '' }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
@@ -67,16 +68,25 @@ const ScrollReveal: React.FC<{
     return () => io.disconnect();
   }, []);
 
+  const hiddenTransform =
+    direction === 'left'
+      ? 'translate3d(-32px, 0, 0) scale(0.97)'
+      : direction === 'right'
+        ? 'translate3d(32px, 0, 0) scale(0.97)'
+        : direction === 'zoom'
+          ? 'translate3d(0, 16px, 0) scale(0.93)'
+          : 'translate3d(0, 32px, 0) scale(0.97)';
+
   return (
     <div
       ref={ref}
       style={{
         transitionProperty: 'opacity, transform',
-        transitionDuration: visible ? '480ms' : '260ms',
-        transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)',
+        transitionDuration: visible ? '620ms' : '260ms',
+        transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
         transitionDelay: visible ? `${delay}ms` : '0ms',
         opacity: visible ? 1 : 0,
-        transform: visible ? 'translate3d(0, 0, 0) scale(1)' : 'translate3d(0, 26px, 0) scale(0.97)',
+        transform: visible ? 'translate3d(0, 0, 0) scale(1)' : hiddenTransform,
         willChange: 'opacity, transform',
       }}
       className={className}
@@ -94,6 +104,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
 
   const [scrolled, setScrolled] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const [heroScrollY, setHeroScrollY] = useState(0);
   const [activeSection, setActiveSection] = useState<string>('');
   const [showTopBtn, setShowTopBtn] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -119,6 +130,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
       const y = window.scrollY;
       setScrolled(y > 12);
       setShowTopBtn(y > 420);
+      setHeroScrollY(Math.min(y, 680));
       const docH = document.documentElement.scrollHeight - window.innerHeight;
       setScrollProgress(docH > 0 ? Math.min(1, Math.max(0, y / docH)) : 0);
 
@@ -450,13 +462,16 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
         >
           {/* Full-Bleed Edge-to-Edge Campus Hero Banner (No Card) */}
           <div className="relative w-full min-h-[500px] sm:min-h-[640px] pt-24 pb-12 sm:pt-28 sm:pb-20 flex items-center overflow-hidden">
-            {/* Subtle Kinetic Settle on Campus Artwork (Cool Blue-Complimentary Tone, Crisp & Bright) */}
+            {/* Subtle Scroll-Linked Parallax on Campus Artwork (GPU-only transform) */}
             <motion.img
               src="/aics-montalban-hero.jpg"
               alt="AICS Montalban Campus"
-              initial={{ scale: 1.07, opacity: 0.9 }}
+              initial={{ scale: 1.08, opacity: 0.9 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 0.9, ease: EASE_APPLE }}
+              style={{
+                transform: `translate3d(0, ${heroScrollY * 0.22}px, 0) scale(${1 + heroScrollY * 0.00018})`,
+              }}
               className="absolute inset-0 w-full h-full object-cover object-right sm:object-center will-change-transform brightness-[1.04] contrast-[1.06] saturate-[0.85]"
             />
             {/* Clean Left-to-Right AICS Royal Blue Gradient — Text Readable on Left, Campus Bright & Clear on Right */}
@@ -955,7 +970,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
 
                       <div className="lg:col-span-2 flex flex-col items-center">
                         {/* Realistic Android Hardware Phone Frame */}
-                        <div className="relative w-full max-w-[270px] rounded-[40px] border-[8px] border-[#1D1D1F] dark:border-[#2C2C2E] bg-[#F5F5F7] dark:bg-[#0B1220] shadow-[0_28px_60px_-20px_rgba(0,113,227,0.28)] overflow-hidden">
+                        <div className="relative w-full max-w-[270px] rounded-[40px] border-[8px] border-[#1D1D1F] dark:border-[#2C2C2E] bg-[#F5F5F7] dark:bg-[#0B1220] shadow-[0_28px_60px_-20px_rgba(0,113,227,0.28)] overflow-hidden transition-transform duration-300 ease-out hover:-translate-y-2 hover:-rotate-1">
                           {/* Punch-hole camera & status bar */}
                           <div className="px-5 pt-2.5 pb-1.5 flex items-center justify-between text-[10px] font-bold text-[#1D1D1F] dark:text-white">
                             <span>9:41</span>
@@ -1077,7 +1092,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
 
                       <div className="lg:col-span-2 flex flex-col items-center">
                         {/* Realistic iPhone Hardware Frame (Safari Share -> Add to Home Screen) */}
-                        <div className="relative w-full max-w-[270px] rounded-[42px] border-[8px] border-[#1D1D1F] dark:border-[#2C2C2E] bg-[#F5F5F7] dark:bg-[#0B1220] shadow-[0_28px_60px_-20px_rgba(0,113,227,0.28)] overflow-hidden">
+                        <div className="relative w-full max-w-[270px] rounded-[42px] border-[8px] border-[#1D1D1F] dark:border-[#2C2C2E] bg-[#F5F5F7] dark:bg-[#0B1220] shadow-[0_28px_60px_-20px_rgba(0,113,227,0.28)] overflow-hidden transition-transform duration-300 ease-out hover:-translate-y-2 hover:rotate-1">
                           {/* Dynamic Island & iOS status bar */}
                           <div className="px-5 pt-2.5 pb-1.5 flex items-center justify-between text-[10px] font-bold text-[#1D1D1F] dark:text-white">
                             <span>9:41</span>
