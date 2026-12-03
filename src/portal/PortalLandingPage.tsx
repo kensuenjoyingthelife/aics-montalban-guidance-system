@@ -150,14 +150,12 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
     setMobileMenuOpen(false);
     if (href === '#hero') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      window.history.replaceState(null, '', '#hero');
       return;
     }
     const target = document.querySelector(href);
     if (target) {
       const top = target.getBoundingClientRect().top + window.scrollY - 72;
       window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-      window.history.replaceState(null, '', href);
     }
   };
 
