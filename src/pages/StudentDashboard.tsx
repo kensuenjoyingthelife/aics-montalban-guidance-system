@@ -623,6 +623,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
   const [chatMessages, setChatMessages] = useState<ConcernMessage[]>([]);
   const [loadingMessages, setLoadingMessages] = useState<boolean>(false);
   const [chatInputText, setChatInputText] = useState<string>('');
+  const chatInputRef = useRef<HTMLInputElement | null>(null);
   const [chatState, setChatState] = useState<ChatState | null>(null);
   const lastTypingPing = useRef(0);
   const [sendingMsg, setSendingMsg] = useState<boolean>(false);
@@ -1070,22 +1071,37 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
 
   const handleSendMessage = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!selectedChatConcern || !chatInputText.trim() || sendingMsg) return;
+    if (!selectedChatConcern || !chatInputText.trim()) return;
 
     const textToSend = chatInputText.trim();
-    setSendingMsg(true);
+    const tempId = -(Date.now() + Math.floor(Math.random() * 1000));
+    const optimisticMsg: ConcernMessage = {
+      id: tempId,
+      concernId: selectedChatConcern.id,
+      sender: 'student',
+      body: textToSend,
+      createdAt: new Date().toISOString(),
+    };
+
+    // Continuous messaging: clear input immediately, keep focus, and append optimistically
+    setChatInputText('');
     setSendFailed(false);
+    setChatMessages((prev) => [...prev, optimisticMsg]);
     soundFX.playToggleSwitch(true);
+    setTimeout(() => {
+      scrollToBottom();
+      chatInputRef.current?.focus();
+    }, 30);
 
     const saved = await portal.sendMessage(portalToken, selectedChatConcern.id, textToSend);
-    setSendingMsg(false);
 
     if (saved) {
-      setChatInputText('');
-      setChatMessages((prev) => [...prev, saved]);
-      setTimeout(scrollToBottom, 100);
+      setChatMessages((prev) => prev.map((m) => (m.id === tempId ? saved : m)));
+      setTimeout(scrollToBottom, 60);
     } else {
-      // keep the text so the student can simply tap Send again
+      // Remove failed optimistic message and restore text so student can retry
+      setChatMessages((prev) => prev.filter((m) => m.id !== tempId));
+      setChatInputText((curr) => (curr ? curr : textToSend));
       setSendFailed(true);
       soundFX.playError();
     }
@@ -2173,8 +2189,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                           <input type="text" required placeholder={isTl ? 'Buong pangalan' : 'Full name'} value={friendName} onChange={(e) => setFriendName(e.target.value)} className={fieldCls} />
                         </label>
                         <label className="block">
-                          <span className="block mb-1.5 text-[15px] font-semibold lg-ink">{isTl ? 'Grade at section' : 'Grade and section'}</span>
-                          <input type="text" placeholder={isTl ? 'hal. Grade 11 · STEM-1' : 'e.g. Grade 11 · STEM-1'} value={friendGradeSection} onChange={(e) => setFriendGradeSection(e.target.value)} className={fieldCls} />
+                          <span className="block mb-1.5 text-[15px] font-semibold lg-ink">{isTl ? 'Grade at section' : 'Grade and section'} *</span>
+                          <input type="text" required placeholder={isTl ? 'hal. Grade 11 · STEM-1' : 'e.g. Grade 11 · STEM-1'} value={friendGradeSection} onChange={(e) => setFriendGradeSection(e.target.value)} className={fieldCls} />
                         </label>
                       </div>
                     )}
@@ -2183,7 +2199,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                   <div className="sd-actionbar flex justify-end">
                     <button type="button" onClick={() => {
                       if (!reportTypes.some((t) => t.v === reportType)) { soundFX.playError(); setSubmitError(isTl ? 'Pumili muna ng uri ng insidente sa itaas.' : 'Pick the incident type above first.'); return; }
-                      if (reportingRole === 'peer' && !friendName.trim()) { soundFX.playError(); setSubmitError(isTl ? 'Ilagay ang pangalan ng kaibigan mo para makapagpatuloy.' : "Type your friend's name to continue."); return; }
+                      if (reportingRole === 'peer' && (!friendName.trim() || !friendGradeSection.trim())) { soundFX.playError(); setSubmitError(isTl ? 'Ilagay ang pangalan at grade/section ng kaibigan mo para makapagpatuloy.' : "Enter your friend's name and grade/section to continue."); return; }
                       setSubmitError(null); soundFX.playToggleSwitch(true); setFormStep(2);
                     }} className={primaryBtn}>
                       {isTl ? 'Susunod' : 'Next'}<ChevronRight className="w-5 h-5" />
@@ -2553,7 +2569,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                       <div className="space-y-5">
                         <button type="button" onClick={() => { setMRepId(null); setShowWrote(false); }} className="-ml-1 h-9 flex items-center gap-0.5 text-[#0A84FF] text-[16px]"><ChevronLeft className="w-6 h-6" />{isTl ? 'Mga Report' : 'Reports'}</button>
                         <div className="px-1">
-                          <span className={`inline-flex h-7 px-3 rounded-full items-center text-[13px] font-semibold text-white lg-status-${tone}`}>{word}</span>
+                          <span className={`inline-flex h-7 px-3 rounded-full items-center gap-1.5 text-[13px] font-semibold text-white lg-status-${tone}`}>
+                            {tone === 'green' ? <CheckIcon className="w-3.5 h-3.5" /> : tone === 'rose' ? <X className="w-3.5 h-3.5" /> : <ClockIcon className="w-3.5 h-3.5" />}
+                            {word}
+                          </span>
                           <p className="mt-2 text-[24px] leading-tight font-bold tracking-tight lg-ink">{sel.category}</p>
                           <p className="mt-0.5 text-[14px] lg-ink-soft">{d(sel.createdAt)} · {sel.referralCode}</p>
                           {sel.rejectReason && (
@@ -2572,7 +2591,27 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                             {steps.map((s, i) => (
                               <div key={i} className="flex gap-3">
                                 <div className="flex flex-col items-center">
-                                  <span className={`w-3 h-3 rounded-full mt-1 ${s.state === 'done' ? 'bg-[#30D158]' : s.state === 'now' ? 'bg-[#FF9F0A]' : s.state === 'bad' ? 'bg-[#FF3B30]' : 'bg-[#C7C7CC]'}`} />
+                                  <span
+                                    className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
+                                      s.state === 'done'
+                                        ? 'bg-[#30D158] text-white shadow-xs'
+                                        : s.state === 'now'
+                                          ? 'bg-[#FF9F0A] text-white shadow-xs'
+                                          : s.state === 'bad'
+                                            ? 'bg-[#FF3B30] text-white shadow-xs'
+                                            : 'bg-[#E5E5EA] dark:bg-[#38383A] text-[#8E8E93]'
+                                    }`}
+                                  >
+                                    {s.state === 'done' ? (
+                                      <CheckIcon className="w-3.5 h-3.5" />
+                                    ) : s.state === 'now' ? (
+                                      <ClockIcon className="w-3.5 h-3.5" />
+                                    ) : s.state === 'bad' ? (
+                                      <X className="w-3.5 h-3.5" />
+                                    ) : (
+                                      <span className="w-2 h-2 rounded-full bg-current" />
+                                    )}
+                                  </span>
                                   {i < steps.length - 1 && <span className={`w-[2px] flex-1 my-1 ${s.state === 'done' ? 'bg-[#30D158]' : 'bg-[#E5E5EA] dark:bg-[#38383A]'}`} />}
                                 </div>
                                 <div className={`pb-4 ${i === steps.length - 1 ? '!pb-0' : ''}`}>
@@ -2902,6 +2941,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                           {sendingPhoto ? <RefreshCw className="w-5 h-5 animate-spin" /> : <ImageIcon className="w-5 h-5" />}
                         </button>
                         <input
+                          ref={chatInputRef}
                           type="text"
                           placeholder={isTl ? 'Mensahe sa Guidance Office' : 'Message the Guidance Office'}
                           value={chatInputText}
@@ -2913,12 +2953,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                               void portal.setChatTyping(portalToken, selectedChatConcern.id);
                             }
                           }}
-                          disabled={sendingMsg}
                           aria-label={isTl ? 'Mensahe' : 'Message'}
                           className="flex-1 h-12 px-5 rounded-full cosmic-input text-[15px] focus:outline-none"
                         />
-                        <button type="submit" disabled={!chatInputText.trim() || sendingMsg} title={isTl ? 'Ipadala' : 'Send'} aria-label={isTl ? 'Ipadala' : 'Send'} className="w-12 h-12 rounded-full bg-[#0A84FF] text-white flex items-center justify-center shrink-0 disabled:opacity-35 active:scale-[0.94] transition-transform duration-150">
-                          {sendingMsg ? <RefreshCw className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
+                        <button type="submit" disabled={!chatInputText.trim()} title={isTl ? 'Ipadala' : 'Send'} aria-label={isTl ? 'Ipadala' : 'Send'} className="w-12 h-12 rounded-full bg-[#0A84FF] text-white flex items-center justify-center shrink-0 disabled:opacity-35 active:scale-[0.94] transition-transform duration-150">
+                          <Send className="w-5 h-5" />
                         </button>
                       </form>
                     ) : (
