@@ -130,7 +130,14 @@ export const App: React.FC = () => {
         badgeCode: 'AICS-GA-001',
       };
     }
-    if (!import.meta.env.DEV || !hasStaffSession()) return null;
+    if (!hasStaffSession()) return null;
+    // Ctrl+R / reload: stay signed in. Both the sign-in token and this profile live in sessionStorage,
+    // so closing the app still signs the staff out (and Lock Terminal / auto sign-out clear them).
+    try {
+      const saved = sessionStorage.getItem('aics_staff_profile');
+      if (saved) return JSON.parse(saved) as StaffDirectoryAccount;
+    } catch {}
+    if (!import.meta.env.DEV) return null;
     try {
       const saved = localStorage.getItem('aics_staff_session');
       if (saved) return JSON.parse(saved);
@@ -202,6 +209,13 @@ export const App: React.FC = () => {
       return false;
     }
   });
+
+  useEffect(() => {
+    try {
+      if (activeStaffSession) sessionStorage.setItem('aics_staff_profile', JSON.stringify(activeStaffSession));
+      else { sessionStorage.removeItem('aics_staff_profile'); sessionStorage.removeItem('aics_staff_page'); }
+    } catch { /* memory only */ }
+  }, [activeStaffSession]);
 
   React.useEffect(() => {
     const end = () => setActiveStaffSession(null);
