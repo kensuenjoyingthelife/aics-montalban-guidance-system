@@ -284,3 +284,37 @@ export async function loadMonitoringSummary(): Promise<MonitoringSummary> {
     })),
   };
 }
+
+/* ---------- Usage monitor (research only): totals from usage_events ---------- */
+
+export interface UsageSummary {
+  accounts: number;
+  concerns: number;
+  categories: { label: string; value: number }[];
+  totals: { devices: number; students: number; sessions: number; events: number; logins: number; reports: number; returning: number };
+  avg_session_secs: number;
+  daily: { date: string; users: number; sessions: number; reports: number }[];
+  weekday: { dow: number; sessions: number }[];
+  hours: { hour: number; sessions: number }[];
+  behavior: { reported: number; chatted: number; scrolled: number; opened_only: number };
+  funnel: { opened: number; logged_in: number; opened_report: number; submitted: number };
+  pages: { page: string; views: number; avg_secs: number }[];
+  platform: { name: string; sessions: number }[];
+  device: { name: string; sessions: number }[];
+  frequency: { bucket: number; users: number }[];
+}
+
+/** Returns null when the database cannot be reached (the page then says so). */
+export async function fetchUsageSummary(days: number): Promise<UsageSummary | null> {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/monitor_usage_summary`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_days: days }),
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as UsageSummary;
+  } catch {
+    return null;
+  }
+}

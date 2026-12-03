@@ -19,6 +19,7 @@ const isPhoneView = () =>
   typeof window !== 'undefined' &&
   (window.innerWidth < 1024 || document.body.classList.contains('capacitor-mobile') || isCapacitorNativeApp());
 import { recordSecurityAudit } from './services/securityEngine';
+import { startUsageTracking, setUsageStudent, trackPage, trackUsage } from './services/usageTracker';
 import { applyTextSize } from './services/textSize';
 import { christmasOn, loadChristmasMode, useChristmasMode } from './config/seasonalTheme';
 
@@ -109,6 +110,10 @@ export const App: React.FC = () => {
     const queryMode = urlParams.get('mode');
     return queryMode === 'monitor' || hash.includes('monitor') || queryMode === 'monitoring' || hash.includes('monitoring');
   }, []);
+
+  // Usage monitor (research only): portal visits; staff app and monitor page are never counted.
+  const isPortalApp = !isMonitoringApp && !isStaffApp;
+  useEffect(() => { if (isPortalApp) startUsageTracking(); }, [isPortalApp]);
 
   // Staff Session (Guidance Desktop App only)
   // Staff Desktop Session: Defaults directly to logged-in Guidance Associate in development or if remembered
@@ -204,6 +209,10 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('aics-session-expired', end);
   }, []);
 
+  // Usage monitor: the public guide page and the sign-in page count as pages too.
+  const usageOutsidePage = !isPortalApp || activeStudentSession ? null : showPortalLanding ? 'landing' : 'sign_in';
+  useEffect(() => (usageOutsidePage ? trackPage(usageOutsidePage) : undefined), [usageOutsidePage]);
+
   return (
     <SoundProvider>
       <ThemeProvider>
@@ -271,6 +280,7 @@ export const App: React.FC = () => {
                     timeoutMinutes={15}
                     onTimeout={() => {
                       recordSecurityAudit('AUTO_LOGOUT', activeStudentSession.studentNumber);
+                      trackUsage('auto_logout');
                       try {
                         localStorage.removeItem('student_portal_user');
                       } catch {}
@@ -281,6 +291,7 @@ export const App: React.FC = () => {
                     <StudentDashboard
                       user={activeStudentSession}
                       onSignOut={() => {
+                        trackUsage('logout');
                         try {
                           localStorage.removeItem('student_portal_user');
                           localStorage.removeItem('student_pin_locked');
@@ -310,6 +321,8 @@ export const App: React.FC = () => {
                   }
                   onLoginSuccess={(user) => {
                     recordSecurityAudit('STUDENT_LOGIN', user.studentNumber);
+                    setUsageStudent(user.studentNumber);
+                    trackUsage('login');
                     try {
                       localStorage.setItem('student_portal_user', JSON.stringify(user));
                       localStorage.removeItem('student_pin_locked');
