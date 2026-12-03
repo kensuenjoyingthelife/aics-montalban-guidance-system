@@ -1985,67 +1985,69 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
             </div>
 
             {/* latest report */}
-            <div className={`lg-card col-span-2 p-5 xl:p-7 flex flex-col gap-4 ${latest ? 'lg-tone-' + statusTone(latest.status) : ''}`}>
+            <div className={`lg-card col-span-2 p-5 xl:p-7 flex flex-col gap-4 ${latest && revealLatest ? 'lg-tone-' + statusTone(latest.status) : ''}`}>
               <div className="flex items-center justify-between gap-3">
                 <p className="text-[15px] xl:text-[17px] font-semibold lg-ink-soft inline-flex items-center gap-2">{isTl ? 'Huling report' : 'Latest report'}{decor && <Parol color="green" className="w-4 h-[26px] -mb-2 text-[#8E8E93]" />}</p>
-                <button type="button" onClick={() => goTab('history')} className="text-[14px] xl:text-[15px] font-semibold text-[#0A84FF] hover:underline">{isTl ? 'Tingnan lahat' : 'See all'} ({history.length})</button>
+                <div className="flex items-center gap-2.5">
+                  {latest && (
+                    <button
+                      type="button"
+                      onClick={() => setRevealLatest((v) => !v)}
+                      className="h-8 px-3.5 rounded-full bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] dark:hover:bg-white/[0.16] text-[13px] font-semibold lg-ink inline-flex items-center gap-1.5 active:scale-[0.97] transition-all cursor-pointer"
+                    >
+                      <Shield className="w-3.5 h-3.5 text-[#0A84FF]" />
+                      {revealLatest ? (isTl ? 'Itago' : 'Hide') : (isTl ? 'Ipakita' : 'Unhide')}
+                    </button>
+                  )}
+                  <button type="button" onClick={() => goTab('history')} className="text-[14px] xl:text-[15px] font-semibold text-[#0A84FF] hover:underline">{isTl ? 'Tingnan lahat' : 'See all'} ({history.length})</button>
+                </div>
               </div>
               {latest ? (
-                <div className="flex-1 min-h-0 text-left flex flex-col justify-between gap-4">
-                  <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <button type="button" onClick={() => goTab('history')} className="min-w-0 text-left flex-1">
+                revealLatest ? (
+                  <div className="flex-1 min-h-0 text-left flex flex-col justify-between gap-4">
+                    <div className="space-y-3">
+                      <button type="button" onClick={() => goTab('history')} className="min-w-0 text-left w-full">
                         <span className="block text-[24px] xl:text-[32px] leading-tight font-bold tracking-tight lg-ink truncate">{latest.category}</span>
                         <span className="block mt-1 text-[14px] xl:text-[15px] lg-ink-soft">{new Date(latest.createdAt).toLocaleDateString(isTl ? 'fil-PH' : 'en-US', { month: 'long', day: 'numeric', year: 'numeric' })} · {latest.referralCode}</span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setRevealLatest((v) => !v)}
-                        className="shrink-0 h-9 px-3.5 rounded-full bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] dark:hover:bg-white/[0.16] text-[13px] font-semibold lg-ink inline-flex items-center gap-1.5 active:scale-[0.97] transition-all cursor-pointer"
-                      >
-                        <Shield className="w-3.5 h-3.5 text-[#0A84FF]" />
-                        {revealLatest ? (isTl ? 'Itago' : 'Hide') : (isTl ? 'Ipakita' : 'Unhide')}
-                      </button>
-                    </div>
 
-                    {readNarrative(latest.whatHappened).story && (
-                      revealLatest ? (
+                      {readNarrative(latest.whatHappened).story && (
                         <div className="rounded-2xl bg-white/70 dark:bg-black/25 border border-black/[0.07] dark:border-white/[0.1] px-4 py-3">
                           <p className="text-[14.5px] xl:text-[15.5px] leading-relaxed lg-ink line-clamp-2">
                             {readNarrative(latest.whatHappened).story}
                           </p>
                         </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setRevealLatest(true)}
-                          className="w-full rounded-2xl bg-white/65 dark:bg-black/25 border border-dashed border-black/15 dark:border-white/15 px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-white/85 dark:hover:bg-black/35 transition-colors cursor-pointer"
-                        >
-                          <span className="flex items-center gap-2.5 min-w-0">
-                            <span className="w-8 h-8 rounded-full bg-[#0A84FF]/12 text-[#0A84FF] flex items-center justify-center shrink-0">
-                              <Shield className="w-4 h-4" />
-                            </span>
-                            <span className="min-w-0">
-                              <span className="block text-[14px] font-semibold lg-ink">
-                                {isTl ? 'Nakatago ang detalye ng report' : 'Report details hidden for privacy'}
-                              </span>
-                              <span className="block text-[12px] lg-ink-soft">
-                                {isTl ? 'Pindutin ang Unhide para mabasa nang pribado' : 'Tap Unhide to view privately'}
-                              </span>
-                            </span>
-                          </span>
-                        </button>
-                      )
-                    )}
+                      )}
+                    </div>
+                    <button type="button" onClick={() => goTab('history')} className="flex items-center gap-2 text-[14px] xl:text-[15px] font-semibold lg-ink w-full">
+                      <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="w-5 h-5 text-[#30D158]" />{isTl ? 'Naipadala' : 'Sent'}</span>
+                      <span className="flex-1 h-[2px] rounded-full lg-line" />
+                      <span className="inline-flex items-center gap-1.5">{statusTone(latest.status) === 'amber' ? <Clock className="w-5 h-5 text-[#FF9F0A]" /> : <CheckCircle2 className="w-5 h-5 text-[#30D158]" />}{isTl ? 'Sinusuri' : 'Reviewed'}</span>
+                      <span className="flex-1 h-[2px] rounded-full lg-line" />
+                      <span className={`h-8 px-3.5 rounded-full inline-flex items-center text-[13px] text-white lg-status-${statusTone(latest.status)}`}>{statusWord(latest.status)}</span>
+                    </button>
                   </div>
-                  <button type="button" onClick={() => goTab('history')} className="flex items-center gap-2 text-[14px] xl:text-[15px] font-semibold lg-ink w-full">
-                    <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="w-5 h-5 text-[#30D158]" />{isTl ? 'Naipadala' : 'Sent'}</span>
-                    <span className="flex-1 h-[2px] rounded-full lg-line" />
-                    <span className="inline-flex items-center gap-1.5">{statusTone(latest.status) === 'amber' ? <Clock className="w-5 h-5 text-[#FF9F0A]" /> : <CheckCircle2 className="w-5 h-5 text-[#30D158]" />}{isTl ? 'Sinusuri' : 'Reviewed'}</span>
-                    <span className="flex-1 h-[2px] rounded-full lg-line" />
-                    <span className={`h-8 px-3.5 rounded-full inline-flex items-center text-[13px] text-white lg-status-${statusTone(latest.status)}`}>{statusWord(latest.status)}</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setRevealLatest(true)}
+                    className="flex-1 w-full rounded-[22px] bg-[#F5F5F7] dark:bg-white/[0.04] border border-dashed border-black/15 dark:border-white/15 px-6 py-8 flex flex-col items-center justify-center text-center gap-3 hover:bg-[#EBEBF0] dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
+                  >
+                    <span className="w-12 h-12 rounded-2xl bg-[#0A84FF]/12 text-[#0A84FF] flex items-center justify-center">
+                      <Shield className="w-6 h-6" />
+                    </span>
+                    <div>
+                      <p className="text-[18px] sm:text-[20px] font-bold tracking-tight lg-ink">
+                        {isTl ? 'Nakatago para sa iyong privacy' : 'Hidden for your privacy'}
+                      </p>
+                      <p className="mt-1 text-[13.5px] sm:text-[14.5px] lg-ink-soft max-w-md">
+                        {isTl
+                          ? 'Walang impormasyon ng kaso ang nakikita sa screen. Pindutin ito o ang Unhide kapag ligtas nang tingnan.'
+                          : 'All report details and status are hidden from view. Tap here or Unhide when it is safe to look.'}
+                      </p>
+                    </div>
                   </button>
-                </div>
+                )
               ) : (
                 <button type="button" onClick={() => goTab('submit')} className="flex-1 text-left">
                   <span className="block text-[24px] xl:text-[30px] font-bold lg-ink">{isTl ? 'Walang bukas na report' : 'No open reports'}</span>
