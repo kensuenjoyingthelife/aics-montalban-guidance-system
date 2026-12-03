@@ -6,13 +6,35 @@ import { toVisit, type VisitItem, type VisitLang, type VisitReason } from './vis
 import { getAppConfig } from './appConfig';
 import { dayKey } from './scheduling';
 
-/** A visit needs the counselor in: only the counselor days from Settings (empty list = every office day). */
-const counselorIn = (date: string) => {
-  const days = getAppConfig().counselorDays || [];
-  return days.length === 0 || days.includes(dayKey(date));
-};
-/** true when the counselor is in on this date (for the "Other date…" picker) */
+/** Visits are handled by the Guidance Associate (Sir Maurice) on every office day from Settings. */
+const counselorIn = (_date: string) => true;
+/** true on every open office day (Guidance Associate handles visits) */
 export const isCounselorDay = counselorIn;
+
+const toMin = (hhmm: string, fallback: number) => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec((hhmm || '').trim());
+  return m ? Number(m[1]) * 60 + Number(m[2]) : fallback;
+};
+
+const fmtHour = (mins: number) => {
+  const h24 = Math.floor(mins / 60);
+  const m = mins % 60;
+  const ampm = h24 < 12 ? 'AM' : 'PM';
+  const h12 = ((h24 + 11) % 12) + 1;
+  return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
+};
+
+/** Build every 1-hour time slot across the configured office hours in Settings (e.g. 9:00 AM, 10:00 AM ... 4:00 PM). */
+export function buildHourlyOfficeTimes(): string[] {
+  const oh = getAppConfig().officeHours;
+  const start = toMin(oh?.start || '08:00', 480);
+  const end = toMin(oh?.end || '16:00', 960);
+  const out: string[] = [];
+  for (let t = start; t <= end && out.length < 24; t += 60) {
+    out.push(fmtHour(t));
+  }
+  return out;
+}
 
 const headers = (): HeadersInit => ({ apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' });
 async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T | null> {
@@ -80,8 +102,8 @@ export function nextFreeTimes(taken: TakenSlot[], limit = 3, skip?: TakenSlot): 
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, limit);
 }
-/** Free times on one day (for "Other date…") */
+/** Free 1-hour times on one day (all office hours from Settings, minus taken slots) */
 export function freeTimesOn(taken: TakenSlot[], date: string): string[] {
-  if (!counselorIn(date)) return [];
-  return freeSlotsOn(asAppointments(taken), date).map((start) => slotLabel(start));
+  const takenSet = new Set(taken.filter((t) => t.date === date).map((t) => t.timeSlot.trim().toLowerCase()));
+  return buildHourlyOfficeTimes().filter((label) => !takenSet.has(label.toLowerCase()));
 }

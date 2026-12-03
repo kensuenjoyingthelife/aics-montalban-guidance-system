@@ -18,8 +18,7 @@ export const VisitRequestWindow: React.FC<{
   const [lang, setLang] = useState<VisitLang>('tl');
   const [taken, setTaken] = useState<TakenSlot[] | null>(null);
   const [pick, setPick] = useState<TakenSlot | null>(null);
-  const [showOther, setShowOther] = useState(false);
-  const [otherDate, setOtherDate] = useState('');
+  const [selectedDate, setSelectedDate] = useState<string>(() => todayISO());
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,9 +33,12 @@ export const VisitRequestWindow: React.FC<{
 
   const suggestions = useMemo(() => (taken ? nextFreeTimes(taken, 3) : []), [taken]);
   useEffect(() => {
-    if (!pick && suggestions[0]) setPick(suggestions[0]);
+    if (!pick && suggestions[0]) {
+      setPick(suggestions[0]);
+      setSelectedDate(suggestions[0].date);
+    }
   }, [suggestions, pick]);
-  const dayTimes = useMemo(() => (taken && otherDate && isOfficeDay(otherDate) ? freeTimesOn(taken, otherDate) : []), [taken, otherDate]);
+  const dayTimes = useMemo(() => (taken && selectedDate && isOfficeDay(selectedDate) ? freeTimesOn(taken, selectedDate) : []), [taken, selectedDate]);
 
   const canSend = !!pick && (reason !== 'other' || other.trim().length >= 3) && !sending;
   const preview = pick ? requestMessage({ studentName, date: pick.date, timeSlot: pick.timeSlot, reasonKey: reason, reasonText: other, lang }) : '';
@@ -107,58 +109,53 @@ export const VisitRequestWindow: React.FC<{
           {/* When */}
           <div className="flex gap-3">
             <span className={label}>{isTl ? 'Kailan' : 'When'}</span>
-            <div className="flex-1 space-y-2">
+            <div className="flex-1 space-y-3">
+              {/* Fast Custom Date Picker */}
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="date"
+                  min={todayISO()}
+                  value={selectedDate}
+                  onChange={(e) => {
+                    const nextDate = e.target.value;
+                    setSelectedDate(nextDate);
+                    if (pick && pick.date !== nextDate) setPick(null);
+                  }}
+                  aria-label={isTl ? 'Petsa' : 'Date'}
+                  className="h-10 px-3 rounded-xl border border-[#D1D1D6] dark:border-[#48484A] bg-white dark:bg-[#2C2C2E] text-sm font-semibold text-[#1D1D1F] dark:text-white"
+                />
+                {selectedDate && !isOfficeDay(selectedDate) && (
+                  <span className="text-[12.5px] font-medium text-[#C2410C]">
+                    {isTl ? 'Sarado ang Guidance Office sa araw na ito (Settings). Pumili ng ibang petsa.' : 'Guidance Office is closed on this day (Settings). Pick another date.'}
+                  </span>
+                )}
+              </div>
+
+              {/* Full 1-Hour Office Hours Time Picker Grid */}
               {taken === null ? (
-                <p className="text-[13px] text-[#6E6E73] pt-2">{isTl ? 'Hinahanap ang mga bakanteng oras…' : 'Finding free times…'}</p>
-              ) : suggestions.length === 0 ? (
-                <p className="text-[13px] text-[#6E6E73] pt-2">{isTl ? 'Walang bakanteng oras sa susunod na 15 araw. Pumili ng ibang petsa.' : 'No free time in the next 15 days. Pick another date.'}</p>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  {suggestions.map((s) => {
-                    const on = !!pick && pick.date === s.date && pick.timeSlot === s.timeSlot;
-                    return (
-                      <button key={s.date + s.timeSlot} type="button" onClick={() => { setPick(s); setShowOther(false); }} className={chip(on)} aria-pressed={on}>
-                        {shortWhen(s.date, s.timeSlot, isTl ? 'tl' : 'en')}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-              {!showOther ? (
-                <button type="button" onClick={() => setShowOther(true)} className="text-[13px] font-semibold text-[#007AFF] hover:underline">
-                  {isTl ? 'Ibang petsa…' : 'Other date…'}
-                </button>
-              ) : (
-                <div className="flex flex-wrap items-center gap-2">
-                  <input
-                    type="date"
-                    min={todayISO()}
-                    value={otherDate}
-                    onChange={(e) => setOtherDate(e.target.value)}
-                    aria-label={isTl ? 'Petsa' : 'Date'}
-                    className="h-10 px-3 rounded-xl border border-[#D1D1D6] dark:border-[#48484A] bg-white dark:bg-[#2C2C2E] text-sm text-[#1D1D1F] dark:text-white"
-                  />
-                  {otherDate && !isOfficeDay(otherDate) ? (
-                    <span className="text-[13px] text-[#C2410C]">{isTl ? 'Sarado ang office sa araw na ito. Pumili ng iba.' : 'The office is closed on this day. Pick another.'}</span>
-                  ) : otherDate && !isCounselorDay(otherDate) ? (
-                    <span className="text-[13px] text-[#C2410C]">{isTl ? 'Wala ang counselor sa araw na ito (Settings). Pumili ng iba.' : 'The counselor is not in on this day (Settings). Pick another.'}</span>
-                  ) : otherDate ? (
-                    dayTimes.length ? (
-                      <select
-                        aria-label={isTl ? 'Oras' : 'Time'}
-                        value={pick && pick.date === otherDate ? pick.timeSlot : ''}
-                        onChange={(e) => e.target.value && setPick({ date: otherDate, timeSlot: e.target.value })}
-                        className="h-10 px-3 rounded-xl border border-[#D1D1D6] dark:border-[#48484A] bg-white dark:bg-[#2C2C2E] text-sm text-[#1D1D1F] dark:text-white"
-                      >
-                        <option value="">{isTl ? 'Pumili ng oras' : 'Pick a time'}</option>
-                        {dayTimes.map((t) => <option key={t} value={t}>{t}</option>)}
-                      </select>
-                    ) : (
-                      <span className="text-[13px] text-[#6E6E73]">{isTl ? 'Wala nang bakanteng oras sa araw na ito.' : 'No free time left on this day.'}</span>
-                    )
-                  ) : null}
-                </div>
-              )}
+                <p className="text-[13px] text-[#6E6E73]">{isTl ? 'Hinahanap ang mga bakanteng oras…' : 'Loading office hours…'}</p>
+              ) : selectedDate && isOfficeDay(selectedDate) ? (
+                dayTimes.length > 0 ? (
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                    {dayTimes.map((t) => {
+                      const on = !!pick && pick.date === selectedDate && pick.timeSlot === t;
+                      return (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => setPick({ date: selectedDate, timeSlot: t })}
+                          className={chip(on)}
+                          aria-pressed={on}
+                        >
+                          {t}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-[13px] text-[#6E6E73]">{isTl ? 'Wala nang bakanteng oras sa araw na ito.' : 'No free time left on this day.'}</p>
+                )
+              ) : null}
             </div>
           </div>
 

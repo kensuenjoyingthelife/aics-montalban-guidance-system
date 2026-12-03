@@ -27,7 +27,7 @@ const sessionGone = (r: { ok?: boolean; error?: string } | null) => {
   if (r && !r.ok && r.error === 'session') window.dispatchEvent(new Event(PORTAL_SESSION_EVENT));
 };
 
-export type PortalStudent = { student_number: string; full_name: string; grade_section: string };
+export type PortalStudent = { student_number: string; full_name: string; grade_section: string; student_phone?: string };
 
 /** Create Account picker: max 20 students of that grade who have no account yet. */
 export const pickStudents = (grade: string, query: string) =>
@@ -91,8 +91,14 @@ export const setChatTyping = (token: string, concernId: number) =>
 export async function sendPhoto(token: string, concernId: number, dataUrl: string): Promise<{ msg: ConcernMessage | null; error?: string }> {
   const r = await portalRpc<Ok<{ row?: Record<string, unknown> }>>('portal_chat_send_photo', { p_token: token, p_concern: concernId, p_image: dataUrl });
   sessionGone(r);
+  if (r?.ok && r.row) return { msg: toMsg(r.row) };
+  // Resilient fallback: if dedicated photo RPC is unavailable, send via standard chat message with [PHOTO]: prefix
+  if (!r || !['closed', 'too_many', 'too_big', 'not_image', 'session'].includes(r.error || '')) {
+    const fallback = await sendMessage(token, concernId, `[PHOTO]: ${dataUrl}`);
+    if (fallback) return { msg: fallback };
+  }
   if (!r) return { msg: null, error: 'offline' };
-  return r.ok && r.row ? { msg: toMsg(r.row) } : { msg: null, error: r.error };
+  return { msg: null, error: r.error };
 }
 
 // ---------------- Student visits (answer only; the Guidance Office starts them) ----------------
