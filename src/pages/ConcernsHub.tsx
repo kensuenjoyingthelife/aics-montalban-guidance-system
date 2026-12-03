@@ -573,7 +573,6 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                 const th = typeTheme(c.type);
                 const Icon = th.Icon;
                 const on = selectedId === c.id;
-                const preview = parseIncidentData(c.whatHappened, c.who).cleanNarrative.replace(/\s+/g, ' ').trim();
                 return (
                   <button
                     key={c.id}
@@ -590,12 +589,13 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                       {c.status === 'Pending' && <span className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-[#2563EB]" title={isTl ? 'Hindi pa nade-desisyunan' : 'Not decided yet'} />}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-baseline justify-between gap-2">
-                        <span className="text-[14px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">{c.studentName}</span>
-                        <span className="text-[11px] text-[#8E8E93] whitespace-nowrap">{when(c.createdAt)}</span>
+                      {/* Title first (the kind of report), then who + when. The story shows only in the detail pane. */}
+                      <span className="text-[14px] leading-snug font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] line-clamp-2" title={c.type || undefined}>{c.type || (isTl ? 'Walang uri' : 'No type')}</span>
+                      <span className="mt-0.5 flex items-baseline gap-1.5 text-[12px] text-[#6E6E73] dark:text-[#A1A1A6]">
+                        <span className="truncate">{c.studentName}</span>
+                        <span aria-hidden>·</span>
+                        <span className="whitespace-nowrap">{when(c.createdAt)}</span>
                       </span>
-                      <span className="block text-[13px] text-[#1D1D1F] dark:text-[#E5E5EA] truncate">{c.type || (isTl ? 'Walang uri' : 'No type')}</span>
-                      <span className="block text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] line-clamp-1">{preview || '—'}</span>
                       {(c.urgent && c.status === 'Pending') || nameMismatch(c) || c.status !== 'Pending' ? (
                         <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
                           {c.urgent && c.status === 'Pending' && <span className="urgent-pill">{isTl ? 'Urgent' : 'Urgent'}</span>}
