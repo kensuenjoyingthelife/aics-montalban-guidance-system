@@ -75,6 +75,7 @@ import { christmasOn, insideDecorWanted, setInsideDecorWanted, DECOR_EVENT } fro
 import { moderateReportContent, recordSecurityAudit } from '../services/securityEngine';
 import type { ConcernMessage, ChatState } from '../services/concernsDb';
 import * as portal from '../services/portalApi';
+import { setUsageStudent, trackPage, trackUsage } from '../services/usageTracker';
 
 interface StudentDashboardProps {
   user: StudentPortalUser;
@@ -339,6 +340,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
   const isTl = locale === 'tl';
 
   const [activeTab, setActiveTab] = useState<'home' | 'submit' | 'history' | 'chat' | 'me'>('home');
+  // Usage monitor (research only): which tab is open, how far it is scrolled and for how long.
+  useEffect(() => { setUsageStudent(user.studentNumber); }, [user.studentNumber]);
+  useEffect(() => trackPage(activeTab), [activeTab]);
 
   // Multi-step Google Form-style pagination for report submission (1 -> 2 -> 3)
   const [formStep, setFormStep] = useState<1 | 2 | 3>(1);
@@ -1096,6 +1100,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
     const saved = await portal.sendMessage(portalToken, selectedChatConcern.id, textToSend);
 
     if (saved) {
+      trackUsage('chat_send', 'chat');
       setChatMessages((prev) => prev.map((m) => (m.id === tempId ? saved : m)));
       setTimeout(scrollToBottom, 60);
     } else {
@@ -1350,6 +1355,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
       try { localStorage.removeItem(`aics_report_draft_v1_${user.studentNumber}`); } catch { /* ignore */ }
       setDraftRestored(false);
       recordSecurityAudit('REPORT_SUBMITTED', user.studentNumber);
+      trackUsage('report_submit', 'submit');
 
       // Trigger instant submission confirmation notification on phone
       void notificationService.sendDiscreetNotification(
