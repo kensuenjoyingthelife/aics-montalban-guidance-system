@@ -1205,8 +1205,8 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
         {/* ===================================================================
             BAND 5 (APPLE #F5F5F7): WIDE SYMMETRICAL FAQ ACCORDION (TITLE ON TOP)
         =================================================================== */}
-        <section id="faq" className="min-h-[calc(100vh-64px)] scroll-mt-16 flex flex-col justify-center py-20 px-5 sm:px-8 bg-white dark:bg-[#050914] border-t border-black/[0.06] dark:border-white/[0.06]">
-          <div className="max-w-5xl mx-auto w-full">
+        <section id="faq" className="min-h-[calc(100vh-72px)] scroll-mt-[72px] flex flex-col justify-center pt-28 pb-20 px-5 sm:px-8 bg-white dark:bg-[#050914] border-t border-black/[0.06] dark:border-white/[0.06]">
+          <div className="max-w-[1680px] mx-auto w-full">
             <ScrollReveal direction="zoom" className="text-center max-w-4xl mx-auto mb-12">
               <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#0071E3] dark:text-[#2997FF]">
                 FAQ
@@ -1221,7 +1221,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
               </p>
             </ScrollReveal>
 
-            <div className="space-y-3.5">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
               {faqs.map((item, idx) => {
                 const isOpen = openFaq === idx;
                 const panelId = `faq-panel-${idx}`;
