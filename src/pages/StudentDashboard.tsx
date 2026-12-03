@@ -1693,20 +1693,61 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                 }}
               />
             )}
-            {pendingPhoto && (
-              <div className="fixed inset-0 z-[85] flex items-end sm:items-center justify-center bg-black/55 p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="photo-confirm-title">
-                <div className="w-full sm:max-w-[420px] rounded-t-[28px] sm:rounded-[28px] bg-white dark:bg-[#1C1C1E] text-[#1D1D1F] dark:text-[#F5F5F7] p-5 space-y-4">
-                  <h2 id="photo-confirm-title" className="text-[18px] font-bold">{isTl ? 'Ipadala ang litratong ito?' : 'Send this photo?'}</h2>
-                  <img src={pendingPhoto} alt={isTl ? 'Napiling litrato' : 'Chosen photo'} className="w-full max-h-[50vh] object-contain rounded-2xl bg-black/5" />
-                  <p className="text-[14px] text-[#6E6E73] dark:text-[#A1A1A6]">{isTl ? 'Ang Guidance Office lang ang makakakita nito. Hindi na ito mabubura kapag naipadala.' : 'Only the Guidance Office can see it. It cannot be deleted once sent.'}</p>
-                  <div className="flex gap-2">
-                    <button type="button" disabled={sendingPhoto} onClick={() => { setPendingPhoto(null); requestPhoto('chat'); }} className="flex-1 h-12 rounded-full text-[16px] font-semibold bg-black/[0.05] dark:bg-white/[0.08]">{isTl ? 'Pumili ng iba' : 'Choose another'}</button>
-                    <button type="button" disabled={sendingPhoto} onClick={() => void sendPendingPhoto()} className="flex-1 h-12 rounded-full text-[16px] font-semibold bg-[#0A84FF] text-white disabled:opacity-50">{sendingPhoto ? (isTl ? 'Ipinapadala…' : 'Sending…') : isTl ? 'Ipadala' : 'Send'}</button>
+            {pendingPhoto &&
+              createPortal(
+                <div
+                  className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="photo-confirm-title"
+                >
+                  <div className="w-full sm:max-w-[440px] max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] bg-white dark:bg-[#1C1C1E] text-[#1D1D1F] dark:text-[#F5F5F7] p-5 sm:p-6 space-y-4 shadow-2xl border border-black/[0.08] dark:border-white/[0.1]">
+                    <h2 id="photo-confirm-title" className="text-[18px] font-bold">
+                      {isTl ? 'Ipadala ang litratong ito?' : 'Send this photo?'}
+                    </h2>
+                    <img
+                      src={pendingPhoto}
+                      alt={isTl ? 'Napiling litrato' : 'Chosen photo'}
+                      className="w-full max-h-[45vh] object-contain rounded-2xl bg-black/5 dark:bg-white/5"
+                    />
+                    <p className="text-[14px] text-[#6E6E73] dark:text-[#A1A1A6]">
+                      {isTl
+                        ? 'Ang Guidance Office lang ang makakakita nito. Hindi na ito mabubura kapag naipadala.'
+                        : 'Only the Guidance Office can see it. It cannot be deleted once sent.'}
+                    </p>
+                    <div className="flex gap-2.5">
+                      <button
+                        type="button"
+                        disabled={sendingPhoto}
+                        onClick={() => {
+                          setPendingPhoto(null);
+                          requestPhoto('chat');
+                        }}
+                        className="flex-1 h-12 rounded-full text-[15px] font-semibold bg-black/[0.06] dark:bg-white/[0.09] hover:bg-black/[0.1] dark:hover:bg-white/[0.14] active:scale-[0.97] transition-all cursor-pointer"
+                      >
+                        {isTl ? 'Pumili ng iba' : 'Choose another'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={sendingPhoto}
+                        onClick={() => void sendPendingPhoto()}
+                        className="flex-1 h-12 rounded-full text-[15px] font-semibold bg-[#0A84FF] hover:bg-[#0071E3] text-white disabled:opacity-50 active:scale-[0.97] transition-all cursor-pointer"
+                      >
+                        {sendingPhoto ? (isTl ? 'Ipinapadala…' : 'Sending…') : isTl ? 'Ipadala' : 'Send'}
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={sendingPhoto}
+                      onClick={() => setPendingPhoto(null)}
+                      className="w-full h-10 text-[14.5px] font-semibold text-[#6E6E73] hover:text-[#1D1D1F] dark:hover:text-white transition-colors cursor-pointer"
+                    >
+                      {isTl ? 'Huwag na lang' : 'Cancel'}
+                    </button>
                   </div>
-                  <button type="button" disabled={sendingPhoto} onClick={() => setPendingPhoto(null)} className="w-full h-11 text-[15px] font-semibold text-[#6E6E73]">{isTl ? 'Huwag na lang' : 'Cancel'}</button>
-                </div>
-              </div>
-            )}
+                </div>,
+                document.body
+              )}
             {photoRulesFor && (
               <PhotoRulesModal
                 isTl={isTl}
