@@ -70,19 +70,19 @@ const ScrollReveal: React.FC<{
 
   const hiddenTransform =
     direction === 'left'
-      ? 'translate3d(-32px, 0, 0) scale(0.97)'
+      ? 'translate3d(-64px, 0, 0) scale(0.95)'
       : direction === 'right'
-        ? 'translate3d(32px, 0, 0) scale(0.97)'
+        ? 'translate3d(64px, 0, 0) scale(0.95)'
         : direction === 'zoom'
-          ? 'translate3d(0, 16px, 0) scale(0.93)'
-          : 'translate3d(0, 32px, 0) scale(0.97)';
+          ? 'translate3d(0, 28px, 0) scale(0.9)'
+          : 'translate3d(0, 56px, 0) scale(0.95)';
 
   return (
     <div
       ref={ref}
       style={{
         transitionProperty: 'opacity, transform',
-        transitionDuration: visible ? '620ms' : '260ms',
+        transitionDuration: visible ? '880ms' : '320ms',
         transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
         transitionDelay: visible ? `${delay}ms` : '0ms',
         opacity: visible ? 1 : 0,
@@ -640,7 +640,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
         =================================================================== */}
         <section id="reportable" className="min-h-[calc(100vh-64px)] scroll-mt-16 flex flex-col justify-center py-20 px-5 sm:px-8 bg-[#F5F5F7] dark:bg-[#080E1C] border-t border-black/[0.06] dark:border-white/[0.06]">
           <div className="max-w-[1680px] w-full mx-auto w-full">
-            <ScrollReveal className="text-center max-w-4xl mx-auto mb-12">
+            <ScrollReveal direction="zoom" className="text-center max-w-4xl mx-auto mb-12">
               <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#0071E3] dark:text-[#2997FF]">
                 What You Can Report
               </p>
@@ -702,7 +702,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                 const Icon = cat.icon;
                 const isSelected = selectedConcern === idx;
                 return (
-                  <ScrollReveal key={cat.title} delay={idx * 55}>
+                  <ScrollReveal key={cat.title} delay={idx * 95} direction={idx % 3 === 0 ? 'left' : idx % 3 === 2 ? 'right' : 'up'}>
                     <button
                       type="button"
                       onClick={() => setSelectedConcern(idx)}
@@ -766,7 +766,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
         =================================================================== */}
         <section id="access" className="min-h-[calc(100vh-64px)] scroll-mt-16 flex flex-col justify-center py-20 px-5 sm:px-8 bg-white dark:bg-[#050914] border-t border-black/[0.06] dark:border-white/[0.06]">
           <div className="max-w-[1680px] w-full mx-auto">
-            <ScrollReveal className="text-center max-w-4xl mx-auto mb-12">
+            <ScrollReveal direction="zoom" className="text-center max-w-4xl mx-auto mb-12">
               <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#0071E3] dark:text-[#2997FF]">
                 Choose Your Device
               </p>
@@ -807,7 +807,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
               </div>
             </ScrollReveal>
 
-            <ScrollReveal delay={80}>
+            <ScrollReveal delay={120} direction="zoom">
               <AnimatePresence mode="wait">
                 {deviceTab === 'desktop' ? (
                   <motion.div
@@ -1163,7 +1163,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
         =================================================================== */}
         <section id="guidelines" className="min-h-[calc(100vh-64px)] scroll-mt-16 flex flex-col justify-center py-20 px-5 sm:px-8 bg-[#F5F5F7] dark:bg-[#080E1C] border-t border-black/[0.06] dark:border-white/[0.06]">
           <div className="max-w-[1680px] w-full mx-auto">
-            <ScrollReveal className="text-center max-w-4xl mx-auto mb-12">
+            <ScrollReveal direction="zoom" className="text-center max-w-4xl mx-auto mb-12">
               <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#0071E3] dark:text-[#2997FF]">
                 Usage Guidelines
               </p>
@@ -1181,7 +1181,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
               {guidelines.map((g, idx) => {
                 const Icon = g.icon;
                 return (
-                  <ScrollReveal key={idx} delay={idx * 65}>
+                  <ScrollReveal key={idx} delay={idx * 110} direction={idx % 2 === 0 ? 'left' : 'right'}>
                     <div className={`h-full rounded-[24px] bg-white dark:bg-[#111827] border border-black/[0.07] dark:border-white/[0.09] p-7 flex items-start gap-4 shadow-[0_6px_20px_-14px_rgba(0,0,0,0.06)] ${INTERACTIVE_CARD}`}>
                       <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${ICON_TONE}`}>
                         <Icon className="w-5 h-5" />
@@ -1207,7 +1207,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
         =================================================================== */}
         <section id="faq" className="min-h-[calc(100vh-64px)] scroll-mt-16 flex flex-col justify-center py-20 px-5 sm:px-8 bg-white dark:bg-[#050914] border-t border-black/[0.06] dark:border-white/[0.06]">
           <div className="max-w-5xl mx-auto w-full">
-            <ScrollReveal className="text-center max-w-4xl mx-auto mb-12">
+            <ScrollReveal direction="zoom" className="text-center max-w-4xl mx-auto mb-12">
               <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#0071E3] dark:text-[#2997FF]">
                 FAQ
               </p>
@@ -1226,7 +1226,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                 const isOpen = openFaq === idx;
                 const panelId = `faq-panel-${idx}`;
                 return (
-                  <ScrollReveal key={idx} delay={idx * 45}>
+                  <ScrollReveal key={idx} delay={idx * 90} direction="up">
                     <div
                       className={`group rounded-[22px] bg-white dark:bg-[#111827] border transition-all duration-200 overflow-hidden ${
                         isOpen
@@ -1303,7 +1303,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
           />
 
           {/* Centered Full-Bleed CTA Band */}
-          <ScrollReveal className="relative z-10 max-w-4xl mx-auto px-5 sm:px-8 pt-16 pb-14 text-center">
+          <ScrollReveal direction="zoom" className="relative z-10 max-w-4xl mx-auto px-5 sm:px-8 pt-16 pb-14 text-center">
             <p className="text-[11.5px] font-bold uppercase tracking-[0.18em] text-sky-300">
               AICS Montalban · Guidance Office
             </p>
