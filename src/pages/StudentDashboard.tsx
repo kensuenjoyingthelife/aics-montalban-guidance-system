@@ -1387,6 +1387,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
   const openNow = isOfficeDay(todayISO()) && nowMin >= (SLOT_STARTS[0] ?? 480) && nowMin < (SLOT_STARTS[SLOT_STARTS.length - 1] ?? 900) + SLOT_MINUTES;
   const latest = history[0];
   const [repFilter, setRepFilter] = useState<'all' | 'amber' | 'green' | 'rose'>('all');
+  const [revealLatest, setRevealLatest] = useState(false);
   const repTone = (st: string): 'green' | 'rose' | 'amber' => (/approv|resolv/i.test(st) ? 'green' : /reject|block|declin/i.test(st) ? 'rose' : 'amber');
   const stepNames = [
     [isTl ? 'Uri ng concern' : 'Kind of concern', isTl ? 'Ano ang nangyari' : 'Pick one'],
@@ -1990,20 +1991,61 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                 <button type="button" onClick={() => goTab('history')} className="text-[14px] xl:text-[15px] font-semibold text-[#0A84FF] hover:underline">{isTl ? 'Tingnan lahat' : 'See all'} ({history.length})</button>
               </div>
               {latest ? (
-                <button type="button" onClick={() => goTab('history')} className="flex-1 min-h-0 text-left flex flex-col justify-between gap-3">
-                  <span className="block">
-                    <span className="block text-[24px] xl:text-[34px] leading-tight font-bold tracking-tight lg-ink truncate">{latest.category}</span>
-                    <span className="block mt-1 text-[14px] xl:text-[15px] lg-ink-soft">{new Date(latest.createdAt).toLocaleDateString(isTl ? 'fil-PH' : 'en-US', { month: 'long', day: 'numeric', year: 'numeric' })} · {latest.referralCode}</span>
-                    {readNarrative(latest.whatHappened).story && <span className="block mt-2 text-[15px] xl:text-[16px] lg-ink line-clamp-2">{readNarrative(latest.whatHappened).story}</span>}
-                  </span>
-                  <span className="flex items-center gap-2 text-[14px] xl:text-[15px] font-semibold lg-ink">
+                <div className="flex-1 min-h-0 text-left flex flex-col justify-between gap-4">
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <button type="button" onClick={() => goTab('history')} className="min-w-0 text-left flex-1">
+                        <span className="block text-[24px] xl:text-[32px] leading-tight font-bold tracking-tight lg-ink truncate">{latest.category}</span>
+                        <span className="block mt-1 text-[14px] xl:text-[15px] lg-ink-soft">{new Date(latest.createdAt).toLocaleDateString(isTl ? 'fil-PH' : 'en-US', { month: 'long', day: 'numeric', year: 'numeric' })} · {latest.referralCode}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRevealLatest((v) => !v)}
+                        className="shrink-0 h-9 px-3.5 rounded-full bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] dark:hover:bg-white/[0.16] text-[13px] font-semibold lg-ink inline-flex items-center gap-1.5 active:scale-[0.97] transition-all cursor-pointer"
+                      >
+                        <Shield className="w-3.5 h-3.5 text-[#0A84FF]" />
+                        {revealLatest ? (isTl ? 'Itago' : 'Hide') : (isTl ? 'Ipakita' : 'Unhide')}
+                      </button>
+                    </div>
+
+                    {readNarrative(latest.whatHappened).story && (
+                      revealLatest ? (
+                        <div className="rounded-2xl bg-white/70 dark:bg-black/25 border border-black/[0.07] dark:border-white/[0.1] px-4 py-3">
+                          <p className="text-[14.5px] xl:text-[15.5px] leading-relaxed lg-ink line-clamp-2">
+                            {readNarrative(latest.whatHappened).story}
+                          </p>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setRevealLatest(true)}
+                          className="w-full rounded-2xl bg-white/65 dark:bg-black/25 border border-dashed border-black/15 dark:border-white/15 px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-white/85 dark:hover:bg-black/35 transition-colors cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2.5 min-w-0">
+                            <span className="w-8 h-8 rounded-full bg-[#0A84FF]/12 text-[#0A84FF] flex items-center justify-center shrink-0">
+                              <Shield className="w-4 h-4" />
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block text-[14px] font-semibold lg-ink">
+                                {isTl ? 'Nakatago ang detalye ng report' : 'Report details hidden for privacy'}
+                              </span>
+                              <span className="block text-[12px] lg-ink-soft">
+                                {isTl ? 'Pindutin ang Unhide para mabasa nang pribado' : 'Tap Unhide to view privately'}
+                              </span>
+                            </span>
+                          </span>
+                        </button>
+                      )
+                    )}
+                  </div>
+                  <button type="button" onClick={() => goTab('history')} className="flex items-center gap-2 text-[14px] xl:text-[15px] font-semibold lg-ink w-full">
                     <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="w-5 h-5 text-[#30D158]" />{isTl ? 'Naipadala' : 'Sent'}</span>
                     <span className="flex-1 h-[2px] rounded-full lg-line" />
                     <span className="inline-flex items-center gap-1.5">{statusTone(latest.status) === 'amber' ? <Clock className="w-5 h-5 text-[#FF9F0A]" /> : <CheckCircle2 className="w-5 h-5 text-[#30D158]" />}{isTl ? 'Sinusuri' : 'Reviewed'}</span>
                     <span className="flex-1 h-[2px] rounded-full lg-line" />
                     <span className={`h-8 px-3.5 rounded-full inline-flex items-center text-[13px] text-white lg-status-${statusTone(latest.status)}`}>{statusWord(latest.status)}</span>
-                  </span>
-                </button>
+                  </button>
+                </div>
               ) : (
                 <button type="button" onClick={() => goTab('submit')} className="flex-1 text-left">
                   <span className="block text-[24px] xl:text-[30px] font-bold lg-ink">{isTl ? 'Walang bukas na report' : 'No open reports'}</span>
@@ -2034,15 +2076,17 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
             </div>
 
             {/* chat: open chats you can tap */}
-            <div className="lg-card relative col-span-2 lg:col-span-1 p-5 xl:p-7 flex flex-col gap-3 min-h-0">
+            <div className="lg-card relative col-span-2 lg:col-span-1 p-5 xl:p-7 flex flex-col justify-between gap-3 min-h-0">
               {decor && <HollySprig className="hidden lg:block absolute top-3 right-3 w-10 h-7" />}
               <button type="button" onClick={() => goTab('chat')} className="flex items-center gap-3 text-left">
                 <span className={`w-11 h-11 xl:w-12 xl:h-12 rounded-full flex items-center justify-center shrink-0 ${openChats ? 'bg-[#0A84FF] text-white' : 'lg-chip'}`}><MessageSquare className="w-6 h-6" /></span>
                 <span className="text-[14px] xl:text-[15px] font-semibold lg-ink-soft">Chat</span>
               </button>
-              <p className="text-[24px] xl:text-[32px] leading-tight font-bold tracking-tight lg-ink">{openChats ? (isTl ? `${openChats} bukas na chat` : `${openChats} open chat${openChats > 1 ? 's' : ''}`) : isTl ? 'Walang chat' : 'No chat yet'}</p>
+              <div>
+                <p className="text-[24px] xl:text-[32px] leading-tight font-bold tracking-tight lg-ink">{openChats ? (isTl ? `${openChats} bukas na chat` : `${openChats} open chat${openChats > 1 ? 's' : ''}`) : isTl ? 'Walang chat' : 'No chat yet'}</p>
+              </div>
               {openChats ? (
-                <div className="flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
+                <div className="flex flex-col gap-2 overflow-hidden">
                   {history.filter((c) => c.chatStatus === 'Open').slice(0, 3).map((c) => (
                     <button key={c.id} type="button" onClick={() => openConcernChat(c)} className="w-full rounded-2xl lg-chip px-3.5 py-2.5 text-left flex items-center gap-2 active:scale-[0.98] transition-transform duration-150">
                       <span className="min-w-0 flex-1">
@@ -2454,13 +2498,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {([
-                      [isTl ? 'Kailan' : 'When', isTl ? 'hal. Kanina, 10:15 AM recess' : 'e.g. Today, 10:15 AM recess', happenedWhen, setHappenedWhen],
-                      [isTl ? 'Saan' : 'Where', isTl ? 'hal. CR sa 3rd floor' : 'e.g. 3rd floor CR', happenedWhere, setHappenedWhere],
-                      [isTl ? 'May nakakita ba?' : 'Who saw it?', isTl ? 'hal. 2 kaklase, guard' : 'e.g. 2 classmates, the guard', witnesses, setWitnesses],
+                      [isTl ? 'Kailan *' : 'When *', isTl ? 'hal. Kanina, 10:15 AM recess' : 'e.g. Today, 10:15 AM recess', happenedWhen, setHappenedWhen],
+                      [isTl ? 'Saan *' : 'Where *', isTl ? 'hal. CR sa 3rd floor' : 'e.g. 3rd floor CR', happenedWhere, setHappenedWhere],
+                      [isTl ? 'May nakakita ba? *' : 'Who saw it? *', isTl ? 'hal. 2 kaklase, guard (o Wala)' : 'e.g. 2 classmates, guard (or None)', witnesses, setWitnesses],
                     ] as const).map(([l, p, v, set]) => (
                       <label key={l} className="block">
                         <span className="block mb-1.5 text-[15px] font-semibold lg-ink">{l}</span>
-                        <input type="text" placeholder={p} value={v} onChange={(e) => set(e.target.value)} className={fieldCls} />
+                        <input type="text" required placeholder={p} value={v} onChange={(e) => set(e.target.value)} className={fieldCls} />
                       </label>
                     ))}
                   </div>
@@ -2498,11 +2542,23 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                   </div>
 
                   <div className="rounded-[22px] lg-chip divide-y divide-black/5 dark:divide-white/10">
-                    <label className="flex items-center gap-4 p-4 cursor-pointer">
-                      <span className="w-10 h-10 rounded-full bg-[#FF3B30] text-white flex items-center justify-center shrink-0"><AlertTriangle className="w-5 h-5" /></span>
-                      <span className="flex-1"><span className="block text-[16px] font-semibold lg-ink">{isTl ? 'Urgent ito' : 'This is urgent'}</span><span className="block text-[14px] lg-ink-soft">{isTl ? 'May banta sa kaligtasan o kailangan agad ng tulong' : 'Someone is in danger or needs help right away'}</span></span>
-                      <input type="checkbox" checked={isUrgent} onChange={(e) => setIsUrgent(e.target.checked)} className="w-6 h-6 accent-[#FF3B30]" />
-                    </label>
+                    <div>
+                      <label className="flex items-center gap-4 p-4 cursor-pointer">
+                        <span className="w-10 h-10 rounded-full bg-[#FF3B30] text-white flex items-center justify-center shrink-0"><AlertTriangle className="w-5 h-5" /></span>
+                        <span className="flex-1"><span className="block text-[16px] font-semibold lg-ink">{isTl ? 'Urgent ito' : 'This is urgent'}</span><span className="block text-[14px] lg-ink-soft">{isTl ? 'Para lamang sa seryoso o agarang panganib (bawal sa biro/trolling)' : 'Strictly for serious or immediate danger (no pranks/trolling)'}</span></span>
+                        <input type="checkbox" checked={isUrgent} onChange={(e) => setIsUrgent(e.target.checked)} className="w-6 h-6 accent-[#FF3B30]" />
+                      </label>
+                      {isUrgent && (
+                        <div className="mx-4 mb-4 rounded-2xl bg-[#FF3B30]/[0.1] border border-[#FF3B30]/30 px-4 py-3 flex items-start gap-2.5 text-[13.5px] leading-relaxed text-[#B91C1C] dark:text-[#FF8A80]">
+                          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                          <span>
+                            {isTl
+                              ? 'PAALALA SA URGENT: Gamitin lamang ito kung may agarang panganib, pananakit, banta, o matinding kaso. Ang pekeng urgent report o trolling ay mahigpit na ipinagbabawal at may kaukulang aksyon sa Guidance Office.'
+                              : 'URGENT NOTICE: Use this ONLY for serious or immediate danger (physical harm, threats, severe incidents). False urgent reports or trolling are strictly prohibited and subject to disciplinary action.'}
+                          </span>
+                        </div>
+                      )}
+                    </div>
                     <label className="flex items-center gap-4 p-4 cursor-pointer">
                       <span className="w-10 h-10 rounded-full bg-[#30D158] text-white flex items-center justify-center shrink-0"><ShieldIcon className="w-5 h-5" /></span>
                       <span className="flex-1"><span className="block text-[16px] font-semibold lg-ink">{isTl ? 'Totoo ang sinabi ko' : 'What I wrote is true'} *</span><span className="block text-[14px] lg-ink-soft">{isTl ? 'Protektado ang pangalan mo ng Data Privacy Act (RA 10173).' : 'Your name is protected by the Data Privacy Act (RA 10173).'}</span></span>
@@ -2512,11 +2568,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
 
                   <div className="sd-actionbar flex items-center justify-between gap-3">
                     <button type="button" onClick={() => { soundFX.playBackspace(); setFormStep(2); }} className={backBtn}><ChevronLeft className="w-5 h-5" />{isTl ? 'Bumalik' : 'Back'}</button>
-                    <button type="submit" disabled={submitting || !truthfulAck || !whatHappened.trim()} className={`${primaryBtn} disabled:opacity-45`}>
+                    <button type="submit" disabled={submitting || !truthfulAck || !whatHappened.trim() || !happenedWhen.trim() || !happenedWhere.trim() || !witnesses.trim()} className={`${primaryBtn} disabled:opacity-45`}>
                       {submitting ? (isTl ? 'Ipinapadala...' : 'Sending...') : <><Send className="w-5 h-5" />{isTl ? 'Ipadala sa Guidance' : 'Send to Guidance'}</>}
                     </button>
                   </div>
-                  {(!truthfulAck || !whatHappened.trim()) && <p className="text-right text-[14px] lg-ink-soft">{isTl ? 'Isulat ang nangyari at i-check ang "Totoo ang sinabi ko" para maipadala.' : 'Write what happened and tick "What I wrote is true" to send.'}</p>}
+                  {(!truthfulAck || !whatHappened.trim() || !happenedWhen.trim() || !happenedWhere.trim() || !witnesses.trim()) && <p className="text-right text-[14px] lg-ink-soft">{isTl ? 'Sagutan lahat ng may * (Kuwento, Kailan, Saan, May nakakita) at i-check ang "Totoo ang sinabi ko" para maipadala.' : 'Fill in all required * fields (Story, When, Where, Who saw it) and tick "What I wrote is true" to send.'}</p>}
                 </div>
               )}
             </form>
@@ -2780,37 +2836,37 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                       </div>
 
                       {/* progress */}
-                      <div className="mt-5 grid grid-cols-3 gap-2">
+                      <div className="mt-6 grid grid-cols-3 gap-3">
                         {steps.map((s, i) => (
                           <div key={i}>
                             <div className={`h-1.5 rounded-full ${s.state === 'done' ? 'bg-[#30D158]' : s.state === 'now' ? 'bg-[#FF9F0A]' : s.state === 'bad' ? 'bg-[#FF453A]' : 'lg-line'}`} />
-                            <p className={`mt-2 text-[13px] ${s.state === 'todo' ? 'lg-ink-soft' : 'font-semibold lg-ink'}`}>{s.label}</p>
+                            <p className={`mt-2.5 text-[13px] ${s.state === 'todo' ? 'lg-ink-soft' : 'font-semibold lg-ink'}`}>{s.label}</p>
                           </div>
                         ))}
                       </div>
 
                       {/* details */}
-                      <div className="rep-details mt-5 grid grid-cols-1 md:grid-cols-3 gap-3">
-                        <div className="rounded-2xl lg-chip p-4">
+                      <div className="rep-details mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="rounded-2xl lg-chip p-4 sm:p-5">
                           <p className="text-[12px] font-semibold uppercase tracking-wide lg-ink-soft">{isTl ? 'Report code' : 'Report code'}</p>
-                          <p className="mt-1 text-[16px] font-semibold lg-ink tabular-nums">{item.referralCode}</p>
+                          <p className="mt-1.5 text-[16px] font-semibold lg-ink tabular-nums">{item.referralCode}</p>
                         </div>
-                        <div className="rounded-2xl lg-chip p-4">
+                        <div className="rounded-2xl lg-chip p-4 sm:p-5">
                           <p className="text-[12px] font-semibold uppercase tracking-wide lg-ink-soft">{isTl ? 'Para kay' : 'Reported for'}</p>
-                          <p className="mt-1 text-[16px] font-semibold lg-ink">{n.forFriend || (isTl ? 'Sarili ko' : 'Myself')}</p>
+                          <p className="mt-1.5 text-[16px] font-semibold lg-ink">{n.forFriend || (isTl ? 'Sarili ko' : 'Myself')}</p>
                         </div>
-                        <div className="rounded-2xl lg-chip p-4">
+                        <div className="rounded-2xl lg-chip p-4 sm:p-5">
                           <p className="text-[12px] font-semibold uppercase tracking-wide lg-ink-soft">{isTl ? 'Tungkol kay' : 'About'}</p>
-                          <p className="mt-1 text-[16px] font-semibold lg-ink">{n.aboutName || (isTl ? 'Hindi kilala' : 'Name not known')}</p>
-                          {n.aboutLooks && <p className="text-[13px] lg-ink-soft">{n.aboutLooks}</p>}
+                          <p className="mt-1.5 text-[16px] font-semibold lg-ink">{n.aboutName || (isTl ? 'Hindi kilala' : 'Name not known')}</p>
+                          {n.aboutLooks && <p className="mt-0.5 text-[13px] lg-ink-soft">{n.aboutLooks}</p>}
                         </div>
                       </div>
 
                       {/* what they wrote + photos */}
                       {(n.story || n.photos.length > 0) && (
-                        <div className="mt-3 rounded-2xl lg-chip p-4">
+                        <div className="mt-4 rounded-2xl lg-chip p-4 sm:p-5">
                           <p className="text-[12px] font-semibold uppercase tracking-wide lg-ink-soft">{isTl ? 'Ang isinulat mo' : 'What you wrote'}</p>
-                          {n.story && <p className="mt-1 text-[15px] leading-relaxed lg-ink line-clamp-3">{n.story}</p>}
+                          {n.story && <p className="mt-1.5 text-[15px] leading-relaxed lg-ink line-clamp-3">{n.story}</p>}
                           {n.photos.length > 0 && (
                             <div className="mt-3 flex items-center gap-2">
                               {n.photos.slice(0, 4).map((src, i) => <img key={i} src={src} alt={`${isTl ? 'Litrato' : 'Photo'} ${i + 1}`} className="w-14 h-14 rounded-xl object-cover" />)}
@@ -2821,7 +2877,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                       )}
 
                       {/* next step */}
-                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                      <div className="mt-5 pt-4 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
                         <p className="text-[14px] lg-ink-soft">
                           {item.chatStatus === 'Open'
                             ? isTl ? 'Bukas na ang chat. Pwede mo nang kausapin ang Guidance.' : 'The chat is open. You can talk to Guidance now.'
