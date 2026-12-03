@@ -2,11 +2,12 @@ import React, { useState } from 'react';
 import { Activity, ArrowLeft, Lock, Eye, EyeOff } from 'lucide-react';
 import { UsageDashboard } from '../components/monitor/UsageDashboard';
 import { soundFX } from '../services/soundEngine';
+import { fetchMonitorAccounts } from '../services/monitoringService';
 
 export const MonitoringApp: React.FC<{ onExit?: () => void }> = ({ onExit }) => {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
     try {
-      return sessionStorage.getItem('aics_monitor_auth') === '1';
+      return sessionStorage.getItem('aics_monitor_auth') === '1' && !!sessionStorage.getItem('aics_monitor_pass');
     } catch {
       return false;
     }
@@ -16,14 +17,29 @@ export const MonitoringApp: React.FC<{ onExit?: () => void }> = ({ onExit }) => 
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [checking, setChecking] = useState(false);
 
 
-  const handleLogin = (e: React.FormEvent) => {
+  // The password is checked by the database (bcrypt hash), so it is never written in this code.
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
-    if (username.trim() === 'khentandrei' && password.trim() === 'khentandrei') {
+    if (!username.trim() || !password.trim()) {
+      setAuthError('Ilagay ang username at password.');
+      return;
+    }
+    setChecking(true);
+    const result = await fetchMonitorAccounts(password.trim());
+    setChecking(false);
+    if (result === null) {
+      soundFX.playError();
+      setAuthError('Hindi ma-check ang password ngayon. Check ang internet, tapos subukan ulit.');
+      return;
+    }
+    if (result !== 'wrong') {
       try {
         sessionStorage.setItem('aics_monitor_auth', '1');
+        sessionStorage.setItem('aics_monitor_pass', password.trim());
       } catch {}
       soundFX.playStepUnlock();
       setIsAuthenticated(true);
@@ -36,6 +52,7 @@ export const MonitoringApp: React.FC<{ onExit?: () => void }> = ({ onExit }) => 
   const handleLogout = () => {
     try {
       sessionStorage.removeItem('aics_monitor_auth');
+      sessionStorage.removeItem('aics_monitor_pass');
     } catch {}
     soundFX.playBackspace();
     setIsAuthenticated(false);
@@ -83,7 +100,7 @@ export const MonitoringApp: React.FC<{ onExit?: () => void }> = ({ onExit }) => 
               </p>
             </div>
 
-            <form onSubmit={handleLogin} className="space-y-4">
+            <form onSubmit={(e) => void handleLogin(e)} className="space-y-4">
               <div className="space-y-1.5">
                 <label className="text-[12px] font-semibold text-slate-300 uppercase tracking-wider">
                   Username
@@ -92,7 +109,7 @@ export const MonitoringApp: React.FC<{ onExit?: () => void }> = ({ onExit }) => 
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="khentandrei"
+                  placeholder="Username"
                   className="w-full h-11 px-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80 focus:border-sky-500 text-sm text-white placeholder-slate-500 outline-none transition-all"
                   autoCapitalize="none"
                   autoCorrect="off"
@@ -133,9 +150,10 @@ export const MonitoringApp: React.FC<{ onExit?: () => void }> = ({ onExit }) => 
 
               <button
                 type="submit"
-                className="w-full h-11 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm tracking-wide shadow-lg shadow-sky-500/25 active:scale-[0.97] transition-all flex items-center justify-center gap-2"
+                disabled={checking}
+                className="disabled:opacity-60 w-full h-11 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm tracking-wide shadow-lg shadow-sky-500/25 active:scale-[0.97] transition-all flex items-center justify-center gap-2"
               >
-                Mag-sign In
+                {checking ? 'Chine-check…' : 'Mag-sign In'}
               </button>
             </form>
           </div>
@@ -151,7 +169,7 @@ export const MonitoringApp: React.FC<{ onExit?: () => void }> = ({ onExit }) => 
     );
   }
 
-  return <UsageDashboard onLogout={handleLogout} />;
+  return <UsageDashboard onLogout={handleLogout} pass={(() => { try { return sessionStorage.getItem('aics_monitor_pass') ?? ''; } catch { return ''; } })()} />;
 };
 
 export default MonitoringApp;

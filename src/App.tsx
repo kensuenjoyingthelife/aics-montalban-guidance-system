@@ -228,7 +228,7 @@ export const App: React.FC = () => {
             {/* ROUTING BY APPLICATION TARGET (STRICTLY SEPARATED) */}
             {isMonitoringApp ? (
               /* ====================================================
-                 STANDALONE GUIDANCE MONITORING APP (khentandrei)
+                 STANDALONE GUIDANCE MONITORING APP (usage monitor)
                  ==================================================== */
               <MonitoringApp onExit={() => {
                 window.location.search = '';
