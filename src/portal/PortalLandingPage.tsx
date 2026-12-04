@@ -614,16 +614,16 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                   return (
                     <div
                       key={idx}
-                      className={`rounded-2xl bg-white dark:bg-[#0D1628] border border-black/[0.08] dark:border-white/[0.1] p-5 sm:p-6 flex items-center gap-4 shadow-xs ${INTERACTIVE_CARD}`}
+                      className={`rounded-2xl bg-white dark:bg-[#0D1628] border border-black/[0.08] dark:border-white/[0.1] p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 shadow-xs ${INTERACTIVE_CARD}`}
                     >
-                      <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${ICON_TONE}`}>
-                        <Icon className="w-6 h-6" />
+                      <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 ${ICON_TONE}`}>
+                        <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-[19px] sm:text-[21px] font-bold tracking-tight text-[#1D1D1F] dark:text-white leading-tight">
+                        <p className="text-[17px] sm:text-[21px] font-bold tracking-tight text-[#1D1D1F] dark:text-white leading-tight whitespace-nowrap">
                           {stat.value}
                         </p>
-                        <p className="text-[13.5px] leading-snug text-[#6E6E73] dark:text-[#98989D] mt-1">
+                        <p className="text-[12.5px] sm:text-[13.5px] leading-snug text-[#6E6E73] dark:text-[#98989D] mt-1">
                           {stat.label}
                         </p>
                       </div>
@@ -970,7 +970,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
 
                       <div className="lg:col-span-2 flex flex-col items-center">
                         {/* Realistic Android Hardware Phone Frame */}
-                        <div className="relative w-full max-w-[270px] rounded-[40px] border-[8px] border-[#1D1D1F] dark:border-[#2C2C2E] bg-[#F5F5F7] dark:bg-[#0B1220] shadow-[0_28px_60px_-20px_rgba(0,113,227,0.28)] overflow-hidden transition-transform duration-300 ease-out hover:-translate-y-2 hover:-rotate-1">
+                        <div className="relative w-full max-w-[300px] rounded-[40px] border-[8px] border-[#1D1D1F] dark:border-[#2C2C2E] bg-[#F5F5F7] dark:bg-[#0B1220] shadow-[0_28px_60px_-20px_rgba(0,113,227,0.28)] overflow-hidden transition-transform duration-300 ease-out hover:-translate-y-2 hover:-rotate-1">
                           {/* Punch-hole camera & status bar */}
                           <div className="px-5 pt-2.5 pb-1.5 flex items-center justify-between text-[10px] font-bold text-[#1D1D1F] dark:text-white">
                             <span>9:41</span>
@@ -1092,7 +1092,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
 
                       <div className="lg:col-span-2 flex flex-col items-center">
                         {/* Realistic iPhone Hardware Frame (Safari Share -> Add to Home Screen) */}
-                        <div className="relative w-full max-w-[270px] rounded-[42px] border-[8px] border-[#1D1D1F] dark:border-[#2C2C2E] bg-[#F5F5F7] dark:bg-[#0B1220] shadow-[0_28px_60px_-20px_rgba(0,113,227,0.28)] overflow-hidden transition-transform duration-300 ease-out hover:-translate-y-2 hover:rotate-1">
+                        <div className="relative w-full max-w-[300px] rounded-[42px] border-[8px] border-[#1D1D1F] dark:border-[#2C2C2E] bg-[#F5F5F7] dark:bg-[#0B1220] shadow-[0_28px_60px_-20px_rgba(0,113,227,0.28)] overflow-hidden transition-transform duration-300 ease-out hover:-translate-y-2 hover:rotate-1">
                           {/* Dynamic Island & iOS status bar */}
                           <div className="px-5 pt-2.5 pb-1.5 flex items-center justify-between text-[10px] font-bold text-[#1D1D1F] dark:text-white">
                             <span>9:41</span>
@@ -1121,9 +1121,9 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                               </div>
 
                               {/* Step 2: Add to Home Screen Highlighted Row */}
-                              <div className="rounded-xl bg-[#0071E3]/10 dark:bg-[#2997FF]/15 border border-[#0071E3]/30 px-3 py-2 flex items-center justify-between text-[#0071E3] dark:text-[#2997FF] text-[11px] font-bold">
-                                <span>Add to Home Screen</span>
-                                <span className="px-1.5 py-0.5 rounded-md bg-[#0071E3] text-white text-[9px] font-extrabold uppercase">
+                              <div className="rounded-xl bg-[#0071E3]/10 dark:bg-[#2997FF]/15 border border-[#0071E3]/30 px-3 py-2 flex items-center justify-between gap-2 text-[#0071E3] dark:text-[#2997FF] text-[11px] font-bold">
+                                <span className="whitespace-nowrap">Add to Home Screen</span>
+                                <span className="px-2 py-0.5 rounded-md bg-[#0071E3] text-white text-[9px] font-extrabold uppercase whitespace-nowrap shrink-0">
                                   Step 2
                                 </span>
                               </div>
@@ -1496,7 +1496,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
             transition={{ duration: 0.18, ease: EASE_APPLE }}
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             aria-label="Back to top"
-            className="fixed bottom-6 right-6 z-40 w-11 h-11 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white shadow-lg flex items-center justify-center active:scale-[0.97] transition-colors cursor-pointer"
+            className="hidden sm:flex fixed bottom-6 right-6 z-40 w-11 h-11 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white shadow-lg items-center justify-center active:scale-[0.97] transition-colors cursor-pointer"
           >
             <ArrowUp className="w-5 h-5" />
           </motion.button>
