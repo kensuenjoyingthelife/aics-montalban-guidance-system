@@ -1403,7 +1403,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
       return false;
     }
   });
-  const showFirstTimeNotice = history.length === 0 && !noticeAcked;
+  const showFirstTimeNotice = !noticeAcked;
   const repTone = (st: string): 'green' | 'rose' | 'amber' => (/approv|resolv/i.test(st) ? 'green' : /reject|block|declin/i.test(st) ? 'rose' : 'amber');
   const stepNames = [
     [isTl ? 'Uri ng concern' : 'Kind of concern', isTl ? 'Ano ang nangyari' : 'Pick one'],
