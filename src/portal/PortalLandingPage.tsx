@@ -1348,46 +1348,137 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
             </div>
           </ScrollReveal>
 
-          {/* Compact Integrated Footer Strip */}
-          <div className="relative z-10 border-t border-white/12">
-            <div className="max-w-[1680px] w-full mx-auto px-5 sm:px-8 pt-6 pb-20 sm:py-6 flex flex-col md:flex-row md:items-center justify-between gap-4 text-[13px] text-sky-100/75">
-              <div className="flex items-center gap-3">
-                <img
-                  src="/aics-logo.jpg"
-                  alt="AICS"
-                  className="w-8 h-8 rounded-full object-cover ring-1 ring-white/20 shrink-0"
-                />
-                <div>
-                  <p className="font-semibold text-white">
-                    Asian Institute of Computer Studies — Montalban Branch
+          {/* Structured 4-Column Enterprise Dark Footer */}
+          <div className="relative z-10 bg-[#050D1E] border-t border-white/10">
+            <div className="max-w-[1680px] w-full mx-auto px-5 sm:px-8 pt-12 pb-20 sm:pb-10">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 pb-10 border-b border-white/10">
+                {/* Col 1: Brand & Mission */}
+                <div className="lg:col-span-5 space-y-3.5">
+                  <div className="flex items-center gap-3">
+                    <img
+                      src="/aics-logo.jpg"
+                      alt="AICS Montalban"
+                      className="w-10 h-10 rounded-full object-cover ring-2 ring-white/20 shrink-0"
+                    />
+                    <div className="leading-tight">
+                      <p className="text-[15.5px] font-bold tracking-tight text-white">
+                        AICS Report Concern
+                      </p>
+                      <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-sky-300/90">
+                        AICS Montalban · Guidance Office
+                      </p>
+                    </div>
+                  </div>
+                  <p className="text-[13.5px] leading-relaxed text-sky-100/70 max-w-md">
+                    {isTl
+                      ? 'Opisyal na plataporma ng AICS Montalban Guidance Office para sa pribado at ligtas na pag-report ng mga concern sa campus, live tracking, at 1-on-1 counselor chat.'
+                      : 'Official AICS Montalban Guidance Office platform for private campus concern reporting, live status tracking, and confidential 1-on-1 counselor chat.'}
                   </p>
-                  <p className="text-[12px] text-sky-100/65">
-                    Rodriguez, Rizal · Office Days: Mon – Thu · © 2026 AICS Montalban
+                  <p className="text-[12.5px] text-sky-100/55">
+                    Rodriguez, Rizal · Office Days: Mon – Thu
                   </p>
+                </div>
+
+                {/* Col 2: Platform */}
+                <div className="lg:col-span-2 space-y-3">
+                  <p className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-white/90">
+                    Platform
+                  </p>
+                  <ul className="space-y-2.5 text-[13.5px] text-sky-100/70">
+                    {navItems.map((item) => (
+                      <li key={item.href}>
+                        <a
+                          href={item.href}
+                          onClick={(e) => handleSmoothNav(e, item.href)}
+                          className="hover:text-white transition-colors"
+                        >
+                          {item.label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Col 3: Quick Actions */}
+                <div className="lg:col-span-3 space-y-3">
+                  <p className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-white/90">
+                    Quick Actions
+                  </p>
+                  <ul className="space-y-2.5 text-[13.5px] text-sky-100/70">
+                    <li className="hidden lg:block">
+                      <button
+                        type="button"
+                        onClick={onOpenPortal}
+                        className="hover:text-white transition-colors cursor-pointer"
+                      >
+                        Open AICS Report Concern
+                      </button>
+                    </li>
+                    <li>
+                      <a
+                        href="/aics-kalang-ba.apk"
+                        download="AICS_Report_Concern.apk"
+                        className="hover:text-white transition-colors"
+                      >
+                        Download Android App (.APK)
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href="#access"
+                        onClick={(e) => {
+                          setDeviceTab('ios');
+                          handleSmoothNav(e, '#access');
+                        }}
+                        className="hover:text-white transition-colors"
+                      >
+                        iPhone / iPad (Safari Guide)
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+
+                {/* Col 4: Legal & Privacy */}
+                <div className="lg:col-span-2 space-y-3">
+                  <p className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-white/90">
+                    Legal &amp; Privacy
+                  </p>
+                  <ul className="space-y-2.5 text-[13.5px] text-sky-100/70">
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => setLegalTab('privacy')}
+                        className="hover:text-white transition-colors cursor-pointer"
+                      >
+                        Privacy Policy
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => setLegalTab('terms')}
+                        className="hover:text-white transition-colors cursor-pointer"
+                      >
+                        Terms of Use
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => setLegalTab('privacy')}
+                        className="hover:text-white transition-colors cursor-pointer"
+                      >
+                        RA 10173 Data Privacy
+                      </button>
+                    </li>
+                  </ul>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                {navItems.map((item) => (
-                  <a key={item.href} href={item.href} onClick={(e) => handleSmoothNav(e, item.href)} className="hover:text-white transition-colors font-medium">
-                    {item.label}
-                  </a>
-                ))}
-                <span className="text-white/25">·</span>
-                <button
-                  type="button"
-                  onClick={() => setLegalTab('privacy')}
-                  className="hover:text-white transition-colors cursor-pointer"
-                >
-                  Privacy
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLegalTab('terms')}
-                  className="hover:text-white transition-colors cursor-pointer"
-                >
-                  Terms
-                </button>
+              {/* Bottom Copyright Row */}
+              <div className="pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[12.5px] text-sky-100/55">
+                <p>© 2026 Asian Institute of Computer Studies — Montalban Branch. All rights reserved.</p>
+                <p>Protected under Republic Act No. 10173 (Data Privacy Act)</p>
               </div>
             </div>
           </div>
