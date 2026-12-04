@@ -20,13 +20,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try {
       const saved = localStorage.getItem(THEME_STORAGE_KEY);
       if (saved === 'dark' || saved === 'light') return saved;
-      // first visit on the website (big screen, not the APK): follow the PC setting. Phone and APK: dark, as before.
-      const bigScreen = window.matchMedia?.('(min-width: 1024px)').matches && !/Android|iPhone|iPad/i.test(navigator.userAgent);
-      if (bigScreen && window.matchMedia?.('(prefers-color-scheme: light)').matches) return 'light';
     } catch {
       // ignore
     }
-    return 'dark';
+    return 'light';
   });
 
   useEffect(() => {
