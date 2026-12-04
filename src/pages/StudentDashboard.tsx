@@ -1395,7 +1395,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
   const [repFilter, setRepFilter] = useState<'all' | 'amber' | 'green' | 'rose'>('all');
   const [revealLatest, setRevealLatest] = useState(false);
   const [showSampleGuide, setShowSampleGuide] = useState(false);
-  const [noticeChecked, setNoticeChecked] = useState(false);
+  const [pledges, setPledges] = useState<[boolean, boolean, boolean]>([false, false, false]);
+  const allPledgesChecked = pledges[0] && pledges[1] && pledges[2];
   const [noticeAcked, setNoticeAcked] = useState<boolean>(() => {
     try {
       return localStorage.getItem(`aics_report_notice_ack_${user.studentNumber}`) === '1';
@@ -2223,85 +2224,111 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
             {showFirstTimeNotice ? (
               <div className="space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FF3B30]/10 text-[#D70015] dark:text-[#FF6961] text-[12px] font-bold uppercase tracking-wider">
-                    <AlertTriangle className="w-4 h-4" />
-                    <span>{isTl ? 'Opisyal na Paalala Bago Mag-ulat' : 'Official Notice Before Reporting'}</span>
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FF3B30]/10 border border-[#FF3B30]/25 text-[#D70015] dark:text-[#FF6961] text-[12px] font-bold uppercase tracking-wider">
+                    <Shield className="w-4 h-4" />
+                    <span>{isTl ? 'Opisyal na Panunumpa sa Pag-uulat' : 'Official Reporting Accountability'}</span>
                   </div>
-                  <div className="inline-flex items-center p-0.5 rounded-full bg-black/[0.06] dark:bg-white/[0.1]">
-                    <button
-                      type="button"
-                      onClick={() => setLocale('en')}
-                      className={`px-3 py-1 rounded-full text-[11.5px] font-bold transition-all cursor-pointer ${!isTl ? 'bg-white dark:bg-[#1E293B] text-[#1D1D1F] dark:text-white shadow-xs' : 'text-[#6E6E73] dark:text-[#A1A1A6]'}`}
-                    >
-                      ENG
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setLocale('tl')}
-                      className={`px-3 py-1 rounded-full text-[11.5px] font-bold transition-all cursor-pointer ${isTl ? 'bg-white dark:bg-[#1E293B] text-[#1D1D1F] dark:text-white shadow-xs' : 'text-[#6E6E73] dark:text-[#A1A1A6]'}`}
-                    >
-                      TL
-                    </button>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[12px] font-bold tabular-nums px-2.5 py-1 rounded-full bg-black/[0.06] dark:bg-white/[0.1] lg-ink">
+                      {pledges.filter(Boolean).length}/3
+                    </span>
+                    <div className="inline-flex items-center p-0.5 rounded-full bg-black/[0.06] dark:bg-white/[0.1]">
+                      <button
+                        type="button"
+                        onClick={() => setLocale('en')}
+                        className={`px-3 py-1 rounded-full text-[11.5px] font-bold transition-all cursor-pointer ${!isTl ? 'bg-white dark:bg-[#1E293B] text-[#1D1D1F] dark:text-white shadow-xs' : 'text-[#6E6E73] dark:text-[#A1A1A6]'}`}
+                      >
+                        ENG
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLocale('tl')}
+                        className={`px-3 py-1 rounded-full text-[11.5px] font-bold transition-all cursor-pointer ${isTl ? 'bg-white dark:bg-[#1E293B] text-[#1D1D1F] dark:text-white shadow-xs' : 'text-[#6E6E73] dark:text-[#A1A1A6]'}`}
+                      >
+                        TL
+                      </button>
+                    </div>
                   </div>
                 </div>
 
                 <div>
                   <h2 className="text-[24px] sm:text-[30px] font-bold tracking-tight lg-ink">
-                    {isTl ? 'Mahalagang Paunawa sa Pag-uulat ng Insidente' : 'Important Reminder on Incident Reporting'}
+                    {isTl ? 'Basahin at Kumpirmahin Bago Mag-ulat' : 'Read & Acknowledge Before Reporting'}
                   </h2>
-                  <p className="mt-1.5 text-[15px] leading-relaxed lg-ink-soft">
+                  <p className="mt-1 text-[14.5px] lg-ink-soft">
                     {isTl
-                      ? 'Mangyaring basahin nang mabuti ang mga patakaran ng AICS Montalban Guidance Office bago magpatuloy:'
-                      : 'Please read the AICS Montalban Guidance Office guidelines carefully before proceeding:'}
+                      ? 'Pindutin ang bawat kahon sa ibaba upang patunayan ang iyong pag-unawa at pananagutan:'
+                      : 'Tap each item below to confirm your understanding and accountability:'}
                   </p>
                 </div>
 
-                <div className="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] border border-black/[0.07] dark:border-white/[0.09] p-5 space-y-3.5 text-[14.5px] leading-relaxed lg-ink">
-                  <p>
-                    <b className="font-bold">1. {isTl ? 'Katotohanan at Katibayan:' : 'Truthfulness & Evidence:'}</b>{' '}
-                    {isTl
-                      ? 'Ipinagbabawal ang anumang uri ng panloloko, biro (trolling), o gawa-gawang sumbong. Hindi makakatulong ang Guidance Office kung walang sapat na batayan o hindi totoo ang impormasyong isinumite.'
-                      : 'Pranks, trolling, or fabricated reports are strictly prohibited. The Guidance Office cannot properly assist you without truthful details and credible supporting information.'}
-                  </p>
-                  <p>
-                    <b className="font-bold">2. {isTl ? 'Pananagutan ng Nag-uulat:' : 'Accountability:'}</b>{' '}
-                    {isTl
-                      ? 'Ang bawat ulat ay naka-link sa iyong opisyal na student account. Madaling matutukoy ng Guidance Office ang sinumang magsusumite ng pekeng ulat, at ang lumabag ay haharap sa kaukulang kaso at aksyong pandisiplina.'
-                      : 'Every submission is tied to your official student account. The Guidance Office can readily identify anyone who submits a false report, and violators will face formal disciplinary action.'}
-                  </p>
-                  <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] text-[13px] lg-ink-soft">
-                    <span className="font-bold lg-ink">{isTl ? 'Batayang Legal at Patakaran:' : 'Legal & Policy Basis:'}</span>{' '}
-                    AICS Student Handbook (Dishonesty &amp; Filing of False Reports) · RA 10175 (Cybercrime Prevention Act) · RA 10627 (Anti-Bullying Act) · DepEd Order No. 40, s. 2012 · RA 10173 (Data Privacy Act).
-                  </div>
+                <div className="space-y-3">
+                  {[
+                    {
+                      title: isTl ? '1. Katotohanan at Katibayan Lamang' : '1. Truthful & Evidence-Based Reports Only',
+                      body: isTl
+                        ? 'Ipinagbabawal ang trolling, prank, o gawa-gawang sumbong. Hindi makakatulong ang Guidance Office kung walang sapat na batayan o peke ang impormasyon.'
+                        : 'Trolling, pranks, and fabricated reports are strictly prohibited. The Guidance Office cannot assist without truthful details and credible basis.',
+                    },
+                    {
+                      title: isTl ? '2. Naka-link sa Account at May Pananagutan' : '2. Account-Linked & Disciplinary Liability',
+                      body: isTl
+                        ? 'Ang bawat ulat ay nakatala sa iyong opisyal na student account. Madaling matutukoy ang nag-submit ng pekeng sumbong at haharap siya sa kaukulang kaso sa Guidance Office.'
+                        : 'Every report is logged under your official student account. Anyone submitting a false report will be identified and face formal disciplinary action.',
+                    },
+                    {
+                      title: isTl ? '3. Batayang Legal at Patakaran ng Paaralan' : '3. Legal & School Policy Compliance',
+                      body: 'AICS Student Handbook (Dishonesty & False Reporting) · RA 10175 (Cybercrime Prevention Act) · RA 10627 (Anti-Bullying Act) · DepEd Order No. 40, s. 2012 · RA 10173 (Data Privacy Act).',
+                    },
+                  ].map((item, idx) => {
+                    const checked = pledges[idx];
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => {
+                          soundFX.playToggleSwitch(!checked);
+                          setPledges((prev) => {
+                            const next = [...prev] as [boolean, boolean, boolean];
+                            next[idx] = !next[idx];
+                            return next;
+                          });
+                        }}
+                        className={`w-full text-left p-4 rounded-2xl border-2 transition-all duration-150 active:scale-[0.99] flex items-start gap-3.5 cursor-pointer ${
+                          checked
+                            ? 'border-[#30D158] bg-[#30D158]/[0.08] dark:bg-[#30D158]/15'
+                            : 'border-black/[0.08] dark:border-white/[0.1] bg-[#F5F5F7] dark:bg-white/[0.04] hover:border-[#0071E3]/40'
+                        }`}
+                      >
+                        <span
+                          className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
+                            checked ? 'bg-[#30D158] text-white' : 'border-2 border-black/25 dark:border-white/30'
+                          }`}
+                        >
+                          {checked && <CheckIcon className="w-3.5 h-3.5" />}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[15px] font-bold lg-ink">{item.title}</span>
+                          <span className="block mt-1 text-[13.5px] leading-relaxed lg-ink-soft">{item.body}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
 
-                <label className="flex items-start gap-3 p-4 rounded-2xl border border-black/[0.08] dark:border-white/[0.1] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={noticeChecked}
-                    onChange={(e) => setNoticeChecked(e.target.checked)}
-                    className="w-5 h-5 mt-0.5 accent-[#0071E3] shrink-0"
-                  />
-                  <span className="text-[14.5px] font-medium lg-ink">
-                    {isTl
-                      ? 'Naiintindihan ko ang mga patakaran at nangangako akong magsusumite lamang ng tapat at totoong impormasyon.'
-                      : 'I understand these guidelines and commit to submitting only truthful and accurate information.'}
-                  </span>
-                </label>
-
-                <div className="flex justify-end">
+                <div className="flex justify-end pt-1">
                   <button
                     type="button"
-                    disabled={!noticeChecked}
+                    disabled={!allPledgesChecked}
                     onClick={() => {
                       try {
                         localStorage.setItem(`aics_report_notice_ack_${user.studentNumber}`, '1');
                       } catch {}
                       setNoticeAcked(true);
                     }}
-                    className={`${primaryBtn} disabled:opacity-45`}
+                    className={`${primaryBtn} disabled:opacity-40`}
                   >
-                    {isTl ? 'Magpatuloy sa Pag-uulat' : 'Proceed to Report Form'}
+                    {isTl ? 'Naiintindihan Ko — Magpatuloy' : 'I Understand — Proceed to Form'}
                     <ChevronRight className="w-5 h-5" />
                   </button>
                 </div>
@@ -2345,29 +2372,46 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                 </div>
               </div>
               {showSampleGuide && (
-                <div className="mt-4 rounded-2xl bg-[#0071E3]/[0.06] dark:bg-[#2997FF]/10 border border-[#0071E3]/25 p-4 sm:p-5 space-y-2.5 text-[13.5px] leading-relaxed lg-ink">
-                  <p className="font-bold text-[#0071E3] dark:text-[#2997FF] flex items-center gap-2">
-                    <HelpCircle className="w-4 h-4" />
-                    {isTl
-                      ? `Halimbawa ng Tamang Pagsagot — Hakbang ${formStep} sa 3`
-                      : `Sample Guide for Proper Reporting — Step ${formStep} of 3`}
-                  </p>
-                  {formStep === 1 ? (
-                    <ul className="space-y-1.5 list-disc pl-5">
-                      <li><b>{isTl ? 'Uri ng Insidente:' : 'Incident Type:'}</b> {isTl ? 'Piliin ang eksaktong kategorya ng nangyari (hal. Bullying o Vaping).' : 'Select the exact category that matches the incident (e.g., Bullying or Vaping).'}</li>
-                      <li><b>{isTl ? 'Para Kanino:' : 'Who It Is For:'}</b> {isTl ? 'Kung para sa kaklase, ilagay ang buong pangalan at tamang Grade & Section.' : 'If reporting for a classmate, provide their full name and accurate Grade & Section.'}</li>
-                    </ul>
-                  ) : formStep === 2 ? (
-                    <ul className="space-y-1.5 list-disc pl-5">
-                      <li><b>{isTl ? 'Kung Kilala:' : 'If Known:'}</b> {isTl ? 'I-search at piliin ang tamang pangalan mula sa listahan (hal. Juan Dela Cruz · Grade 11).' : 'Search and select the exact student name from the list (e.g., Juan Dela Cruz · Grade 11).'}</li>
-                      <li><b>{isTl ? 'Kung Hindi Kilala:' : 'If Unknown:'}</b> {isTl ? 'Ilarawan nang malinaw ang suot, tangkad, o pagkakakilanlan.' : 'Provide a clear physical description (uniform, height, or distinguishing features).'}</li>
-                    </ul>
-                  ) : (
-                    <ul className="space-y-1.5 list-disc pl-5">
-                      <li><b>{isTl ? 'Kuwento:' : 'Narrative:'}</b> {isTl ? '"Noong Disyembre 3, bandang 10:15 AM sa 3rd Floor CR, paulit-ulit niya akong tinukso..."' : '"On December 3 around 10:15 AM at the 3rd Floor Restroom, they repeatedly teased me..."'}</li>
-                      <li><b>{isTl ? 'Kailan / Saan / Saksi:' : 'When / Where / Witnesses:'}</b> {isTl ? 'Ilagay ang eksaktong petsa, oras, lugar, at pangalan ng mga nakakita (o "Wala").' : 'State the exact date, time, location, and names of any witnesses (or "None").'}</li>
-                    </ul>
-                  )}
+                <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3 text-[13.5px] leading-relaxed">
+                  <div className="rounded-2xl bg-[#30D158]/[0.08] dark:bg-[#30D158]/12 border border-[#30D158]/30 p-4 space-y-2">
+                    <p className="font-bold text-[#15803D] dark:text-[#4ADE80] flex items-center gap-1.5">
+                      <CheckIcon className="w-4 h-4" />
+                      {isTl ? `Tamang Pagsagot (Hakbang ${formStep})` : `Proper Example (Step ${formStep})`}
+                    </p>
+                    <p className="lg-ink">
+                      {formStep === 1
+                        ? isTl
+                          ? 'Piliin ang eksaktong uri ng insidente (hal. Bullying) at ilagay ang buong pangalan + Grade & Section kung para sa kaklase.'
+                          : 'Select the exact incident type (e.g., Bullying) and enter full name + Grade & Section if reporting for a classmate.'
+                        : formStep === 2
+                          ? isTl
+                            ? 'I-search at piliin ang tamang pangalan mula sa listahan (hal. Juan Dela Cruz · Grade 11), o ilarawan nang malinaw kung hindi kilala.'
+                            : 'Search and select the exact student from the list (e.g., Juan Dela Cruz · Grade 11), or describe clearly if unknown.'
+                          : isTl
+                            ? '"Noong Disyembre 3, 10:15 AM sa 3rd Floor CR, paulit-ulit niya akong tinukso." · Kailan, Saan, at Saksi ay kumpleto.'
+                            : '"On December 3 at 10:15 AM in the 3rd Floor Restroom, they repeatedly teased me." · Exact date, place, and witnesses.'}
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl bg-[#FF3B30]/[0.07] dark:bg-[#FF3B30]/12 border border-[#FF3B30]/25 p-4 space-y-2">
+                    <p className="font-bold text-[#B91C1C] dark:text-[#FF8A80] flex items-center gap-1.5">
+                      <X className="w-4 h-4" />
+                      {isTl ? 'Iwasan (Hindi Tatanggapin)' : 'Avoid (Invalid Submission)'}
+                    </p>
+                    <p className="lg-ink">
+                      {formStep === 1
+                        ? isTl
+                          ? 'Huwag manghula ng maling kategorya o maglagay ng palayaw lang ("basta kaklase").'
+                          : 'Do not guess an unrelated category or enter incomplete nicknames.'
+                        : formStep === 2
+                          ? isTl
+                            ? 'Huwag magbintang nang walang batayan o maglagay ng "hindi ko alam" kung kilala naman.'
+                            : 'Do not guess a name without basis or leave description vague.'
+                          : isTl
+                            ? 'Huwag magsulat ng "secret", "basta", o mga biro — hindi ito mapoproseso ng Guidance Office.'
+                            : 'Do not write vague phrases ("just because", "secret") or pranks — Guidance cannot process invalid reports.'}
+                    </p>
+                  </div>
                 </div>
               )}
               <h2 className="mt-3 text-[28px] sm:text-[36px] leading-tight font-bold tracking-tight lg-ink">
