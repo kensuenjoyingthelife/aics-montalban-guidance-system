@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { DashboardBento } from '../components/dashboard/DashboardBento';
 import { useLanguage } from '../context/LanguageContext';
 import { soundFX } from '../services/soundEngine';
+import { staffStore } from '../services/staffAuth';
 import { DuotoneIcon } from '../components/ui/icons';
 import { Clock24 } from '../components/layout/Clock24';
 import { WorkspaceSidebar } from '../components/layout/WorkspaceSidebar';
@@ -158,14 +159,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   // First-time users land on the Dashboard overview; after Ctrl+R / reload the same page opens again.
   const [activeCategory, setActiveCategory] = useState<MainCategoryNavItem>(() => {
     try {
-      const id = sessionStorage.getItem('aics_staff_page');
+      const id = staffStore?.getItem('aics_staff_page');
       return MAIN_SIDEBAR_CATEGORIES.find((c) => c.id === id) ?? MAIN_SIDEBAR_CATEGORIES[0];
     } catch {
       return MAIN_SIDEBAR_CATEGORIES[0];
     }
   });
   useEffect(() => {
-    try { sessionStorage.setItem('aics_staff_page', activeCategory.id); } catch { /* ignore */ }
+    try { staffStore?.setItem('aics_staff_page', activeCategory.id); } catch { /* ignore */ }
   }, [activeCategory.id]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   // Golden Rule 10: a short "start here" guide on the first visit (remembered per computer)
@@ -267,6 +268,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const lastActivity = React.useRef(Date.now());
   const [idleWarnSecs, setIdleWarnSecs] = useState<number | null>(null);
   useEffect(() => {
+    // Development only: no auto sign-out, so coding breaks never ask for the PIN + email code again.
+    // The installed app and the website always sign out after the quiet minutes.
+    if (import.meta.env.DEV) return;
     const bump = () => {
       lastActivity.current = Date.now();
     };

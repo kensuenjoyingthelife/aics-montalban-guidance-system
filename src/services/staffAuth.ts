@@ -7,11 +7,21 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseClient';
 
 const FN = `${SUPABASE_URL}/functions/v1/aics-mailer`;
 const KEY = 'aics_staff_auth_v1';
+// Development only (npm run desktop / npm run dev): keep the sign-in in localStorage so restarting
+// the dev app does not ask for the PIN + email code again. Installed app and website: sessionStorage
+// (closing the app signs out). import.meta.env.DEV is false in every production build.
+export const staffStore: Storage | null = (() => {
+  try {
+    return import.meta.env.DEV ? localStorage : sessionStorage;
+  } catch {
+    return null;
+  }
+})();
 type Session = { access: string; refresh: string; expiresAt: number; email: string };
 
 let session: Session | null = (() => {
   try {
-    const raw = sessionStorage.getItem(KEY);
+    const raw = staffStore?.getItem(KEY) ?? null;
     return raw ? (JSON.parse(raw) as Session) : null;
   } catch {
     return null;
@@ -20,8 +30,8 @@ let session: Session | null = (() => {
 const save = (s: Session | null) => {
   session = s;
   try {
-    if (s) sessionStorage.setItem(KEY, JSON.stringify(s));
-    else sessionStorage.removeItem(KEY);
+    if (s) staffStore?.setItem(KEY, JSON.stringify(s));
+    else staffStore?.removeItem(KEY);
   } catch {
     /* memory only */
   }

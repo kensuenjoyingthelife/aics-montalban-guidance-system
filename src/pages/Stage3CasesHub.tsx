@@ -28,6 +28,7 @@ import { checkEmail } from '../services/validators';
 import { importMasterlistFile } from '../services/masterlistImportRunner';
 import { ImportScanModal } from '../components/ui/ImportScanModal';
 import type { ToastNextAction } from './DashboardPage';
+import { StudentPickList, SelectedChips } from '../components/cases/StudentPickList';
 import type { ParentAppointmentItem } from '../data/dashboardMockData';
 import { todayISO, byDateTime, sanctionEndingSoon } from '../services/scheduling';
 import { computeImportFindings, countRowsNeedingFix } from '../services/importFindings';
@@ -592,9 +593,11 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
     const dir = key === 'oldest' ? -1 : 1;
     return list.sort((a, b) => dir * (t.get(b)! - t.get(a)!) || (a.fullName < b.fullName ? -1 : a.fullName > b.fullName ? 1 : 0));
   };
+  // Typing stays smooth: the list is filtered from a deferred copy of the search text.
+  const deferredPickerQuery = useDeferredValue(studentPickerQuery);
   const filteredStudentPicker = useMemo(() => {
     if (subTab !== 'add-report') return [] as StudentRecord[]; // only sort when the New case form is open
-    const q = studentPickerQuery.trim().toLowerCase();
+    const q = deferredPickerQuery.trim().toLowerCase();
     const enrolledOnly = students.filter((x) => x.enrolled !== false); // graduated / left cannot get a new case
     if (!q) return sortStudents(enrolledOnly, pickerSort);
     // smart match: any word order, middle initial ignored, one wrong letter forgiven, last name first
@@ -610,7 +613,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
     const list = sortStudents(enrolledOnly.filter((s) => scored.has(s.studentNumber)), pickerSort);
     // best match on top; the chosen sort (Newest / Oldest / A–Z / Urgent) breaks ties
     return list.sort((a, b) => scored.get(b.studentNumber)! - scored.get(a.studentNumber)!);
-  }, [students, studentPickerQuery, pickerSort, subTab]);
+  }, [students, deferredPickerQuery, pickerSort, subTab]);
 
   // Golden Rule 9: never draw 1,000 rows at once
   const PICKER_LIMIT = 50;
@@ -620,6 +623,15 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
     const rest = filteredStudentPicker.filter((x) => !picked.has(x.studentNumber));
     return [...first, ...rest].slice(0, Math.max(PICKER_LIMIT, first.length));
   }, [filteredStudentPicker, selectedStudentNumbers]);
+  const selectedPickSet = useMemo(() => new Set(selectedStudentNumbers), [selectedStudentNumbers]);
+  const pickedStudents = useMemo(
+    () => selectedStudentNumbers.map((no) => students.find((s) => s.studentNumber === no)).filter((s): s is StudentRecord => !!s),
+    [selectedStudentNumbers, students]
+  );
+  const togglePickStudent = React.useCallback((no: string) => {
+    soundFX.playKeyClick(1);
+    setSelectedStudentNumbers((prev) => (prev.includes(no) ? prev.filter((id) => id !== no) : [...prev, no]));
+  }, []);
 
   const overdueDays = appConfig.caseRules.overdueDays || 14;
   const daysSince = (iso: string) => Math.floor((Date.now() - new Date(iso + 'T00:00:00').getTime()) / 86400000);
@@ -2380,6 +2392,18 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                 </span>
               </div>
 
+              {/* Who is picked: always visible, even while searching for someone else */}
+              <SelectedChips picked={pickedStudents} onToggle={togglePickStudent} isTl={isTl} />
+              {prefill?.search && (
+                <p className="-mt-1 text-[12px] text-[#6E6E73] dark:text-[#A1A1A6]">
+                  {isTl ? 'Isinulat sa report: ' : 'Written in the report: '}
+                  <b className="text-[#1D1D1F] dark:text-white">{prefill.search}</b>
+                  {selectedStudentNumbers.length > 0
+                    ? isTl ? ' · Tingnan kung tama ang napili.' : ' · Check that the right student is picked.'
+                    : isTl ? ' · Hanapin at i-check ang tamang estudyante.' : ' · Find and tick the right student.'}
+                </p>
+              )}
+
               <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#6E6E73] dark:text-[#A1A1A6] pointer-events-none" aria-hidden />
               <input
@@ -2418,82 +2442,14 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                 </button>
               </div>
 
-              {/* Fills the card down to the same height as Step 2 (no empty gap) */}
-              <div className="max-h-[290px] xl:max-h-none xl:flex-1 xl:h-0 xl:min-h-[240px] overflow-y-auto clean-scroll divide-y divide-[#E5E5EA] dark:divide-[#38383A] rounded-xl border border-[#E5E5EA] dark:border-[#38383A]">
-                {visiblePicker.map((stu) => {
-                  const isChecked = selectedStudentNumbers.includes(stu.studentNumber);
-                  return (
-                    <button
-                      key={stu.studentNumber}
-                      type="button"
-                      onClick={() => {
-                        soundFX.playKeyClick(1);
-                        setSelectedStudentNumbers((prev) =>
-                          prev.includes(stu.studentNumber)
-                            ? prev.filter((id) => id !== stu.studentNumber)
-                            : [...prev, stu.studentNumber]
-                        );
-                      }}
-                      className={`w-full px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors ${
-                        isChecked
-                          ? 'bg-[#EAF3FF]/75 dark:bg-[#2C2C2E]/80'
-                          : 'hover:bg-[#F8FAFE] dark:hover:bg-[#13203B]'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div
-                          className={`w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold border ${
-                            isChecked
-                              ? 'bg-[#007AFF] border-[#007AFF] text-white'
-                              : 'border-[#94A8D0] text-transparent'
-                          }`}
-                        >
-                          {isChecked && <Check className="w-3.5 h-3.5" strokeWidth={3} aria-hidden />}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-xs sm:text-sm font-extrabold text-[#1D1D1F] dark:text-white leading-snug">
-                            {stu.fullName}
-                          </p>
-                          <p className="text-[11px] text-[#6E6E73] dark:text-[#A1A1A6]">
-                            #{stu.studentNumber} · {stu.gradeSection}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Only show a record badge when there is a record (no "0 Minor" noise) */}
-                      {(stu.majorOffenseCount > 0 || stu.minorOffenseCount > 0) && (
-                      <span
-                        className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold shrink-0 ${
-                          stu.majorOffenseCount > 0
-                            ? 'bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300'
-                            : stu.minorOffenseCount >= 2
-                            ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'
-                            : 'saas-card-subtle text-[#6E6E73] dark:text-[#A1A1A6]'
-                        }`}
-                      >
-                        {stu.majorOffenseCount > 0
-                          ? `${stu.majorOffenseCount} ${isTl ? 'malubha' : 'serious'}`
-                          : `${stu.minorOffenseCount} Minor`}
-                      </span>
-                      )}
-                    </button>
-                  );
-                })}
-                {filteredStudentPicker.length === 0 && (
-                  <p className="px-4 py-6 text-center text-xs font-semibold text-[#6E6E73] dark:text-[#A1A1A6]">
-                    {isTl
-                      ? `Walang tugma sa "${studentPickerQuery}". Subukan ang ibang spelling o student no.`
-                      : `No student matches "${studentPickerQuery}". Try another spelling or the student no.`}
-                  </p>
-                )}
-                {filteredStudentPicker.length > visiblePicker.length && (
-                  <p className="px-4 py-3 text-center text-[11px] font-semibold text-[#6E6E73] dark:text-[#A1A1A6] bg-[#F8FAFE] dark:bg-[#2C2C2E]">
-                    {isTl
-                      ? `Ipinapakita ang ${visiblePicker.length} sa ${filteredStudentPicker.length}. Mag-type ng pangalan para mahanap ang iba.`
-                      : `Showing ${visiblePicker.length} of ${filteredStudentPicker.length}. Type a name to find the others.`}
-                  </p>
-                )}
-              </div>
+              <StudentPickList
+                rows={visiblePicker}
+                selected={selectedPickSet}
+                total={filteredStudentPicker.length}
+                query={deferredPickerQuery}
+                onToggle={togglePickStudent}
+                isTl={isTl}
+              />
             </div>
 
             {/* RIGHT 7 COLS: Offense Details, Auto-Classification & Early Intervention Alert */}

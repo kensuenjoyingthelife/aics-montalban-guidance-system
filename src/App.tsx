@@ -4,7 +4,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { SoundProvider } from './services/soundEngine';
 import { AicsSplashLoader } from './components/auth/AicsSplashLoader';
-import { hasStaffSession, signOutStaff } from './services/staffAuth';
+import { hasStaffSession, signOutStaff, staffStore } from './services/staffAuth';
 import { ConfirmChangeProvider } from './components/ui/ConfirmChange';
 import { LoadingProvider } from './components/ui/LoadingCard';
 import { StaffDirectoryAccount } from './services/authSecurityService';
@@ -121,7 +121,9 @@ export const App: React.FC = () => {
     if (typeof window === 'undefined') return null;
     const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
     const params = new URLSearchParams(window.location.search);
-    if (isLocal && import.meta.env.DEV && (params.get('qa') === 'staff' || params.get('mode') === 'staff' || window.location.hash.includes('staff'))) {
+    // Dev: a real sign-in kept from before wins (data loads with the staff token).
+    // The placeholder profile below shows the screens only; the database stays locked without a sign-in.
+    if (isLocal && import.meta.env.DEV && !hasStaffSession() && params.get('qa') === 'staff') {
       return {
         email: 'aicsmontalbansafeguard@gmail.com',
         fullName: 'AICS Montalban Guidance Associate',
@@ -134,7 +136,7 @@ export const App: React.FC = () => {
     // Ctrl+R / reload: stay signed in. Both the sign-in token and this profile live in sessionStorage,
     // so closing the app still signs the staff out (and Lock Terminal / auto sign-out clear them).
     try {
-      const saved = sessionStorage.getItem('aics_staff_profile');
+      const saved = staffStore?.getItem('aics_staff_profile');
       if (saved) return JSON.parse(saved) as StaffDirectoryAccount;
     } catch {}
     if (!import.meta.env.DEV) return null;
@@ -212,8 +214,8 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     try {
-      if (activeStaffSession) sessionStorage.setItem('aics_staff_profile', JSON.stringify(activeStaffSession));
-      else { sessionStorage.removeItem('aics_staff_profile'); sessionStorage.removeItem('aics_staff_page'); }
+      if (activeStaffSession) staffStore?.setItem('aics_staff_profile', JSON.stringify(activeStaffSession));
+      else { staffStore?.removeItem('aics_staff_profile'); staffStore?.removeItem('aics_staff_page'); }
     } catch { /* memory only */ }
   }, [activeStaffSession]);
 
