@@ -4,8 +4,8 @@
  * what users did, devices. Charts are plain HTML/CSS (no chart library), view-only.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BarChart3, LogOut, Printer, RefreshCw, Users, Smartphone, MousePointerClick, Repeat, Timer, FileText, Monitor, Laptop, Tablet, UserPlus, Search, ChevronLeft, ChevronRight, Download } from 'lucide-react';
-import { fetchUsageSummary, fetchMonitorAccounts, MonitorAccount, UsageSummary } from '../../services/monitoringService';
+import { BarChart3, LogOut, Printer, RefreshCw, Users, Smartphone, MousePointerClick, Repeat, Timer, FileText, Monitor, Laptop, Tablet, UserPlus, Search, ChevronLeft, ChevronRight, Download, Award, Mail } from 'lucide-react';
+import { fetchUsageSummary, fetchMonitorAccounts, fetchCertificateRequests, CertificateRequestRow, MonitorAccount, UsageSummary } from '../../services/monitoringService';
 
 const RANGES = [1, 7, 30, 90] as const;
 const DAY_NAMES = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -403,6 +403,9 @@ const AccountsList: React.FC<{ pass: string; refreshKey: number }> = ({ pass, re
 };
 
 export const UsageDashboard: React.FC<{ onLogout: () => void; pass: string }> = ({ onLogout, pass }) => {
+  const [monitorPage, setMonitorPage] = useState<'overview' | 'certificates'>('overview');
+  const [certRows, setCertRows] = useState<CertificateRequestRow[] | null>(null);
+  const [certSearch, setCertSearch] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
   const [days, setDays] = useState<(typeof RANGES)[number]>(30);
   const [data, setData] = useState<UsageSummary | null>(null);
@@ -413,9 +416,10 @@ export const UsageDashboard: React.FC<{ onLogout: () => void; pass: string }> = 
   const load = useCallback(async () => {
     setLoading(true);
     setRefreshKey((k) => k + 1);
-    const u = await fetchUsageSummary(days);
+    const [u, certs] = await Promise.all([fetchUsageSummary(days), fetchCertificateRequests()]);
     setFailed(!u);
     if (u) setData(u);
+    setCertRows(certs);
     setUpdatedAt(new Date());
     setLoading(false);
   }, [days]);
@@ -496,6 +500,161 @@ export const UsageDashboard: React.FC<{ onLogout: () => void; pass: string }> = 
       </header>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+        {/* Page Switcher: Usage Overview vs. Certificate Participants */}
+        <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+            <button
+              type="button"
+              onClick={() => setMonitorPage('overview')}
+              className={`h-9 px-4 rounded-lg text-[13.5px] font-semibold inline-flex items-center gap-2 transition-colors ${
+                monitorPage === 'overview' ? 'bg-sky-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              <BarChart3 className="w-4 h-4" />
+              <span>Usage Overview</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMonitorPage('certificates')}
+              className={`h-9 px-4 rounded-lg text-[13.5px] font-semibold inline-flex items-center gap-2 transition-colors ${
+                monitorPage === 'certificates' ? 'bg-sky-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              <Award className="w-4 h-4" />
+              <span>Certificates</span>
+              <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${
+                monitorPage === 'certificates' ? 'bg-white/20 text-white' : 'bg-sky-100 text-sky-700'
+              }`}>
+                {certRows ? certRows.length : '–'}
+              </span>
+            </button>
+          </div>
+          <p className="text-[12px] text-slate-500">
+            {updatedAt ? `Updated ${updatedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} · refreshes every minute` : 'Loading…'}
+          </p>
+        </div>
+
+        {monitorPage === 'certificates' ? (
+          <div className="space-y-5">
+            {/* Summary KPIs */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <Kpi
+                icon={Award}
+                label="Total Certificate Participants"
+                value={certRows ? certRows.length : '–'}
+                note="Students who submitted Full Name & Gmail on Sign Out"
+                href="#cert-list"
+              />
+              <Kpi
+                icon={Mail}
+                label="Ready to Issue"
+                value={certRows ? certRows.filter((r) => r.status !== 'sent').length : '–'}
+                note="Waiting for Certificate of Participation batch send"
+                href="#cert-list"
+              />
+              <Kpi
+                icon={Users}
+                label="Sent to Gmail"
+                value={certRows ? certRows.filter((r) => r.status === 'sent').length : '–'}
+                note="Already emailed to student Gmail"
+                href="#cert-list"
+              />
+            </div>
+
+            <Card
+              id="cert-list"
+              title="Certificate of Participation — Participant List"
+              hint="Automatically collected when students sign out. Ready for batch Certificate generation and Gmail delivery."
+            >
+              {certRows === null ? (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-[13px] text-amber-900">
+                  Run <code>supabase/certificate-requests.sql</code> in Supabase SQL Editor to activate live Certificate collection.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-[13px] text-slate-600">
+                      Total collected: <b className="text-slate-900 text-[15px] tabular-nums">{certRows.length}</b> student{certRows.length === 1 ? '' : 's'}
+                    </p>
+                    <label className="relative w-full sm:w-72">
+                      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden />
+                      <input
+                        type="search"
+                        value={certSearch}
+                        onChange={(e) => setCertSearch(e.target.value)}
+                        placeholder="Search name, student #, or Gmail…"
+                        className="w-full h-9 pl-9 pr-3 rounded-lg border border-slate-200 bg-white text-[13px] outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
+                      />
+                    </label>
+                  </div>
+
+                  {(() => {
+                    const q = certSearch.trim().toLowerCase();
+                    const filtered = q
+                      ? certRows.filter((r) =>
+                          `${r.formatted_full_name} ${r.student_number} ${r.gmail} ${r.grade_section} ${r.certificate_code}`
+                            .toLowerCase()
+                            .includes(q)
+                        )
+                      : certRows;
+
+                    if (filtered.length === 0) {
+                      return (
+                        <p className="text-[13px] text-slate-500 py-6 text-center">
+                          {certRows.length === 0
+                            ? 'Wala pang nag-sign out gamit ang Certificate form.'
+                            : 'Walang tumugma sa hinahanap mo.'}
+                        </p>
+                      );
+                    }
+
+                    return (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-[13px] min-w-[780px]">
+                          <thead>
+                            <tr className="border-b border-slate-200 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                              <th className="py-2 pr-3">#</th>
+                              <th className="py-2 pr-3">Full Name (LAST, FIRST, MIDDLE)</th>
+                              <th className="py-2 pr-3">Student #</th>
+                              <th className="py-2 pr-3">Grade &amp; Section</th>
+                              <th className="py-2 pr-3">Gmail Address</th>
+                              <th className="py-2 pr-3">Certificate ID</th>
+                              <th className="py-2 text-right">Status</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {filtered.map((r, i) => (
+                              <tr key={r.id} className="hover:bg-slate-50/70">
+                                <td className="py-2.5 pr-3 text-slate-400 tabular-nums">{i + 1}</td>
+                                <td className="py-2.5 pr-3 font-semibold text-slate-900">{r.formatted_full_name}</td>
+                                <td className="py-2.5 pr-3 text-slate-600 tabular-nums">{r.student_number}</td>
+                                <td className="py-2.5 pr-3 text-slate-600">{r.grade_section || '—'}</td>
+                                <td className="py-2.5 pr-3 text-sky-700 font-medium">{r.gmail}</td>
+                                <td className="py-2.5 pr-3 text-slate-500 font-mono text-[12px]">{r.certificate_code}</td>
+                                <td className="py-2.5 text-right">
+                                  <span
+                                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                                      r.status === 'sent'
+                                        ? 'bg-emerald-100 text-emerald-800'
+                                        : 'bg-amber-100 text-amber-800'
+                                    }`}
+                                  >
+                                    {r.status === 'sent' ? 'Sent' : 'Ready'}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+            </Card>
+          </div>
+        ) : (
+          <>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div role="group" aria-label="Date range" className="inline-flex rounded-lg border border-slate-200 bg-white p-1 print:hidden">
             {RANGES.map((r) => (
@@ -505,9 +664,8 @@ export const UsageDashboard: React.FC<{ onLogout: () => void; pass: string }> = 
               </button>
             ))}
           </div>
-          <p className="text-[12px] text-slate-500">
-            <span className="hidden print:inline">{days === 1 ? 'Today' : `Last ${days} days`} · </span>
-            {updatedAt ? `Updated ${updatedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} · refreshes every minute` : 'Loading…'}
+          <p className="text-[12px] text-slate-500 print:inline hidden">
+            {days === 1 ? 'Today' : `Last ${days} days`}
           </p>
         </div>
 
@@ -642,6 +800,8 @@ export const UsageDashboard: React.FC<{ onLogout: () => void; pass: string }> = 
           <Monitor className="w-4 h-4 mt-px shrink-0" aria-hidden />
           Hindi nire-record ang laman ng reports, chat, IP address o location. Lumalabas lang ang mga pangalan kapag tama ang monitor password. Hindi kasama ang staff app at ang page na ito.
         </p>
+          </>
+        )}
       </main>
     </div>
   );

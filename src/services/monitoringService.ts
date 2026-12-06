@@ -401,3 +401,37 @@ export async function submitCertificateRequest(
 function ANON_FALLBACK() {
   return SUPABASE_ANON_KEY;
 }
+
+export interface CertificateRequestRow {
+  id: number;
+  student_number: string;
+  last_name: string;
+  first_name: string;
+  middle_name: string;
+  formatted_full_name: string;
+  gmail: string;
+  grade_section: string;
+  certificate_code: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Fetch all submitted Certificate of Participation requests for ?mode=monitor. */
+export async function fetchCertificateRequests(): Promise<CertificateRequestRow[] | null> {
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/certificate_requests?select=*&order=updated_at.desc&limit=2000`,
+      {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        },
+      }
+    );
+    if (!res.ok) return null;
+    return (await res.json()) as CertificateRequestRow[];
+  } catch {
+    return null;
+  }
+}
