@@ -752,20 +752,21 @@ export async function updateStudentOffenseInDb(
     prior_offenses_en: string;
     prior_offenses_tl: string;
   }
-): Promise<void> {
-  try {
-    const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/students?student_number=eq.${encodeURIComponent(studentNumber)}`,
-      {
-        method: 'PATCH',
-        headers: getHeaders(),
-        body: JSON.stringify(patch),
-      }
-    );
-    reportWrite(res, 'updateStudentOffenseInDb');
-  } catch {
-    reportWrite(null, 'updateStudentOffenseInDb');
+): Promise<boolean> {
+  // one quiet retry: a short wifi drop should not leave a wrong offense count
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/students?student_number=eq.${encodeURIComponent(studentNumber)}`,
+        { method: 'PATCH', headers: getHeaders(), body: JSON.stringify(patch) }
+      );
+      if (res.ok || attempt === 1) return reportWrite(res, 'updateStudentOffenseInDb');
+    } catch {
+      if (attempt === 1) return reportWrite(null, 'updateStudentOffenseInDb');
+    }
+    await new Promise((r) => setTimeout(r, 1500));
   }
+  return false;
 }
 
 const studentToRow = (stu: StudentRecord) => ({

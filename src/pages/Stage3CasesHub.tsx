@@ -328,6 +328,14 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
   const [caseHistory, setCaseHistory] = useState<CaseHistoryEntry[] | null | 'loading'>('loading');
   const [caseEditing, setCaseEditing] = useState<boolean>(false);
   const [flowBusy, setFlowBusy] = useState(false);
+  // Save & Proceed: lock only this form while saving; show a "slow internet" note after 3 s
+  const [savingCase, setSavingCase] = useState(false);
+  const [slowSave, setSlowSave] = useState(false);
+  useEffect(() => {
+    if (!savingCase) { setSlowSave(false); return; }
+    const t = window.setTimeout(() => setSlowSave(true), 3000);
+    return () => window.clearTimeout(t);
+  }, [savingCase]);
   /** Student Statement Station: the case it is open for, and the case as it was before the student saved */
   const [stationCase, setStationCase] = useState<DisciplineCaseRecord | null>(null);
   const stationBefore = useRef<DisciplineCaseRecord | null>(null);
@@ -978,6 +986,34 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
   // ==========================================================================
   const handleCreateCaseReport = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingCase) return;
+    try {
+      await createCaseReportCore(e);
+    } finally {
+      setSavingCase(false);
+    }
+  };
+  const retryOffenseSaves = async (items: { name: string; num: string; patch: Parameters<typeof updateStudentOffenseInDb>[1] }[]) => {
+    const left: typeof items = [];
+    for (const it of items) if (!(await updateStudentOffenseInDb(it.num, it.patch))) left.push(it);
+    if (left.length === 0) {
+      soundFX.playSuccessCheck();
+      onTriggerToast(isTl ? ' Na-save na ang offense count. Ayos na.' : ' Offense count saved. All good.');
+    } else showOffenseFail(left);
+  };
+  const showOffenseFail = (items: { name: string; num: string; patch: Parameters<typeof updateStudentOffenseInDb>[1] }[]) => {
+    soundFX.playError();
+    const names = items.map((x) => x.name).join(', ');
+    onTriggerToast(
+      isTl
+        ? ` Na-save ang case, pero hindi na-save ang offense count ni ${names}. Mabagal o walang internet. Pindutin ang "Try again".`
+        : ` The case was saved, but the offense count of ${names} was not saved. The internet is slow or down. Press "Try again".`,
+      undefined,
+      { label: isTl ? 'Try again' : 'Try again', run: () => void retryOffenseSaves(items) }
+    );
+  };
+  const createCaseReportCore = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (selectedStudentsList.length === 0) {
       soundFX.playError();
       onTriggerToast(
@@ -1039,6 +1075,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
       confirmLabel: isTl ? 'Oo, i-save ang case' : 'Yes, save case',
     });
     if (!okCase) return;
+    setSavingCase(true);
 
     const createdCases: DisciplineCaseRecord[] = [];
     // unique, increasing case numbers (the old random number could repeat inside a group)
@@ -1057,6 +1094,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
     }
 
     const failedStudents: StudentRecord[] = [];
+    const offenseFailed: { name: string; num: string; patch: Parameters<typeof updateStudentOffenseInDb>[1] }[] = [];
     for (const [idx, stu] of selectedStudentsList.entries()) {
       const pol = policyFor(stu);
       const outcome = outcomeFor(stu, pol);
@@ -1126,12 +1164,16 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
         ? `${outcomeFor(stu, pol).severityLabel} (${pol.titleTl}) — Kailangan ang Magulang`
         : `${nextMinorCount} Minor Offense (${pol.titleTl})`;
 
-      void updateStudentOffenseInDb(stu.studentNumber, {
+      const offensePatch = {
         minor_offense_count: nextMinorCount,
         major_offense_count: nextMajorCount,
         prior_offenses_en: nextPriorEn,
         prior_offenses_tl: nextPriorTl,
-      });
+      };
+      // wait for it: the screen moves on only when the database really has the new count
+      if (!(await updateStudentOffenseInDb(stu.studentNumber, offensePatch))) {
+        offenseFailed.push({ name: stu.fullName, num: stu.studentNumber, patch: offensePatch });
+      }
 
       setStudents((prev) =>
         prev.map((item) =>
@@ -1189,6 +1231,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
             .join(', ')}) saved for ${createdCases.map((c) => c.studentName).join(', ')}! Proceed to Step 2: Call Student.`,
       undefined // no premature action
     );
+    if (offenseFailed.length > 0) window.setTimeout(() => showOffenseFail(offenseFailed), 400);
 
     setSelectedStudentNumbers([]);
     setPolicyOverride({});
@@ -2489,12 +2532,18 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                 <button
                   type="submit"
                   data-action="save-case-top"
+                  disabled={savingCase}
+                  aria-busy={savingCase}
                   title={selectedStudentNumbers.length === 0 ? (isTl ? 'Pumili muna ng estudyante sa Step 1' : 'Pick a student in Step 1 first') : undefined}
                   className={`btn-press shrink-0 px-5 py-2.5 rounded-xl text-white text-sm font-extrabold whitespace-nowrap ${
-                    selectedStudentNumbers.length === 0 ? 'bg-[#94A8D0] cursor-not-allowed' : 'bg-[#007AFF] hover:bg-[#0062CC]'
+                    savingCase ? 'bg-[#5A8FD8] cursor-wait' : selectedStudentNumbers.length === 0 ? 'bg-[#94A8D0] cursor-not-allowed' : 'bg-[#007AFF] hover:bg-[#0062CC]'
                   }`}
                 >
-                  {selectedStudentNumbers.length === 0
+                  {savingCase
+                    ? slowSave
+                      ? isTl ? 'Mabagal ang internet, sine-save pa…' : 'Slow internet, still saving…'
+                      : isTl ? 'Sine-save…' : 'Saving…'
+                    : selectedStudentNumbers.length === 0
                     ? isTl ? 'Pumili muna ng estudyante' : 'Pick a student first'
                     : isTl ? `I-save at Ituloy (${selectedStudentNumbers.length})` : `Save & Proceed (${selectedStudentNumbers.length} student${selectedStudentNumbers.length === 1 ? '' : 's'})`}
                 </button>
@@ -4958,12 +5007,13 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                     const minor = Math.max(0, stu.minorOffenseCount - (wasMinor ? 1 : 0));
                     const major = Math.max(0, stu.majorOffenseCount - (wasEscalated ? 1 : 0));
                     setStudents((prev) => prev.map((s) => (s.studentNumber === stu.studentNumber ? { ...s, minorOffenseCount: minor, majorOffenseCount: major } : s)));
-                    void updateStudentOffenseInDb(stu.studentNumber, {
+                    const undoPatch = {
                       minor_offense_count: minor,
                       major_offense_count: major,
                       prior_offenses_en: stu.priorOffensesEn,
                       prior_offenses_tl: stu.priorOffensesTl,
-                    });
+                    };
+                    if (!(await updateStudentOffenseInDb(stu.studentNumber, undoPatch))) showOffenseFail([{ name: stu.fullName, num: stu.studentNumber, patch: undoPatch }]);
                   }
                   void insertActivityLogInDb({
                     actor: 'Guidance Associate',

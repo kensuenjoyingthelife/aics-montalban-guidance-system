@@ -514,7 +514,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       const what = (e as CustomEvent).detail?.what as string | undefined;
       if (what) failing.add(what);
       // these two already tell the user exactly what failed
-      if (what === 'insertDisciplineCaseInDb' || what === 'updateDisciplineCaseDetailsInDb') return;
+      if (what === 'insertDisciplineCaseInDb' || what === 'updateDisciplineCaseDetailsInDb' || what === 'updateStudentOffenseInDb') return;
       if (Date.now() - lastWarn < 4000) return;
       lastWarn = Date.now();
       triggerToast(
