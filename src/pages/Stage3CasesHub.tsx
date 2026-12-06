@@ -28,6 +28,7 @@ import { checkEmail } from '../services/validators';
 import { importMasterlistFile } from '../services/masterlistImportRunner';
 import { ImportScanModal } from '../components/ui/ImportScanModal';
 import type { ToastNextAction } from './DashboardPage';
+import { NarrativeBox } from '../components/cases/NarrativeBox';
 import { StudentPickList, SelectedChips } from '../components/cases/StudentPickList';
 import type { ParentAppointmentItem } from '../data/dashboardMockData';
 import { todayISO, byDateTime, sanctionEndingSoon } from '../services/scheduling';
@@ -2336,14 +2337,10 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
             className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start"
           >
             {prefill && (
-              <div className="xl:col-span-12 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-sm text-amber-900 dark:text-amber-100" data-case-prefill={prefill.concernCode}>
-                 <b>{isTl ? `Galing sa report ${prefill.concernCode}.` : `From student report ${prefill.concernCode}.`}</b>{' '}
-                {isTl
-                  ? 'Nakapuno na ang lugar, mga saksi at kuwento. Piliin ang estudyanteng isinumbong'
-                  : 'The place, witnesses and story are filled in. Pick the student who was reported'}
-                {prefill.search ? <> ({isTl ? 'isinulat' : 'written as'}: <b>{prefill.search}</b>)</> : null}
-                {isTl ? ', tapos i-save. Kusang ili-link ang report sa kaso.' : ', then save. The report is linked to the case.'}
-              </div>
+              <p className="xl:col-span-12 -mb-3 text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] truncate" data-case-prefill={prefill.concernCode}>
+                <b className="text-[#1D1D1F] dark:text-white">{isTl ? `Galing sa report ${prefill.concernCode}` : `From student report ${prefill.concernCode}`}</b>
+                {isTl ? ' · Nakapuno na ang lugar, saksi at kuwento. Ili-link ang report sa case pag na-save.' : ' · Place, witnesses and story are filled in. The report is linked to the case when you save.'}
+              </p>
             )}
             {draftPrompt && (
               <div className="xl:col-span-12 px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/60 flex flex-wrap items-center justify-between gap-3">
@@ -2373,7 +2370,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
             )}
             {/* LEFT 5 COLS: Student Selector (Supports 1 or Multiple Students) */}
             {/* each step scrolls on its own (scrolling Step 1 never moves Step 2, and the other way around) */}
-            <div data-step-scroll="1" className="xl:col-span-5 ring-card p-6 flex flex-col gap-4 xl:sticky xl:top-2 xl:h-[calc(100dvh/var(--app-zoom,1)-120px)] xl:overflow-y-auto clean-scroll">
+            <div data-step-scroll="1" className="xl:col-span-5 ring-card p-6 flex flex-col gap-4 xl:sticky xl:top-2 xl:h-[calc(100dvh/var(--app-zoom,1)-260px)] xl:min-h-[440px] xl:overflow-y-auto clean-scroll">
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-extrabold text-[#1D1D1F] dark:text-white">
@@ -2453,9 +2450,58 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
             </div>
 
             {/* RIGHT 7 COLS: Offense Details, Auto-Classification & Early Intervention Alert */}
-            <div data-step-scroll="2" className="xl:col-span-7 ring-card p-6 space-y-5 flex flex-col xl:sticky xl:top-2 xl:h-[calc(100dvh/var(--app-zoom,1)-120px)] xl:overflow-y-auto clean-scroll">
+            <div className="xl:col-span-7 flex flex-col gap-3 xl:sticky xl:top-2 xl:h-[calc(100dvh/var(--app-zoom,1)-260px)] xl:min-h-[440px]">
+              {/* Save card: always on top of Step 2, outside its scroll */}
+              <div className="ring-card px-5 py-3 flex items-center justify-between gap-3 shrink-0">
+                <div className="min-w-0 space-y-1">
+                  <p className="text-[11px] font-bold text-[#6E6E73] dark:text-[#A1A1A6]">
+                    {noStudentYet
+                      ? isTl ? 'Wala pang napiling estudyante' : 'No student picked yet'
+                      : isGroup
+                      ? isTl
+                        ? `${selectedStudentsList.length} estudyante · ${selectedStudentsList.length} hiwalay na case`
+                        : `${selectedStudentsList.length} students · ${selectedStudentsList.length} separate cases`
+                      : `${selectedStudentsList[0]?.fullName ?? ''} · ${
+                          selectedStudentsList[0] ? outcomeFor(selectedStudentsList[0], policyFor(selectedStudentsList[0])).word : ''
+                        }`}
+                  </p>
+                  {/* Only offer Parent notice checkbox if the offense is Major or consecutive minor (escalated) */}
+                  {selectedStudentsList.length > 0 && selectedStudentsList.some((s) => outcomeFor(s, policyFor(s)).escalated) ? (
+                    <label className="inline-flex items-center gap-2 text-xs font-bold text-[#1D1D1F] dark:text-white cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={autoNotifyParent}
+                        onChange={(e) => setAutoNotifyParent(e.target.checked)}
+                        className="w-4 h-4 rounded accent-[#1E469B]"
+                      />
+                      <span>
+                        {isTl
+                          ? 'Ihanda rin ang text at email sa magulang (Major / Serious)'
+                          : 'Also prepare text and email to parent (Major / Serious)'}
+                      </span>
+                    </label>
+                  ) : (
+                    <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                      {isTl ? '1st Minor Offense: Walang SMS sa magulang (Paalala at tala lamang).' : '1st Minor Offense: Internal warning only (No parent SMS required).'}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="submit"
+                  data-action="save-case-top"
+                  title={selectedStudentNumbers.length === 0 ? (isTl ? 'Pumili muna ng estudyante sa Step 1' : 'Pick a student in Step 1 first') : undefined}
+                  className={`btn-press shrink-0 px-5 py-2.5 rounded-xl text-white text-sm font-extrabold whitespace-nowrap ${
+                    selectedStudentNumbers.length === 0 ? 'bg-[#94A8D0] cursor-not-allowed' : 'bg-[#007AFF] hover:bg-[#0062CC]'
+                  }`}
+                >
+                  {selectedStudentNumbers.length === 0
+                    ? isTl ? 'Pumili muna ng estudyante' : 'Pick a student first'
+                    : isTl ? `I-save at Ituloy (${selectedStudentNumbers.length})` : `Save & Proceed (${selectedStudentNumbers.length} student${selectedStudentNumbers.length === 1 ? '' : 's'})`}
+                </button>
+              </div>
+            <div data-step-scroll="2" className="ring-card p-6 space-y-5 flex flex-col xl:flex-1 xl:min-h-0 xl:overflow-y-auto clean-scroll">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
+                <div className="min-w-0">
                   <h2 className="text-base font-extrabold text-[#1D1D1F] dark:text-white">
                     {isTl
                       ? 'Step 2: Ano ang nangyari?'
@@ -2470,7 +2516,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
 
               </div>
 
-              <div className="relative flex-1">
+              <div className="relative">
               {noStudentYet && (
                 <div className="absolute inset-0 z-10 flex items-start justify-center pt-24">
                   <div className="px-4 py-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#007AFF]/40 shadow-lg text-center max-w-xs">
@@ -2866,79 +2912,21 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                     {incidentNotes.trim().length > 0 ? `${incidentNotes.trim().length} characters` : (isTl ? 'Opsyonal' : 'Optional')}
                   </span>
                 </div>
-                <textarea
-                  data-incident-notes
+                <NarrativeBox
                   rows={Math.min(24, Math.max(8, incidentNotes.split('\n').length + Math.ceil(incidentNotes.length / 90)))}
                   value={incidentNotes}
-                  onChange={(e) => setIncidentNotes(e.target.value)}
+                  onChange={setIncidentNotes}
                   placeholder={
                     isTl
                       ? 'Ilagay ang buong detalye ng insidente, paunang aksyon ng guidance, o impormasyon mula sa ulat...'
                       : 'Enter complete summary of the incident, initial guidance action taken, or notes from student report...'
                   }
-                  className="w-full p-4 rounded-xl border border-[#D1D1D6] dark:border-[#38383A] bg-white dark:bg-[#1C1C1E] text-[14px] font-medium text-[#1D1D1F] dark:text-white leading-relaxed whitespace-pre-wrap focus:outline-none focus:border-[#007AFF] focus:ring-1 focus:ring-[#007AFF]/30 min-h-[200px] resize-y"
                 />
-              </div>
-
-              {/* Sticky Action Bar so Save & Proceed is always visible */}
-              <div className="sticky bottom-0 z-10 mt-4 pt-4 border-t border-[#E5E5EA] dark:border-[#38383A] flex flex-wrap items-center justify-between gap-3 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md p-4 rounded-xl border border-[#D1D1D6] dark:border-[#38383A] shadow-lg">
-                <div className="min-w-0 space-y-1">
-                  <p className="text-[11px] font-bold text-[#6E6E73] dark:text-[#A1A1A6]">
-                    {noStudentYet
-                      ? isTl ? 'Wala pang napiling estudyante' : 'No student picked yet'
-                      : isGroup
-                      ? isTl
-                        ? `${selectedStudentsList.length} estudyante · ${selectedStudentsList.length} hiwalay na case`
-                        : `${selectedStudentsList.length} students · ${selectedStudentsList.length} separate cases`
-                      : `${selectedStudentsList[0]?.fullName ?? ''} · ${
-                          selectedStudentsList[0] ? outcomeFor(selectedStudentsList[0], policyFor(selectedStudentsList[0])).word : ''
-                        }`}
-                  </p>
-                  {/* Only offer Parent notice checkbox if the offense is Major or consecutive minor (escalated) */}
-                  {selectedStudentsList.length > 0 && selectedStudentsList.some((s) => outcomeFor(s, policyFor(s)).escalated) ? (
-                    <label className="inline-flex items-center gap-2 text-xs font-bold text-[#1D1D1F] dark:text-white cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={autoNotifyParent}
-                        onChange={(e) => setAutoNotifyParent(e.target.checked)}
-                        className="w-4 h-4 rounded accent-[#1E469B]"
-                      />
-                      <span>
-                        {isTl
-                          ? 'Ihanda rin ang text at email sa magulang (Major / Serious)'
-                          : 'Also prepare text and email to parent (Major / Serious)'}
-                      </span>
-                    </label>
-                  ) : (
-                    <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                      {isTl ? '1st Minor Offense: Walang SMS sa magulang (Paalala at tala lamang).' : '1st Minor Offense: Internal warning only (No parent SMS required).'}
-                    </p>
-                  )}
-                </div>
-
-                <button
-                  type="submit"
-                  title={
-                    selectedStudentNumbers.length === 0
-                      ? isTl ? 'Pumili muna ng estudyante sa Step 1' : 'Pick a student in Step 1 first'
-                      : undefined
-                  }
-                  className={`btn-press px-6 py-2.5 rounded-xl text-white text-xs sm:text-sm font-extrabold shadow-md whitespace-nowrap ${
-                    selectedStudentNumbers.length === 0
-                      ? 'bg-[#94A8D0] cursor-not-allowed'
-                      : 'bg-[#007AFF] hover:bg-[#0062CC] ring-2 ring-[#7CB8F7]/60'
-                  }`}
-                >
-                  {selectedStudentNumbers.length === 0
-                    ? isTl ? 'Pumili muna ng estudyante' : 'Pick a student first'
-                    : isTl
-                    ? `I-save at Ituloy ang Case (${selectedStudentNumbers.length} estudyante)`
-                    : `Save & Proceed to Case (${selectedStudentNumbers.length} student${selectedStudentNumbers.length === 1 ? '' : 's'})`}
-                </button>
               </div>
 
               </fieldset>
               </div>
+            </div>
             </div>
           </form>
         )}
