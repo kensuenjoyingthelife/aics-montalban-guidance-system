@@ -7,7 +7,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { BarChart3, LogOut, Printer, RefreshCw, Users, Smartphone, MousePointerClick, Repeat, Timer, FileText, Monitor, Laptop, Tablet, UserPlus, Search, ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { fetchUsageSummary, fetchMonitorAccounts, MonitorAccount, UsageSummary } from '../../services/monitoringService';
 
-const RANGES = [7, 30, 90] as const;
+const RANGES = [1, 7, 30, 90] as const;
 const DAY_NAMES = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const PAGE_NAMES: Record<string, string> = {
   landing: 'Guide page (before sign-in)',
@@ -209,6 +209,110 @@ const DeviceSplit: React.FC<{ rows: { name: string; sessions: number; users: num
   );
 };
 
+/* ---------- new users today (accounts created today, newest first, with time and gadget) ---------- */
+
+const phDate = (iso: string) => new Date(new Date(iso).getTime() + 8 * 3600_000).toISOString().slice(0, 10);
+const phTime = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' });
+const GADGET: Record<string, { label: string; icon: React.ElementType; cls: string }> = {
+  phone: { label: 'Phone', icon: Smartphone, cls: 'bg-violet-50 text-violet-700 border-violet-200' },
+  computer: { label: 'Computer', icon: Laptop, cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+  tablet: { label: 'Tablet', icon: Tablet, cls: 'bg-teal-50 text-teal-700 border-teal-200' },
+};
+
+const NewUsersCard: React.FC<{ pass: string; refreshKey: number }> = ({ pass, refreshKey }) => {
+  const [rows, setRows] = useState<MonitorAccount[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void fetchMonitorAccounts(pass).then((r) => {
+      if (!alive) return;
+      if (Array.isArray(r)) { setRows(r); setFailed(false); } else setFailed(true);
+    });
+    return () => { alive = false; };
+  }, [pass, refreshKey]);
+
+  const today = manilaDay(0);
+  const yesterday = manilaDay(1);
+  const list = useMemo(
+    () => (rows ?? []).filter((r) => phDate(r.created_at) === today).sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    [rows, today],
+  );
+  const count = (d: string) => list.filter((r) => (r.device ?? '') === d).length;
+  const yCount = (rows ?? []).filter((r) => phDate(r.created_at) === yesterday).length;
+  const newest = list[0];
+  const justNow = newest && Date.now() - new Date(newest.created_at).getTime() < 10 * 60_000;
+
+  return (
+    <Card id="sec-new" title="New users today" hint="Students who created their account today (Philippine time). Updates every minute.">
+      {failed && !rows ? (
+        <p className="text-[13px] text-amber-800">Hindi makuha ang new users ngayon. Check ang internet, tapos pindutin ang Refresh.</p>
+      ) : !rows ? (
+        <p className="text-[13px] text-slate-500">Loading new users…</p>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
+              <p className="text-[12px] font-medium text-emerald-800">New today</p>
+              <p className="text-[26px] font-semibold text-emerald-900 leading-tight">{list.length}</p>
+            </div>
+            <div className="rounded-xl border border-slate-200 p-3">
+              <p className="text-[12px] font-medium text-slate-600 inline-flex items-center gap-1"><Smartphone className="w-3.5 h-3.5" aria-hidden /> On phone</p>
+              <p className="text-[26px] font-semibold leading-tight">{count('phone')}</p>
+            </div>
+            <div className="rounded-xl border border-slate-200 p-3">
+              <p className="text-[12px] font-medium text-slate-600 inline-flex items-center gap-1"><Laptop className="w-3.5 h-3.5" aria-hidden /> On computer</p>
+              <p className="text-[26px] font-semibold leading-tight">{count('computer')}</p>
+            </div>
+            <div className="rounded-xl border border-slate-200 p-3">
+              <p className="text-[12px] font-medium text-slate-600">Yesterday</p>
+              <p className="text-[26px] font-semibold leading-tight text-slate-500">{yCount}</p>
+            </div>
+          </div>
+
+          {list.length === 0 ? (
+            <p className="mt-4 text-[13px] text-slate-500">Wala pang bagong account ngayong araw. Lalabas dito agad kapag may gumawa.</p>
+          ) : (
+            <>
+              {justNow && newest && (
+                <p role="status" className="mt-4 rounded-lg bg-emerald-600 text-white px-3 py-2 text-[13px] font-medium">
+                  NEW USER using {(GADGET[newest.device ?? '']?.label ?? 'a device').toLowerCase()}: {newest.full_name} · {phTime(newest.created_at)}
+                </p>
+              )}
+              <ul className="mt-4 divide-y divide-slate-100 max-h-[360px] overflow-y-auto">
+                {list.map((r) => {
+                  const g = GADGET[r.device ?? ''];
+                  const Icon = g?.icon;
+                  return (
+                    <li key={r.student_number} className="py-2.5 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="w-16 shrink-0 text-[13px] tabular-nums text-slate-500">{phTime(r.created_at)}</span>
+                        <div className="min-w-0">
+                          <p className="text-[14px] font-medium text-slate-900 truncate">{r.full_name}</p>
+                          <p className="text-[12px] text-slate-500">#{r.student_number}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-semibold">NEW</span>
+                        {g && Icon ? (
+                          <span className={`px-2 py-0.5 rounded-md border text-[12px] font-medium inline-flex items-center gap-1 ${g.cls}`}>
+                            <Icon className="w-3.5 h-3.5" aria-hidden /> {g.label}
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-md border border-slate-200 text-[12px] text-slate-500" title="The gadget shows after the student opens the portal while signed in">Gadget not seen yet</span>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+        </>
+      )}
+    </Card>
+  );
+};
+
 /** Created accounts with names. The database checks the monitor password before sending names. */
 const AccountsList: React.FC<{ pass: string; refreshKey: number }> = ({ pass, refreshKey }) => {
   const [rows, setRows] = useState<MonitorAccount[] | null>(null);
@@ -397,12 +501,12 @@ export const UsageDashboard: React.FC<{ onLogout: () => void; pass: string }> = 
             {RANGES.map((r) => (
               <button key={r} type="button" onClick={() => setDays(r)} aria-pressed={days === r}
                 className={`h-8 px-3 rounded-md text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${days === r ? 'bg-sky-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}>
-                Last {r} days
+                {r === 1 ? 'Today' : `Last ${r} days`}
               </button>
             ))}
           </div>
           <p className="text-[12px] text-slate-500">
-            <span className="hidden print:inline">Last {days} days · </span>
+            <span className="hidden print:inline">{days === 1 ? 'Today' : `Last ${days} days`} · </span>
             {updatedAt ? `Updated ${updatedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} · refreshes every minute` : 'Loading…'}
           </p>
         </div>
@@ -415,10 +519,12 @@ export const UsageDashboard: React.FC<{ onLogout: () => void; pass: string }> = 
 
         {empty && (
           <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-[13px] text-sky-900">
-            Wala pang nagbukas ng portal sa loob ng {days} araw. Magsisimula itong magbilang kapag may nag-open ng website o Android app
+            Wala pang nagbukas ng portal {days === 1 ? 'ngayong araw' : `sa loob ng ${days} araw`}. Magsisimula itong magbilang kapag may nag-open ng website o Android app
             (nagsimula ang pagbibilang noong Dec 3, 2026).
           </div>
         )}
+
+        <NewUsersCard pass={pass} refreshKey={refreshKey} />
 
         <DesktopAppCard />
 
