@@ -12,6 +12,7 @@
     "desktop": "tauri dev",
     "desktop:build": "tauri build",
     "desktop:release": "node scripts/release-desktop.mjs",
+    "android:release": "node scripts/release-android.mjs",
     "apk:sync": "vite build && node -e \"require('fs').readdirSync('dist').filter(f=>f.endsWith('.apk')).forEach(f=>require('fs').unlinkSync('dist/'+f))\" && cap sync android"
   },
   "dependencies": {
