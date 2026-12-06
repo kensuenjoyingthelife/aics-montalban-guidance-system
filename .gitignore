@@ -18,3 +18,4 @@ demo-files/AICS_MASTERLIST_400_STUDENTS.csv
 
 .vercel
 .env*
+release-out/

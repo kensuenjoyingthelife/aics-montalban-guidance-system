@@ -4,7 +4,7 @@
  * what users did, devices. Charts are plain HTML/CSS (no chart library), view-only.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BarChart3, LogOut, Printer, RefreshCw, Users, Smartphone, MousePointerClick, Repeat, Timer, FileText, Monitor, Laptop, Tablet, UserPlus, Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { BarChart3, LogOut, Printer, RefreshCw, Users, Smartphone, MousePointerClick, Repeat, Timer, FileText, Monitor, Laptop, Tablet, UserPlus, Search, ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { fetchUsageSummary, fetchMonitorAccounts, MonitorAccount, UsageSummary } from '../../services/monitoringService';
 
 const RANGES = [7, 30, 90] as const;
@@ -32,6 +32,58 @@ function manilaDay(offset: number): string {
   const d = new Date(Date.now() + 8 * 3600_000 - offset * 86400_000);
   return d.toISOString().slice(0, 10);
 }
+
+/* ---------- desktop app download (newest installer on GitHub Releases) ---------- */
+
+const REPO = 'kensuenjoyingthelife/aics-montalban-guidance-system';
+const INSTALLER = 'AICS-Guidance-Office-Setup.exe'; // same file name every release, so this link is always the newest
+type Release = { version: string; date: string; sizeMb: string } | 'none' | null;
+
+const DesktopAppCard: React.FC = () => {
+  const [rel, setRel] = useState<Release>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch(`https://api.github.com/repos/${REPO}/releases/latest`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!alive) return;
+        const asset = j?.assets?.find((a: { name: string }) => a.name === INSTALLER);
+        if (!j || !asset) return setRel('none');
+        setRel({
+          version: String(j.name || j.tag_name),
+          date: new Date(j.published_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+          sizeMb: (asset.size / 1048576).toFixed(0),
+        });
+      })
+      .catch(() => { if (alive) setRel('none'); });
+    return () => { alive = false; };
+  }, []);
+  return (
+    <section className="rounded-2xl bg-white border border-slate-200 px-5 py-4 flex flex-wrap items-center justify-between gap-3 print:hidden" aria-label="Guidance Office desktop app">
+      <div className="flex items-center gap-3 min-w-0">
+        <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0"><Monitor className="w-5 h-5" aria-hidden /></div>
+        <div className="min-w-0">
+          <h2 className="text-[15px] font-semibold text-slate-900">Guidance Office desktop app (Windows)</h2>
+          <p className="text-[13px] text-slate-500">
+            {rel === null
+              ? 'Checking the newest version…'
+              : rel === 'none'
+              ? 'No installer uploaded yet. It shows here after the next update.'
+              : `Newest: ${rel.version} · ${rel.date} · ${rel.sizeMb} MB. Download, open the .exe, then follow the steps. Installing over the old one keeps its data.`}
+          </p>
+        </div>
+      </div>
+      {rel && rel !== 'none' && (
+        <a
+          href={`https://github.com/${REPO}/releases/latest/download/${INSTALLER}`}
+          className="h-10 px-4 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[14px] font-semibold inline-flex items-center gap-2 shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2"
+        >
+          <Download className="w-4 h-4" aria-hidden /> Download installer (.exe)
+        </a>
+      )}
+    </section>
+  );
+};
 
 /* ---------- small building blocks ---------- */
 
@@ -367,6 +419,8 @@ export const UsageDashboard: React.FC<{ onLogout: () => void; pass: string }> = 
             (nagsimula ang pagbibilang noong Dec 3, 2026).
           </div>
         )}
+
+        <DesktopAppCard />
 
         {/* KPIs */}
         <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
