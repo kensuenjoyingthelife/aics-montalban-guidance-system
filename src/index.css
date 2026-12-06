@@ -2395,6 +2395,20 @@ button.sd-row:hover { background: rgba(0, 0, 0, 0.03); }
 .lg-plus { background: linear-gradient(135deg, #1E469B 0%, #2563EB 55%, #38BDF8 120%); box-shadow: 0 8px 18px -6px rgba(37, 99, 235, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
 html.lite .lg-card, html.lite .sd-card, html.lite .lg-capsule, html.lite .sd-header, html.lite .lg-me .sd-list { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: #FFFFFF !important; }
 html.lite.dark .lg-card, html.lite.dark .sd-card, html.lite.dark .lg-capsule, html.lite.dark .sd-header, html.lite.dark .lg-me .sd-list { background: #18223A !important; }
+/* Low-tier devices (≤4 cores or ≤4 GB: the manuscript's Core i3 / 4 GB lab PC, phones): no frosted glass,
+   no glowing blobs, still Christmas bulbs. Measured 2026-12-06: report typing 169 ms -> 37 ms per key (CPU 4x).
+   Colors stay; plain cards only get a little more solid so text stays easy to read without the blur. */
+body.low-tier-device .lg-card, body.low-tier-device .sd-card, body.low-tier-device .lg-capsule,
+body.low-tier-device .sd-header, body.low-tier-device .wg-glass, body.low-tier-device .lg-me .sd-list {
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+html:not(.dark) body.low-tier-device .lg-card:not(.lg-hero):not(.lg-widget):not(.lg-clock),
+html:not(.dark) body.low-tier-device .sd-card, html:not(.dark) body.low-tier-device .lg-me .sd-list {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.88)) !important;
+}
+html:not(.dark) body.low-tier-device .sd-header { background: rgba(255, 255, 255, 0.92) !important; }
+html.dark body.low-tier-device .sd-header { background: rgba(10, 22, 51, 0.92) !important; }
+body.low-tier-device .wg-blob { display: none !important; } /* same as phones already do */
 
 /* fixes: hero keeps its gradient in dark mode; page behind = wallpaper end color; inner groups on glass */
 :root .lg-card.lg-hero, :root.dark .lg-card.lg-hero {

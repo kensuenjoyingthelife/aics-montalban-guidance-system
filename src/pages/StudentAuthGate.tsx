@@ -1145,32 +1145,34 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
     <div className={`min-h-screen w-full relative flex flex-col justify-between font-sans select-none student-portal-canvas bg-[#05112B] text-white overflow-x-hidden ${
       mode === 'login' ? 'lg:h-screen lg:overflow-hidden' : 'min-h-[100dvh]'
     }`}>
-      {/* AICS Northern Lights Aurora Gradient Background (Mobile View / Phones Only - lg:hidden) */}
+      {/* AICS Northern Lights Aurora Gradient Background (Mobile View / Phones Only - lg:hidden).
+          No CSS blur on purpose (2026-12-06): 3 screen-size blur filters made every key press lag on phones;
+          the soft look now comes from the radial gradients alone. */}
       <div className="lg:hidden fixed inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">
         {/* Deep navy midnight canvas base */}
         <div className="absolute inset-0 bg-[#06112C] dark:bg-[#03091A]" />
         
         {/* Aurora Main Ribbon 1: Neon Cyan & Emerald Green Wave */}
         <div
-          className="absolute -top-[10%] left-[-15%] w-[120vw] h-[70vh] blur-[60px] opacity-75 dark:opacity-65 transform-gpu -rotate-[18deg] pointer-events-none"
+          className="absolute -top-[10%] left-[-15%] w-[120vw] h-[70vh] opacity-75 dark:opacity-65 transform-gpu -rotate-[18deg] pointer-events-none"
           style={{
-            background: 'radial-gradient(ellipse at center, rgba(16, 185, 129, 0.45) 0%, rgba(6, 182, 212, 0.55) 30%, rgba(56, 189, 248, 0.35) 60%, transparent 80%)',
+            background: 'radial-gradient(ellipse at center, rgba(16, 185, 129, 0.42) 0%, rgba(6, 182, 212, 0.45) 25%, rgba(56, 189, 248, 0.22) 50%, rgba(56, 189, 248, 0.08) 65%, transparent 75%)',
           }}
         />
 
         {/* Aurora Luminous Core 2: Bright White-Cyan Ribbon Spine */}
         <div
-          className="absolute top-[10%] left-[5%] w-[90vw] h-[35vh] blur-[45px] opacity-70 dark:opacity-55 transform-gpu -rotate-[22deg] pointer-events-none"
+          className="absolute top-[10%] left-[5%] w-[90vw] h-[35vh] opacity-70 dark:opacity-55 transform-gpu -rotate-[22deg] pointer-events-none"
           style={{
-            background: 'linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.35) 25%, rgba(34, 211, 238, 0.6) 50%, rgba(56, 189, 248, 0.4) 75%, transparent 100%)',
+            background: 'radial-gradient(ellipse at center, rgba(255, 255, 255, 0.3) 0%, rgba(34, 211, 238, 0.45) 25%, rgba(56, 189, 248, 0.22) 50%, rgba(56, 189, 248, 0.06) 62%, transparent 72%)',
           }}
         />
 
         {/* Aurora Atmospheric Ribbon 3: Violet / Soft Purple Drift */}
         <div
-          className="absolute top-[25%] -right-[20%] w-[100vw] h-[80vh] blur-[80px] opacity-60 dark:opacity-50 transform-gpu -rotate-[12deg] pointer-events-none"
+          className="absolute top-[25%] -right-[20%] w-[100vw] h-[80vh] opacity-60 dark:opacity-50 transform-gpu -rotate-[12deg] pointer-events-none"
           style={{
-            background: 'radial-gradient(ellipse at center, rgba(168, 85, 247, 0.4) 0%, rgba(99, 102, 241, 0.45) 40%, rgba(30, 70, 155, 0.35) 70%, transparent 85%)',
+            background: 'radial-gradient(ellipse at center, rgba(168, 85, 247, 0.36) 0%, rgba(99, 102, 241, 0.34) 30%, rgba(30, 70, 155, 0.2) 55%, rgba(30, 70, 155, 0.06) 68%, transparent 78%)',
           }}
         />
 
@@ -1360,7 +1362,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
             transition={{ duration: 0.35 }}
             className={`w-full ${
               mode === 'register'
-                ? 'max-w-5xl xl:max-w-6xl max-md:!bg-transparent max-md:!border-0 max-md:!shadow-none max-md:!p-0 md:bg-gradient-to-b md:from-[#081838]/95 md:via-[#071F48]/90 md:to-[#040F26]/95 md:border md:border-sky-400/25 md:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.7),0_0_40px_-10px_rgba(14,165,233,0.15)] md:backdrop-blur-2xl p-6 sm:p-8 space-y-5 rounded-[28px]'
+                ? 'max-w-5xl xl:max-w-6xl max-md:!bg-transparent max-md:!border-0 max-md:!shadow-none max-md:!p-0 md:bg-gradient-to-b md:from-[#081838]/95 md:via-[#071F48]/90 md:to-[#040F26]/95 md:border md:border-sky-400/25 md:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.7),0_0_40px_-10px_rgba(14,165,233,0.15)] p-6 sm:p-8 space-y-5 rounded-[28px]'
                 : mode === 'forgot'
                 ? 'max-w-[540px] cosmic-glass-card login-glass p-4 sm:p-6 sm:py-6 space-y-4 sm:space-y-5 rounded-[28px]'
                 : 'max-w-[430px] cosmic-glass-card login-glass p-4 sm:p-6 sm:py-6 space-y-4 sm:space-y-5 rounded-[28px]'

@@ -129,17 +129,8 @@ export async function registerStudentPortalAccount(params: RegisterStudentParams
       params.middleInitial.trim() ? ' ' + params.middleInitial.trim() + '.' : ''
     }`;
 
-    // A. Quick check before uploading photos (the server checks again when saving)
-    const free = await portalRpc<Array<{ student_number: string }>>('portal_pick_students', { p_grade: '', p_query: cleanNumber });
-    if (free && !free.some((r) => r.student_number.replace(/-/g, '') === cleanNumber.replace(/-/g, ''))) {
-      const master = await verifyStudentInMasterlist(cleanNumber);
-      return {
-        success: false,
-        error: master.exists
-          ? 'An account for this Student ID already exists. Please sign in, or tap Forgot Password if you cannot remember it.'
-          : 'This Student ID is not in the school masterlist. Please check the number or ask the Guidance Office.',
-      };
-    }
+    // A. (removed 2026-12-06) The old "quick check" searched the whole masterlist before saving.
+    //    portal_register below already checks "in masterlist" and "already has an account" in one fast call.
 
     // B. Upload IDs to Storage
     let studentIdUrl: string | null = null;

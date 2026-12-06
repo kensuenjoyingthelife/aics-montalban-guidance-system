@@ -413,6 +413,12 @@ export const SoundProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // Global lightweight typing sound listener for Desktop Keyboard (Disabled on Capacitor Native for 0ms typing response)
   useEffect(() => {
     if (isCapacitorNativeApp()) return;
+    // Typing sounds are for the Guidance Office desktop app only. The student website stays quiet
+    // (no sounds on sign in / create account, and 200 students typing in one lab = no noise, less work per key).
+    const isStaffApp =
+      '__TAURI_INTERNALS__' in window || '__TAURI__' in window ||
+      new URLSearchParams(window.location.search).get('mode') === 'staff' || window.location.hash.toLowerCase().includes('staff');
+    if (!isStaffApp) return;
     let lastKeyStep = 0;
 
     // A. Physical / Standard Keydown Event (Desktop & external keyboards)

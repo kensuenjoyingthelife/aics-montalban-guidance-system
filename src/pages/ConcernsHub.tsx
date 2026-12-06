@@ -722,8 +722,6 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                               `Where: ${selected.where || 'Not specified'}`,
                               `Witnesses: ${selected.witnesses || 'None'}`,
                               ...(involved || p.respondentDetails ? [`Person involved: ${[involved, p.respondentDetails].filter(Boolean).join(' · ')}`] : []),
-                              '',
-                              `From student report ${selected.code}`,
                             ].join('\n').slice(0, 2000);
                           })(),
                           reporter: (() => {
