@@ -466,6 +466,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const submitLockRef = useRef(false);
+  // one code per report: a retry after a lost answer sends the SAME code, so the server saves it only once
+  const pendingRefRef = useRef<string | null>(null);
 
   // ---- phones / APK: the report is saved ON THIS PHONE while typing (never sent), and checked before sending
   const isPhoneUI = typeof window !== 'undefined' && (!window.matchMedia('(min-width: 1024px)').matches || isCapacitorNativeApp());
@@ -782,7 +784,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
     if (!user.sessionToken) return;
     const load = () => void portal.fetchRemovedNotices(user.sessionToken!).then(setRemovedNotices);
     load();
-    const iv = window.setInterval(() => document.visibilityState === 'visible' && load(), 15_000);
+    const iv = window.setInterval(() => document.visibilityState === 'visible' && load(), 60_000);
     return () => window.clearInterval(iv);
   }, [user.sessionToken]);
 
@@ -883,29 +885,30 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
   useEffect(() => {
     void fetchMyHistory(false);
 
-    // Periodically poll for status changes (e.g. Approved, Reject) every 10 seconds
+    // Poll for status changes (Approved, Rejected) every 30 s, only while the tab is on screen (keeps 200 students at once light)
     const statusInterval = setInterval(() => {
       if (document.visibilityState === 'visible') {
         void fetchMyHistory(true);
       }
-    }, 10000);
+    }, 30000);
 
     return () => clearInterval(statusInterval);
   }, []);
 
   // visit cards of the open chat: load now, then every 6 s
   useEffect(() => {
-    if (!selectedChatConcern) return;
+    // only while the Chat tab is open (on Home this used to ask the server every 6 s for nothing)
+    if (!selectedChatConcern || activeTab !== 'chat') return;
     const id = selectedChatConcern.id;
     void loadChatVisits(id);
     const iv = window.setInterval(() => document.visibilityState === 'visible' && void loadChatVisits(id), 6000);
     return () => window.clearInterval(iv);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedChatConcern?.id]);
+  }, [selectedChatConcern?.id, activeTab]);
 
-  // Poll for new messages when in Chat tab with a selected concern
+  // Poll for new messages ONLY when the Chat tab is open (was every 2 s on every tab: 200 students = ~200 requests/s)
   useEffect(() => {
-    if (!selectedChatConcern) return;
+    if (!selectedChatConcern || activeTab !== 'chat') return;
     let isMounted = true;
     let lastMsgId = 0;
 
@@ -948,7 +951,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
       isMounted = false;
       clearInterval(interval);
     };
-  }, [selectedChatConcern?.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedChatConcern?.id, activeTab]);
 
   // last Guidance message the student has actually looked at, per report (kept on this device)
   const [readUpTo, setReadUpTo] = useState<Record<string, number>>(() => {
@@ -1286,7 +1290,12 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
     setSubmitting(true);
     setSubmitError(null);
 
-    const refCode = `CON-${Date.now().toString(36).toUpperCase()}`;
+    // time + random part: 200 students sending at the same second never get the same code
+    if (!pendingRefRef.current) {
+      const rnd = Array.from(crypto.getRandomValues(new Uint8Array(3)), (b) => b.toString(36).padStart(2, '0')).join('');
+      pendingRefRef.current = `CON-${Date.now().toString(36)}${rnd}`.toUpperCase().slice(0, 24);
+    }
+    const refCode = pendingRefRef.current;
 
     const isPeer = reportingRole === 'peer';
     const hasRespondents = involvedRespondents.length > 0;
@@ -1351,7 +1360,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
       }
 
       soundFX.playSuccessCheck();
-      setSubmittedConcernCode(refCode);
+      const savedCode = sent.referralCode || refCode; // the server may give a new code if this one was taken
+      pendingRefRef.current = null;
+      setSubmittedConcernCode(savedCode);
       try { localStorage.removeItem(`aics_report_draft_v1_${user.studentNumber}`); } catch { /* ignore */ }
       setDraftRestored(false);
       recordSecurityAudit('REPORT_SUBMITTED', user.studentNumber);
@@ -1360,7 +1371,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
       // Trigger instant submission confirmation notification on phone
       void notificationService.sendDiscreetNotification(
         'AICS',
-        `Submitted: Your concern report (${refCode}) was received safely by Guidance.`
+        `Submitted: Your concern report (${savedCode}) was received safely by Guidance.`
       );
 
       // Reset Form
