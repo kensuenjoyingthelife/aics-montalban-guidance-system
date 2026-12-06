@@ -8,6 +8,7 @@ export type ThemeMode = 'light' | 'dark';
 
 interface ThemeContextValue {
   theme: ThemeMode;
+  setThemeMode: (mode: ThemeMode) => void;
   toggleThemeWithAura: (event?: React.MouseEvent<HTMLElement>) => void;
 }
 
@@ -15,8 +16,12 @@ const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 const THEME_STORAGE_KEY = 'aics_guidance_theme_v1';
 
-export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const ThemeProvider: React.FC<{ children: React.ReactNode; forceInitialLight?: boolean }> = ({ children, forceInitialLight = false }) => {
   const [theme, setTheme] = useState<ThemeMode>(() => {
+    if (forceInitialLight) {
+      if (typeof document !== 'undefined') document.documentElement.classList.remove('dark');
+      return 'light';
+    }
     try {
       const saved = localStorage.getItem(THEME_STORAGE_KEY);
       if (saved === 'dark' || saved === 'light') return saved;
@@ -146,7 +151,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleThemeWithAura }}>
+    <ThemeContext.Provider value={{ theme, setThemeMode: setTheme, toggleThemeWithAura }}>
       {children}
     </ThemeContext.Provider>
   );

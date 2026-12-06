@@ -231,7 +231,7 @@ export const App: React.FC = () => {
 
   return (
     <SoundProvider>
-      <ThemeProvider>
+      <ThemeProvider forceInitialLight={usageOutsidePage === 'landing'}>
         <LanguageProvider>
           <ConfirmChangeProvider>
             <LoadingProvider>

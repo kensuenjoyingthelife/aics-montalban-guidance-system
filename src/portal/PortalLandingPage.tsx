@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ShieldCheck,
@@ -98,9 +98,14 @@ const ScrollReveal: React.FC<{
 
 export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPortal }) => {
   const { locale, setLocale } = useLanguage();
-  const { theme, toggleThemeWithAura } = useTheme();
+  const { theme, setThemeMode, toggleThemeWithAura } = useTheme();
   const isTl = locale === 'tl';
   const isDark = theme === 'dark';
+
+  // Promotional landing page always opens in Light Mode by default
+  useLayoutEffect(() => {
+    setThemeMode('light');
+  }, [setThemeMode]);
 
   const [scrolled, setScrolled] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
