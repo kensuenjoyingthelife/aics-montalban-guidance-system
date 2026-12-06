@@ -10,5 +10,4 @@ android/
 scripts/*.json
 scripts/*.csv
 dist/
-*.apk
 *.exe

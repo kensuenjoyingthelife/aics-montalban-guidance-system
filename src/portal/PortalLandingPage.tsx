@@ -438,7 +438,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                   </button>
                 </div>
                 <a
-                  href="https://github.com/kensuenjoyingthelife/aics-montalban-guidance-system/releases/download/android-latest/AICS-Report-Concern.apk"
+                  href="/aics-kalang-ba.apk"
                   download="AICS_Report_Concern.apk"
                   onClick={() => setMobileMenuOpen(false)}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0071E3] text-white text-xs font-semibold active:scale-[0.97]"
@@ -554,7 +554,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                   </button>
 
                   <a
-                    href="https://github.com/kensuenjoyingthelife/aics-montalban-guidance-system/releases/download/android-latest/AICS-Report-Concern.apk"
+                    href="/aics-kalang-ba.apk"
                     download="AICS_Report_Concern.apk"
                     className="group lg:hidden inline-flex items-center justify-center gap-2.5 h-12 pl-7 pr-6 rounded-full bg-gradient-to-b from-[#1E90FF] to-[#0066D6] hover:from-[#339CFF] hover:to-[#0071E3] text-white text-[15px] font-semibold shadow-[0_14px_32px_-8px_rgba(0,113,227,0.65),inset_0_1px_0_rgba(255,255,255,0.35)] transition-[transform,box-shadow,background] duration-150 active:scale-[0.97]"
                   >
@@ -958,7 +958,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
 
                         <div className="flex flex-wrap items-center gap-3">
                           <a
-                            href="https://github.com/kensuenjoyingthelife/aics-montalban-guidance-system/releases/download/android-latest/AICS-Report-Concern.apk"
+                            href="/aics-kalang-ba.apk"
                             download="AICS_Report_Concern.apk"
                             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-12 px-7 rounded-full bg-[#1D1D1F] dark:bg-white hover:bg-[#333336] dark:hover:bg-[#E5E5EA] text-white dark:text-[#1D1D1F] text-[15px] font-bold shadow-md transition-all duration-150 active:scale-[0.97]"
                           >
@@ -1329,7 +1329,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
               </button>
 
               <a
-                href="https://github.com/kensuenjoyingthelife/aics-montalban-guidance-system/releases/download/android-latest/AICS-Report-Concern.apk"
+                href="/aics-kalang-ba.apk"
                 download="AICS_Report_Concern.apk"
                 className="group lg:hidden inline-flex items-center justify-center gap-2.5 h-12 pl-7 pr-6 rounded-full bg-white hover:bg-[#F5F5F7] text-[#0B2259] text-[15px] font-bold shadow-[0_12px_30px_-8px_rgba(0,0,0,0.35)] transition-[transform,background] duration-150 active:scale-[0.97]"
               >
@@ -1416,7 +1416,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                     </li>
                     <li>
                       <a
-                        href="https://github.com/kensuenjoyingthelife/aics-montalban-guidance-system/releases/download/android-latest/AICS-Report-Concern.apk"
+                        href="/aics-kalang-ba.apk"
                         download="AICS_Report_Concern.apk"
                         className="hover:text-white transition-colors"
                       >
