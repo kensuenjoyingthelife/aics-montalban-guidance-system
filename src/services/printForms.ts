@@ -52,6 +52,82 @@ const longTl = (iso?: string | null) => {
   return Number.isNaN(d.getTime()) ? iso : new Intl.DateTimeFormat('fil-PH', { month: 'long', day: 'numeric', year: 'numeric' }).format(d);
 };
 const lines = (n: number) => Array.from({ length: n }, () => '<div class="line"></div>').join('');
+const formatStudentStatementBox = (raw: string): string => {
+  const text = raw.replace(/\r\n/g, '\n').trim();
+  const hasStructuredLabels = /^What happened:/im.test(text) || (/^When:/im.test(text) && /^Where:/im.test(text));
+  if (!hasStructuredLabels) {
+    return `<p class="box">${esc(text)}</p>`;
+  }
+
+  const pickSection = (labelPattern: string, stopPattern: string): string => {
+    const re = new RegExp(`(?:^|\\n)${labelPattern}\\s*([\\s\\S]*?)(?=\\n(?:${stopPattern})|$)`, 'i');
+    const m = text.match(re);
+    return m ? m[1].trim() : '';
+  };
+
+  const stopLabels = 'What happened:|When:|Where:|Who was involved(?:\\s*\\/\\s*saw it)?:|\\(Typed by the student';
+  const whatHappened = pickSection('What happened:', stopLabels);
+  const whenVal = pickSection('When:', stopLabels);
+  const whereVal = pickSection('Where:', stopLabels);
+  const whoVal = pickSection('Who was involved(?:\\s*\\/\\s*saw it)?:', stopLabels);
+  const attMatch = text.match(/\(Typed by the student[\s\S]*?\)/i);
+  const attestation = attMatch ? attMatch[0].replace(/^\(|\)$/g, '').trim() : '';
+
+  return `<table class="statement-card">
+    <tr>
+      <td colspan="3">
+        <div class="stmt-label">What happened</div>
+        <div class="stmt-value">${esc(whatHappened || '—')}</div>
+      </td>
+    </tr>
+    <tr>
+      <td style="width:28%;">
+        <div class="stmt-label">When</div>
+        <div class="stmt-value">${esc(whenVal || '—')}</div>
+      </td>
+      <td style="width:32%;">
+        <div class="stmt-label">Where</div>
+        <div class="stmt-value">${esc(whereVal || '—')}</div>
+      </td>
+      <td style="width:40%;">
+        <div class="stmt-label">Who was involved / saw it</div>
+        <div class="stmt-value">${esc(whoVal || '—')}</div>
+      </td>
+    </tr>
+    ${attestation ? `<tr><td colspan="3" class="stmt-foot">${esc(attestation)}</td></tr>` : ''}
+  </table>`;
+};
+
+const formatComplainantReportBox = (c: DisciplineCaseRecord, formatLongDate: (iso?: string | null) => string): string => {
+  const cleanNotes = (c.notes || '')
+    .replace(/\[INCIDENT:[^\]]+\]\s*/gi, '')
+    .replace(/^No notes added\.?$/i, '')
+    .trim();
+  const complainantLabel = (c.reportedBy || '').trim() || 'Guidance / Staff Intake';
+  const incidentDateLabel = formatLongDate(c.incidentDate) || '—';
+
+  return `<table class="statement-card">
+    <tr>
+      <td colspan="2">
+        <div class="stmt-label">Complaint Details / What Was Reported</div>
+        <div class="stmt-value">${esc(cleanNotes || 'No narrative recorded at intake.')}</div>
+      </td>
+    </tr>
+    <tr>
+      <td style="width:60%;">
+        <div class="stmt-label">Complainant / Filed By</div>
+        <div class="stmt-value">${esc(complainantLabel)}</div>
+      </td>
+      <td style="width:40%;">
+        <div class="stmt-label">Incident Date</div>
+        <div class="stmt-value">${esc(incidentDateLabel)}</div>
+      </td>
+    </tr>
+    <tr>
+      <td colspan="2" class="stmt-foot">Recorded at the Guidance Office · Complainant identity is protected under RA 10173 (Data Privacy Act).</td>
+    </tr>
+  </table>`;
+};
 type Sig = string | { name: string; title: string };
 export type SignRow = { name: string; title: string };
 /** the signers the last built form asked for (used to fill the editable list in the preview) */
@@ -82,7 +158,7 @@ export function defaultSignersFor(f: FormInput): SignRow[] {
 export const FORM_TITLES: Record<FormKind, [string, string]> = {
   callSlip: ['Call Slip', 'Call Slip'],
   studentStatement: ["Student's Written Explanation", 'Nakasulat na Paliwanag ng Estudyante'],
-  witnessStatement: ['Statement of Reporter / Witness', 'Salaysay ng Nag-ulat / Testigo'],
+  witnessStatement: ['Statement of Complainant / Witness', 'Salaysay ng Nag-ulat / Testigo'],
   parentLetter: ['Letter to Parent (Summons)', 'Sulat sa Magulang (Patawag)'],
   conference: ['Parent Conference Form', 'Form ng Parent Conference'],
   contract: ['Behavioral Contract', 'Behavioral Contract'],
@@ -130,7 +206,7 @@ export function buildFormHtml(f: FormInput, origin = ''): string {
     </div>
   </header>`;
   const who = `<table class="info">
-    <tr><td>Student</td><td><b>${esc(c.studentName)}</b></td><td>Student no.</td><td>${esc(c.studentNumber)}</td></tr>
+    <tr><td>Reported Student</td><td><b>${esc(c.studentName)}</b></td><td>Student no.</td><td>${esc(c.studentNumber)}</td></tr>
     <tr><td>Grade &amp; section</td><td>${esc(c.gradeSection)}</td><td>Case no.</td><td>${esc(c.caseCode)}</td></tr>
     ${parent ? `<tr><td>Parent / guardian</td><td>${esc(parent)}</td><td>Mobile</td><td>${esc(stu?.parentPhone || '')}</td></tr>` : ''}
   </table>`;
@@ -148,12 +224,12 @@ export function buildFormHtml(f: FormInput, origin = ''): string {
       <p>Write what happened in your own words. You may write in English or Filipino. You may also choose not to write anything.</p>
       <h3>My explanation</h3>${lines(16)}
       <p class="small">&#9744; I chose not to give a written explanation.</p>
-      ${sign(['Student', signer])}`;
+      ${sign(['Reported Student', signer])}`;
   } else if (f.kind === 'witnessStatement') {
-    title = 'STATEMENT OF REPORTER / WITNESS';
+    title = 'STATEMENT OF COMPLAINANT / WITNESS';
     body = `<table class="info">
       <tr><td>Name</td><td>____________________________</td><td>Grade &amp; section</td><td>________________</td></tr>
-      <tr><td>Role</td><td colspan="3">&#9744; Reported the incident &nbsp; &#9744; Affected student &nbsp; &#9744; Witness</td></tr>
+      <tr><td>Role</td><td colspan="3">&#9744; Complainant (Affected student) &nbsp; &#9744; Reported the incident &nbsp; &#9744; Witness</td></tr>
       <tr><td>Case no.</td><td>${esc(c.caseCode)}</td><td>Incident date</td><td>${esc(long(c.incidentDate))}</td></tr>
     </table>
       <h3>What I saw or experienced</h3>${lines(15)}
@@ -187,22 +263,23 @@ export function buildFormHtml(f: FormInput, origin = ''): string {
     body = `${who}
       <table class="info"><tr><td>Date &amp; time</td><td>${esc(f.when || '')}</td><td>Offense</td><td>${esc(c.offenseTitleEn)}</td></tr>
       <tr><td>Incident date</td><td>${esc(long(c.incidentDate))}</td><td>Level</td><td>${esc(c.severity)}</td></tr>
-      ${f.contactLine ? `<tr><td>Parent contact</td><td colspan="3">${esc(f.contactLine)}</td></tr>` : ''}</table>
-      <h3>Present</h3><p>☐ Parent / guardian &nbsp; ☐ Student &nbsp; ☐ Adviser &nbsp; ☐ Guidance staff &nbsp; ☐ Others: ____________</p>
+      <tr><td>Complainant</td><td${f.contactLine ? '' : ' colspan="3"'}>${esc(c.reportedBy || 'Guidance / Staff Intake')}</td>${f.contactLine ? `<td>Parent contact</td><td>${esc(f.contactLine)}</td>` : ''}</tr></table>
+      <h3>Present</h3><p>☐ Parent / guardian &nbsp; ☐ Reported Student &nbsp; ☐ Complainant &nbsp; ☐ Adviser &nbsp; ☐ Guidance staff &nbsp; ☐ Others: ________</p>
       <h3>What was discussed</h3>${lines(4)}
-      <h3>Student's side</h3>${c.explanation ? `<p class="box">${esc(c.explanation)}</p>` : lines(3)}
+      <h3>Complainant's Report</h3>${formatComplainantReportBox(c, long)}
+      <h3>Reported Student's Statement (Respondent — ${esc(c.studentName)})</h3>${c.explanation ? formatStudentStatementBox(c.explanation) : lines(3)}
       <h3>Agreements / next steps</h3>${c.decision ? `<p class="box">${esc(c.decision)}${c.sanction ? ` — Sanction: ${esc(c.sanction)}` : ''}</p>` : lines(3)}
-      ${sign(['Parent / guardian', 'Student', signer])}`;
+      ${sign(['Parent / guardian', 'Reported Student', signer])}`;
   } else if (f.kind === 'contract') {
     const promises = (f.promises || '').split('\n').map((x) => x.trim()).filter(Boolean);
     body = `${who}
       <p>I, <b>${esc(c.studentName)}</b>, understand that my behavior (<b>${esc(c.offenseTitleEn)}</b>, ${esc(long(c.incidentDate))}) is against the school rules.</p>
-      <h3>My statement</h3>${c.explanation ? `<p class="box">${esc(c.explanation)}</p>` : lines(4)}
+      <h3>Reported Student's Statement</h3>${c.explanation ? formatStudentStatementBox(c.explanation) : lines(4)}
       <p>I promise to:</p>
       <ol>${(promises.length ? promises : ['Follow the school rules and the Student Handbook.', 'Respect my teachers, classmates and school staff.', 'Report to the Guidance Office when called.']).map((p) => `<li>${esc(p)}</li>`).join('')}</ol>
       <p>I understand that if I break this contract, the school may give a heavier sanction based on the Student Handbook.</p>
       <p>Signed on ${esc(today)}.</p>
-      ${sign(['Student', 'Parent / guardian', signer])}`;
+      ${sign(['Reported Student', 'Parent / guardian', signer])}`;
   } else if (f.kind === 'kasunduan') {
     title = 'KASUNDUAN';
     const promises = (f.promises || '').split('\n').map((x) => x.trim()).filter(Boolean);
@@ -252,8 +329,10 @@ export function buildFormHtml(f: FormInput, origin = ''): string {
         ${c.appealRequestedAt ? `<tr><td>6. Appeal &amp; Due Review</td><td>Submitted by <b>${esc(c.appealBy || 'Respondent')}</b> on ${esc(long(c.appealRequestedAt))}. Ruling: <b>${esc(c.appealResult || 'Affirmed')}</b>.</td></tr>` : ''}
       </table>
 
-      <h3>II. Student's Formal Explanation &amp; Response</h3>
-      <div class="box" style="margin-bottom:12px; font-style:italic;">"${c.explanationRefused ? 'The student was accorded the opportunity to submit a written explanation and voluntarily opted not to provide one.' : c.explanation ? esc(c.explanation) : 'Statement on file in confidential case folder.'}"</div>
+      <h3>II. Reported Student's Statement &amp; Response</h3>
+      ${c.explanation && !c.explanationRefused
+        ? formatStudentStatementBox(c.explanation)
+        : `<div class="box" style="margin-bottom:12px; font-style:italic;">"${c.explanationRefused ? 'The student was accorded the opportunity to submit a written explanation and voluntarily opted not to provide one.' : 'Statement on file in confidential case folder.'}"</div>`}
 
       <h3>III. Guidance Administrative Ruling &amp; Formative Sanction</h3>
       <table class="info" style="margin-bottom:12px;">
@@ -274,7 +353,7 @@ export function buildFormHtml(f: FormInput, origin = ''): string {
         <b>STATUTORY COMPLIANCE:</b> This case was adjudicated in accordance with the <b>DepEd Child Protection Policy (DepEd Order No. 40, s. 2012)</b>, <b>Anti-Bullying Act (RA 10627)</b>, and the <b>Data Privacy Act of 2012 (RA 10173)</b>. All interventions are developmental, protective, and geared towards student rehabilitation and academic continuity.
       </div>
 
-      ${sign([signer, principalSig, 'Student', 'Parent / Guardian'])}`;
+      ${sign([signer, principalSig, 'Reported Student', 'Parent / Guardian'])}`;
   } else {
     const days = Math.max(1, Number(f.suspensionDays) || 1);
     body = `<p>${esc(today)}</p>
@@ -294,8 +373,8 @@ export function buildFormHtml(f: FormInput, origin = ''): string {
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)} — ${esc(c.studentName)}</title><style>
     @page { size: A4 portrait; margin: 10mm 12mm; }
     html, body { width: 100%; height: 100%; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #0F172A; font-size: 11px; line-height: 1.4; margin: 0; padding: 0; box-sizing: border-box; }
-    .page-container { border: 1.5px solid #0B1F4D; padding: 14px 18px; border-radius: 4px; box-sizing: border-box; page-break-inside: avoid; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #0F172A; font-size: 11px; line-height: 1.4; margin: 0; padding: 0; box-sizing: border-box; overflow-wrap: anywhere; word-break: break-word; }
+    .page-container { border: 1.5px solid #0B1F4D; padding: 14px 18px; border-radius: 4px; box-sizing: border-box; width: 100%; max-width: 100%; overflow-wrap: anywhere; page-break-inside: avoid; }
     header { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #0B1F4D; padding-bottom: 8px; margin-bottom: 10px; }
     .header-left { display: flex; align-items: center; gap: 10px; }
     header img { width: 50px; height: 50px; object-fit: cover; border-radius: 50%; }
@@ -306,11 +385,16 @@ export function buildFormHtml(f: FormInput, origin = ''): string {
     .form-badge { display: inline-block; padding: 2px 7px; font-weight: 800; font-size: 10px; background: #0B1F4D; color: #FFF; border-radius: 3px; margin-top: 3px; }
     h1 { text-align: center; font-size: 14px; font-weight: 900; text-transform: uppercase; margin: 8px 0 10px; letter-spacing: 0.5px; color: #0B1F4D; border-bottom: 1px solid #CBD5E1; padding-bottom: 4px; }
     h3 { font-size: 11px; font-weight: 800; text-transform: uppercase; color: #0B1F4D; margin: 8px 0 3px; letter-spacing: 0.2px; }
-    table.info { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 10.5px; }
-    table.info td { border: 1px solid #94A3B8; padding: 4px 7px; vertical-align: middle; }
+    table.info { width: 100%; table-layout: fixed; border-collapse: collapse; margin-bottom: 10px; font-size: 10.5px; }
+    table.info td { border: 1px solid #94A3B8; padding: 4px 7px; vertical-align: middle; overflow-wrap: anywhere; word-break: break-word; }
     table.info td:nth-child(odd) { width: 20%; background: #F1F5F9; font-weight: 800; color: #1E293B; }
     .line { border-bottom: 1px solid #94A3B8; height: 18px; }
-    .box { border: 1px solid #94A3B8; background: #F8FAFC; padding: 6px 10px; white-space: pre-wrap; font-size: 10.5px; border-radius: 3px; }
+    .box { border: 1px solid #94A3B8; background: #F8FAFC; padding: 6px 10px; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; max-width: 100%; box-sizing: border-box; font-size: 10.5px; border-radius: 3px; margin: 4px 0 8px; }
+    table.statement-card { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 4px 0 8px; background: #F8FAFC; border: 1px solid #94A3B8; }
+    table.statement-card td { border: 1px solid #94A3B8; padding: 6px 9px; vertical-align: top; overflow-wrap: anywhere; word-break: break-word; }
+    .stmt-label { font-size: 8.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.45px; color: #475569; margin-bottom: 2px; }
+    .stmt-value { font-size: 10.5px; color: #0F172A; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; line-height: 1.4; }
+    .stmt-foot { background: #F1F5F9; font-size: 9.5px; color: #475569; font-style: italic; padding: 4px 9px !important; }
     .signs { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 22px 16px; margin-top: 24px; page-break-inside: avoid; }
     .sign { flex: 0 0 calc((100% - 32px) / 3); text-align: center; font-size: 10px; }
     .sigline { border-bottom: 1.5px solid #0F172A; height: 26px; margin-bottom: 4px; }

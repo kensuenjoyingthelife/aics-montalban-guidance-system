@@ -15,7 +15,7 @@ import { usePrintInfo, recordPrint, reprintNote, printedBadgeText, staffNameFor 
 const DESC: Record<FormKind, [string, string]> = {
   callSlip: ['Pass for the student to go to the Guidance Office', 'Pase para pumunta ang estudyante sa Guidance Office'],
   studentStatement: ['Blank sheet for the student to write their side', 'Blankong papel para isulat ng estudyante ang kanyang panig'],
-  witnessStatement: ['For the reporter or a witness (confidential, office only)', 'Para sa nag-ulat o testigo (confidential, office lang)'],
+  witnessStatement: ['For the complainant or a witness (confidential, office only)', 'Para sa complainant o testigo (confidential, office lang)'],
   parentLetter: ['Formal summons letter, no offense details (for the last summons)', 'Pormal na sulat ng patawag, walang detalye ng offense (sa huling patawag)'],
   conference: ['Record of the meeting with the parent (with signatures)', 'Tala ng pag-uusap kasama ang magulang (may pirma)'],
   contract: ['What the student promises to do (English)', 'Mga pangako ng estudyante (English)'],

@@ -328,6 +328,14 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
   const [caseHistory, setCaseHistory] = useState<CaseHistoryEntry[] | null | 'loading'>('loading');
   const [caseEditing, setCaseEditing] = useState<boolean>(false);
   const [flowBusy, setFlowBusy] = useState(false);
+  // Save & Proceed: lock only this form while saving; show a "slow internet" note after 3 s
+  const [savingCase, setSavingCase] = useState(false);
+  const [slowSave, setSlowSave] = useState(false);
+  useEffect(() => {
+    if (!savingCase) { setSlowSave(false); return; }
+    const t = window.setTimeout(() => setSlowSave(true), 3000);
+    return () => window.clearTimeout(t);
+  }, [savingCase]);
   /** Student Statement Station: the case it is open for, and the case as it was before the student saved */
   const [stationCase, setStationCase] = useState<DisciplineCaseRecord | null>(null);
   const stationBefore = useRef<DisciplineCaseRecord | null>(null);
@@ -978,6 +986,34 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
   // ==========================================================================
   const handleCreateCaseReport = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingCase) return;
+    try {
+      await createCaseReportCore(e);
+    } finally {
+      setSavingCase(false);
+    }
+  };
+  const retryOffenseSaves = async (items: { name: string; num: string; patch: Parameters<typeof updateStudentOffenseInDb>[1] }[]) => {
+    const left: typeof items = [];
+    for (const it of items) if (!(await updateStudentOffenseInDb(it.num, it.patch))) left.push(it);
+    if (left.length === 0) {
+      soundFX.playSuccessCheck();
+      onTriggerToast(isTl ? ' Na-save na ang offense count. Ayos na.' : ' Offense count saved. All good.');
+    } else showOffenseFail(left);
+  };
+  const showOffenseFail = (items: { name: string; num: string; patch: Parameters<typeof updateStudentOffenseInDb>[1] }[]) => {
+    soundFX.playError();
+    const names = items.map((x) => x.name).join(', ');
+    onTriggerToast(
+      isTl
+        ? ` Na-save ang case, pero hindi na-save ang offense count ni ${names}. Mabagal o walang internet. Pindutin ang "Try again".`
+        : ` The case was saved, but the offense count of ${names} was not saved. The internet is slow or down. Press "Try again".`,
+      undefined,
+      { label: isTl ? 'Try again' : 'Try again', run: () => void retryOffenseSaves(items) }
+    );
+  };
+  const createCaseReportCore = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (selectedStudentsList.length === 0) {
       soundFX.playError();
       onTriggerToast(
@@ -1039,6 +1075,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
       confirmLabel: isTl ? 'Oo, i-save ang case' : 'Yes, save case',
     });
     if (!okCase) return;
+    setSavingCase(true);
 
     const createdCases: DisciplineCaseRecord[] = [];
     // unique, increasing case numbers (the old random number could repeat inside a group)
@@ -1057,6 +1094,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
     }
 
     const failedStudents: StudentRecord[] = [];
+    const offenseFailed: { name: string; num: string; patch: Parameters<typeof updateStudentOffenseInDb>[1] }[] = [];
     for (const [idx, stu] of selectedStudentsList.entries()) {
       const pol = policyFor(stu);
       const outcome = outcomeFor(stu, pol);
@@ -1126,12 +1164,16 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
         ? `${outcomeFor(stu, pol).severityLabel} (${pol.titleTl}) — Kailangan ang Magulang`
         : `${nextMinorCount} Minor Offense (${pol.titleTl})`;
 
-      void updateStudentOffenseInDb(stu.studentNumber, {
+      const offensePatch = {
         minor_offense_count: nextMinorCount,
         major_offense_count: nextMajorCount,
         prior_offenses_en: nextPriorEn,
         prior_offenses_tl: nextPriorTl,
-      });
+      };
+      // wait for it: the screen moves on only when the database really has the new count
+      if (!(await updateStudentOffenseInDb(stu.studentNumber, offensePatch))) {
+        offenseFailed.push({ name: stu.fullName, num: stu.studentNumber, patch: offensePatch });
+      }
 
       setStudents((prev) =>
         prev.map((item) =>
@@ -1189,6 +1231,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
             .join(', ')}) saved for ${createdCases.map((c) => c.studentName).join(', ')}! Proceed to Step 2: Call Student.`,
       undefined // no premature action
     );
+    if (offenseFailed.length > 0) window.setTimeout(() => showOffenseFail(offenseFailed), 400);
 
     setSelectedStudentNumbers([]);
     setPolicyOverride({});
@@ -1827,7 +1870,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
     };
     const rows = [
       { label: isTl ? 'Petsa' : 'Date', before: prettyDate(openCase.incidentDate), after: prettyDate(next.incidentDate) },
-      { label: isTl ? 'Nag-report' : 'Reported by', before: openCase.reportedBy, after: next.reportedBy },
+      { label: isTl ? 'Complainant (Nag-ulat)' : 'Complainant', before: openCase.reportedBy, after: next.reportedBy },
       { label: 'Notes', before: hideIncidentMarker(openCase.notes), after: hideIncidentMarker(next.notes) },
     ].filter((x) => x.before !== x.after);
     if (rows.length === 0) {
@@ -2489,12 +2532,18 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                 <button
                   type="submit"
                   data-action="save-case-top"
+                  disabled={savingCase}
+                  aria-busy={savingCase}
                   title={selectedStudentNumbers.length === 0 ? (isTl ? 'Pumili muna ng estudyante sa Step 1' : 'Pick a student in Step 1 first') : undefined}
                   className={`btn-press shrink-0 px-5 py-2.5 rounded-xl text-white text-sm font-extrabold whitespace-nowrap ${
-                    selectedStudentNumbers.length === 0 ? 'bg-[#94A8D0] cursor-not-allowed' : 'bg-[#007AFF] hover:bg-[#0062CC]'
+                    savingCase ? 'bg-[#5A8FD8] cursor-wait' : selectedStudentNumbers.length === 0 ? 'bg-[#94A8D0] cursor-not-allowed' : 'bg-[#007AFF] hover:bg-[#0062CC]'
                   }`}
                 >
-                  {selectedStudentNumbers.length === 0
+                  {savingCase
+                    ? slowSave
+                      ? isTl ? 'Mabagal ang internet, sine-save pa…' : 'Slow internet, still saving…'
+                      : isTl ? 'Sine-save…' : 'Saving…'
+                    : selectedStudentNumbers.length === 0
                     ? isTl ? 'Pumili muna ng estudyante' : 'Pick a student first'
                     : isTl ? `I-save at Ituloy (${selectedStudentNumbers.length})` : `Save & Proceed (${selectedStudentNumbers.length} student${selectedStudentNumbers.length === 1 ? '' : 's'})`}
                 </button>
@@ -2697,7 +2746,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
 
                 <div>
                   <label className="block text-xs font-bold text-[#1D1D1F] dark:text-white mb-1">
-                    {isTl ? 'Sino ang nag-report' : 'Reported by'}
+                    {isTl ? 'Complainant (Nag-ulat)' : 'Complainant'}
                   </label>
                   <input
                     type="text"
@@ -2881,7 +2930,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-[12px] font-bold uppercase tracking-wide text-[#007AFF] dark:text-[#409CFF]">
-                      {isTl ? 'Nag-report (Guidance Office lang ang nakakakita)' : 'Reported by (Guidance Office only)'}
+                      {isTl ? 'Complainant (Guidance Office lang ang nakakakita)' : 'Complainant (Guidance Office only)'}
                     </p>
                     <p className="text-[16px] font-bold text-[#1D1D1F] dark:text-white mt-0.5">{prefill.reporter.name}</p>
                     <p className="text-[13px] text-[#6E6E73] dark:text-[#A1A1A6]">
@@ -4688,11 +4737,11 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                         )}
                       </div>
                       <div className="px-4 py-3 flex items-center justify-between gap-4">
-                        <label htmlFor="edit-reported-by" className="text-[13px] text-[#6E6E73] dark:text-[#A1A1A6] shrink-0">{isTl ? 'Nag-ulat' : 'Reported by'}</label>
+                        <label htmlFor="edit-reported-by" className="text-[13px] text-[#6E6E73] dark:text-[#A1A1A6] shrink-0">{isTl ? 'Complainant (Nag-ulat)' : 'Complainant'}</label>
                         {caseEditing ? (
                           <input id="edit-reported-by" type="text" value={editReportedBy} onChange={(e) => setEditReportedBy(e.target.value)} className="h-10 w-64 max-w-full px-3 rounded-xl border border-[#E5E5EA] dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-[14px] text-[#1D1D1F] dark:text-white" />
                         ) : (
-                          <span className="text-[14px] text-[#1D1D1F] dark:text-[#F5F5F7] text-right">{openCase.reportedBy}</span>
+                          <span className="text-[14px] text-[#1D1D1F] dark:text-[#F5F5F7] text-right break-words [overflow-wrap:anywhere]">{openCase.reportedBy}</span>
                         )}
                       </div>
                       {openCaseStudent && (
@@ -4709,20 +4758,81 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                         </div>
                       )}
                       <div className="px-4 py-3 space-y-1.5">
-                        <label htmlFor="edit-notes" className="block text-[13px] text-[#6E6E73] dark:text-[#A1A1A6]">{isTl ? 'Salaysay' : 'What happened'}</label>
+                        <label htmlFor="edit-notes" className="block text-[13px] text-[#6E6E73] dark:text-[#A1A1A6]">{isTl ? 'Detalye ng Reklamo (Complainant)' : 'Complaint Details'}</label>
                         {caseEditing ? (
                           <textarea id="edit-notes" rows={3} value={editNotes} onChange={(e) => setEditNotes(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-[#E5E5EA] dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-[14px] leading-relaxed text-[#1D1D1F] dark:text-white" />
                         ) : (
-                          <p className="text-[14px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7] whitespace-pre-line">
-                            {hideIncidentMarker(openCase.notes).replace(/^No notes added.$/, '').trim() || <span className="text-[#8E8E93]">{isTl ? 'Walang naisulat na kuwento.' : 'No narrative written.'}</span>}
+                          <p className="text-[14px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7] whitespace-pre-line break-words [overflow-wrap:anywhere]">
+                            {hideIncidentMarker(openCase.notes).replace(/^No notes added.$/, '').trim() || <span className="text-[#8E8E93]">{isTl ? 'Walang naisulat na detalye.' : 'No complaint details written.'}</span>}
                           </p>
                         )}
                       </div>
                     </div>
                   </section>
 
+                  {(openCase.explanation || openCase.explanationRefused) && (
+                    <section className="space-y-2">
+                      <h4 className="px-1 text-[13px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                        {isTl ? `Paliwanag ng Inireklamo (${openCase.studentName})` : `Reported Student's Statement (${openCase.studentName})`}
+                      </h4>
+                      {openCase.explanationRefused ? (
+                        <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-white/10 px-4 py-3 text-[13px] italic text-[#6E6E73] dark:text-[#A1A1A6]">
+                          {isTl ? 'Pinili ng estudyante na huwag magbigay ng nakasulat na paliwanag.' : 'Student voluntarily opted not to submit a written explanation.'}
+                        </div>
+                      ) : (() => {
+                        const text = (openCase.explanation || '').replace(/\r\n/g, '\n').trim();
+                        const hasStructured = /^What happened:/im.test(text) || (/^When:/im.test(text) && /^Where:/im.test(text));
+                        if (!hasStructured) {
+                          return (
+                            <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-white/10 px-4 py-3 text-[14px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7] whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+                              {text}
+                            </div>
+                          );
+                        }
+                        const stopLabels = 'What happened:|When:|Where:|Who was involved(?:\\s*\\/\\s*saw it)?:|\\(Typed by the student';
+                        const pick = (label: string) => {
+                          const m = text.match(new RegExp(`(?:^|\\n)${label}\\s*([\\s\\S]*?)(?=\\n(?:${stopLabels})|$)`, 'i'));
+                          return m ? m[1].trim() : '';
+                        };
+                        const what = pick('What happened:');
+                        const whenV = pick('When:');
+                        const whereV = pick('Where:');
+                        const whoV = pick('Who was involved(?:\\s*\\/\\s*saw it)?:');
+                        const attM = text.match(/\(Typed by the student[\s\S]*?\)/i);
+                        const att = attM ? attM[0].replace(/^\(|\)$/g, '').trim() : '';
+                        return (
+                          <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-white/10 overflow-hidden divide-y divide-[#E5E5EA] dark:divide-white/10">
+                            <div className="px-4 py-3">
+                              <div className="text-[11px] font-bold uppercase tracking-wide text-[#6E6E73] dark:text-[#A1A1A6] mb-1">What happened</div>
+                              <div className="text-[14px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7] whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{what || '—'}</div>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E5EA] dark:divide-white/10">
+                              <div className="px-4 py-2.5">
+                                <div className="text-[11px] font-bold uppercase tracking-wide text-[#6E6E73] dark:text-[#A1A1A6] mb-0.5">When</div>
+                                <div className="text-[13px] text-[#1D1D1F] dark:text-[#F5F5F7] break-words [overflow-wrap:anywhere]">{whenV || '—'}</div>
+                              </div>
+                              <div className="px-4 py-2.5">
+                                <div className="text-[11px] font-bold uppercase tracking-wide text-[#6E6E73] dark:text-[#A1A1A6] mb-0.5">Where</div>
+                                <div className="text-[13px] text-[#1D1D1F] dark:text-[#F5F5F7] break-words [overflow-wrap:anywhere]">{whereV || '—'}</div>
+                              </div>
+                              <div className="px-4 py-2.5">
+                                <div className="text-[11px] font-bold uppercase tracking-wide text-[#6E6E73] dark:text-[#A1A1A6] mb-0.5">Who was involved</div>
+                                <div className="text-[13px] text-[#1D1D1F] dark:text-[#F5F5F7] break-words [overflow-wrap:anywhere]">{whoV || '—'}</div>
+                              </div>
+                            </div>
+                            {att && (
+                              <div className="px-4 py-2 bg-[#F5F5F7]/70 dark:bg-white/[0.03] text-[12px] italic text-[#6E6E73] dark:text-[#A1A1A6]">
+                                {att}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
+                    </section>
+                  )}
+
                   <section className="space-y-2">
-                    <h4 className="px-1 text-[13px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">{isTl ? 'Salaysay ng nag-ulat at testigo' : 'Reporter and witness statements'}</h4>
+                    <h4 className="px-1 text-[13px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">{isTl ? 'Salaysay ng Complainant at testigo' : 'Complainant and witness statements'}</h4>
                     <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-white/10 p-4">
                       <StatementsPanel
                         caseCode={openCase.caseCode}
@@ -4897,12 +5007,13 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                     const minor = Math.max(0, stu.minorOffenseCount - (wasMinor ? 1 : 0));
                     const major = Math.max(0, stu.majorOffenseCount - (wasEscalated ? 1 : 0));
                     setStudents((prev) => prev.map((s) => (s.studentNumber === stu.studentNumber ? { ...s, minorOffenseCount: minor, majorOffenseCount: major } : s)));
-                    void updateStudentOffenseInDb(stu.studentNumber, {
+                    const undoPatch = {
                       minor_offense_count: minor,
                       major_offense_count: major,
                       prior_offenses_en: stu.priorOffensesEn,
                       prior_offenses_tl: stu.priorOffensesTl,
-                    });
+                    };
+                    if (!(await updateStudentOffenseInDb(stu.studentNumber, undoPatch))) showOffenseFail([{ name: stu.fullName, num: stu.studentNumber, patch: undoPatch }]);
                   }
                   void insertActivityLogInDb({
                     actor: 'Guidance Associate',
