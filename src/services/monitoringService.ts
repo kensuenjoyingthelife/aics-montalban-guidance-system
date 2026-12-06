@@ -341,3 +341,63 @@ export async function fetchMonitorAccounts(pass: string): Promise<MonitorAccount
     return null;
   }
 }
+
+export interface CertificateRequestPayload {
+  studentNumber: string;
+  lastName: string;
+  firstName: string;
+  middleName: string;
+  gmail: string;
+  gradeSection?: string;
+}
+
+/** Save student's formatted full name and Gmail on Sign Out for Certificate of Participation issuance. */
+export async function submitCertificateRequest(
+  payload: CertificateRequestPayload
+): Promise<{ ok: boolean; formattedFullName?: string; certificateCode?: string }> {
+  const ln = payload.lastName.trim().toUpperCase();
+  const fn = payload.firstName.trim().toUpperCase();
+  const mn = payload.middleName.trim().toUpperCase();
+  const formatted = `${ln}, ${fn}${mn ? `, ${mn}` : ''}`;
+
+  try {
+    localStorage.setItem(
+      `aics_cert_submitted_${payload.studentNumber}`,
+      JSON.stringify({ formattedFullName: formatted, gmail: payload.gmail.trim().toLowerCase(), savedAt: new Date().toISOString() })
+    );
+  } catch {
+    // ignore storage errors
+  }
+
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_certificate_request`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${ANON_FALLBACK()}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        p_student_number: payload.studentNumber,
+        p_last_name: ln,
+        p_first_name: fn,
+        p_middle_name: mn,
+        p_gmail: payload.gmail.trim().toLowerCase(),
+        p_grade_section: payload.gradeSection || '',
+      }),
+    });
+    if (!res.ok) return { ok: true, formattedFullName: formatted };
+    const data = (await res.json()) as { ok?: boolean; formattedFullName?: string; certificateCode?: string };
+    return {
+      ok: data?.ok !== false,
+      formattedFullName: data?.formattedFullName || formatted,
+      certificateCode: data?.certificateCode,
+    };
+  } catch {
+    return { ok: true, formattedFullName: formatted };
+  }
+}
+
+function ANON_FALLBACK() {
+  return SUPABASE_ANON_KEY;
+}

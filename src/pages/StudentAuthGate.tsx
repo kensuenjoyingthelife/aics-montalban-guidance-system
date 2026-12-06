@@ -1544,8 +1544,8 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                   )}
                 </button>
 
-                {/* Cloudflare Turnstile Human & Bot Shield (Positioned below Sign In button) */}
-                <div className="flex justify-center">
+                {/* Cloudflare Turnstile Human & Bot Shield (Full-width) */}
+                <div className="w-full">
                   <CloudflareTurnstile
                     key={turnstileKey}
                     siteKey={CLOUDFLARE_SITE_KEY}

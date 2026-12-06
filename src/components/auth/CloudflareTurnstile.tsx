@@ -125,11 +125,11 @@ export const CloudflareTurnstile: React.FC<CloudflareTurnstileProps> = ({
   }, [siteKey, theme]);
 
   return (
-    <div className={`w-full my-1.5 flex items-center justify-center ${className}`}>
-      {/* Seamless Cloudflare Turnstile Box without borders or container background */}
-      <div 
-        ref={containerRef} 
-        className="w-full flex items-center justify-center overflow-hidden border-0 shadow-none bg-transparent"
+    <div className={`w-full my-1.5 block ${className}`}>
+      {/* Full-width flexible Cloudflare Turnstile widget */}
+      <div
+        ref={containerRef}
+        className="w-full block overflow-hidden border-0 shadow-none bg-transparent"
         style={{ minHeight: '65px' }}
       />
     </div>

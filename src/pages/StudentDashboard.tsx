@@ -68,6 +68,7 @@ import { PhotoRulesModal } from '../components/student/PhotoRulesModal';
 import { chatPhotoSrc, photoToDataUrl } from '../services/chatPhoto';
 import { VisitCardStudent } from '../components/student/VisitCardStudent';
 import { ReportRemovedNotice } from '../components/student/ReportRemovedNotice';
+import { submitCertificateRequest } from '../services/monitoringService';
 import { toVisit, visitIdFromBody, whenText, type VisitItem } from '../services/visitText';
 import { visitStartMs } from '../components/visits/VisitsPanel';
 import { ChristmasLights, Parol, PaskoGreeting, PaskoChip, HollySprig } from '../components/student/ChristmasDecor';
@@ -1416,6 +1417,58 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
     }
   });
   const showFirstTimeNotice = !noticeAcked;
+
+  // Sign-Out Certificate of Participation collection modal
+  const [showSignOutCertModal, setShowSignOutCertModal] = useState(false);
+  const [certLastName, setCertLastName] = useState('');
+  const [certFirstName, setCertFirstName] = useState('');
+  const [certMiddleName, setCertMiddleName] = useState('');
+  const [certGmail, setCertGmail] = useState('');
+  const [certSubmitting, setCertSubmitting] = useState(false);
+  const [certError, setCertError] = useState<string | null>(null);
+
+  const openSignOutCertFlow = () => {
+    setCertError(null);
+    // Pre-fill from existing student full name if formatted as "LAST, FIRST MIDDLE"
+    if (!certLastName && !certFirstName && user.fullName) {
+      const parts = user.fullName.split(',');
+      if (parts.length >= 2) {
+        setCertLastName(parts[0].trim().toUpperCase());
+        const rest = parts[1].trim().split(/\s+/);
+        setCertFirstName((rest[0] || '').toUpperCase());
+        setCertMiddleName(rest.slice(1).join(' ').toUpperCase());
+      }
+    }
+    setShowSignOutCertModal(true);
+  };
+
+  const handleCertSignOutSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const ln = certLastName.trim();
+    const fn = certFirstName.trim();
+    const em = certGmail.trim();
+    if (!ln || !fn) {
+      setCertError(isTl ? 'Mangyaring ilagay ang iyong Apelyido (Last Name) at Pangalan (First Name).' : 'Please enter your Last Name and First Name.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
+      setCertError(isTl ? 'Mangyaring maglagay ng wastong Gmail address.' : 'Please enter a valid Gmail address.');
+      return;
+    }
+    setCertSubmitting(true);
+    setCertError(null);
+    await submitCertificateRequest({
+      studentNumber: user.studentNumber,
+      lastName: ln,
+      firstName: fn,
+      middleName: certMiddleName.trim(),
+      gmail: em,
+      gradeSection: user.gradeSection,
+    });
+    setCertSubmitting(false);
+    setShowSignOutCertModal(false);
+    onSignOut();
+  };
   const repTone = (st: string): 'green' | 'rose' | 'amber' => (/approv|resolv/i.test(st) ? 'green' : /reject|block|declin/i.test(st) ? 'rose' : 'amber');
   const stepNames = [
     [isTl ? 'Uri ng concern' : 'Kind of concern', isTl ? 'Ano ang nangyari' : 'Pick one'],
@@ -1585,7 +1638,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                 onClick={() => {
                   soundFX.playBackspace();
                   setIsMenuOpen(false);
-                  onSignOut();
+                  openSignOutCertFlow();
                 }}
                 className="sd-row w-full !justify-center gap-2 text-[15px] font-medium text-[#FF3B30]"
               >
@@ -1604,7 +1657,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                   <p className="mt-0.5 text-[13px] text-[#6E6E73] dark:text-[#A1A1A6]">{isTl ? 'Kailangan mong mag-login ulit para makita ang mga report mo.' : 'You will need to sign in again to see your reports.'}</p>
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     <button type="button" onClick={() => setConfirmSignOut(false)} className="h-11 rounded-[12px] bg-black/[0.06] dark:bg-white/[0.1] text-[15px] font-semibold text-[#1D1D1F] dark:text-white">{isTl ? 'Huwag' : 'Cancel'}</button>
-                    <button type="button" onClick={() => { setIsMenuOpen(false); onSignOut(); }} className="h-11 rounded-[12px] bg-[#FF3B30] text-white text-[15px] font-semibold">{isTl ? 'Mag-sign out' : 'Sign out'}</button>
+                    <button type="button" onClick={() => { setIsMenuOpen(false); openSignOutCertFlow(); }} className="h-11 rounded-[12px] bg-[#FF3B30] text-white text-[15px] font-semibold">{isTl ? 'Mag-sign out' : 'Sign out'}</button>
                   </div>
                 </div>
               )}
@@ -3321,6 +3374,151 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
       {/* phones + tablets: a real app tab bar, fixed to the bottom, full width ("+ Report" in the middle) */}
       {/* Privacy & Terms (opened from the Menu or the Me tab; rendered once) */}
       <PrivacyTerms open={!!legalTab} initialTab={legalTab ?? 'privacy'} isTl={isTl} onClose={() => setLegalTab(null)} />
+
+      {/* Sign-Out Certificate of Participation Modal */}
+      {showSignOutCertModal &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[99999] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cert-signout-title"
+          >
+            <form
+              onSubmit={(e) => void handleCertSignOutSubmit(e)}
+              className="w-full sm:max-w-[520px] max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] bg-white dark:bg-[#1C1C1E] text-[#1D1D1F] dark:text-[#F5F5F7] p-6 sm:p-7 space-y-5 shadow-2xl border border-black/[0.08] dark:border-white/[0.1]"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0071E3]/10 text-[#0071E3] dark:text-[#2997FF] text-[11.5px] font-bold uppercase tracking-wider">
+                  <Shield className="w-3.5 h-3.5" />
+                  {isTl ? 'Certificate of Participation' : 'Certificate of Participation'}
+                </span>
+                <div className="inline-flex items-center p-0.5 rounded-full bg-black/[0.06] dark:bg-white/[0.1]">
+                  <button
+                    type="button"
+                    onClick={() => setLocale('en')}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer ${!isTl ? 'bg-white dark:bg-[#1E293B] text-[#1D1D1F] dark:text-white shadow-xs' : 'text-[#6E6E73] dark:text-[#A1A1A6]'}`}
+                  >
+                    ENG
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLocale('tl')}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer ${isTl ? 'bg-white dark:bg-[#1E293B] text-[#1D1D1F] dark:text-white shadow-xs' : 'text-[#6E6E73] dark:text-[#A1A1A6]'}`}
+                  >
+                    TL
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <h2 id="cert-signout-title" className="text-[22px] sm:text-[24px] font-bold tracking-tight">
+                  {isTl ? 'Bago Ka Mag-Sign Out' : 'Before You Sign Out'}
+                </h2>
+                <p className="mt-1.5 text-[14px] leading-relaxed text-[#6E6E73] dark:text-[#A1A1A6]">
+                  {isTl
+                    ? 'Kinakailangan namin ang iyong buong pangalan at Gmail address upang maipagkaloob ang iyong opisyal na Certificate of Participation bilang bahagi ng pagsubok at paggamit ng AICS Montalban Guidance System. Ipapadala namin ang iyong sertipiko sa iyong Gmail kapag handa na ito.'
+                    : 'We kindly request your full name and Gmail address so we can issue your official Certificate of Participation for using the AICS Montalban Guidance System. Your certificate will be sent directly to your Gmail once it is ready.'}
+                </p>
+              </div>
+
+              {certError && (
+                <div className="p-3 rounded-2xl bg-[#FF3B30]/10 border border-[#FF3B30]/25 text-[13px] font-semibold text-[#D70015] dark:text-[#FF6961]">
+                  {certError}
+                </div>
+              )}
+
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <label className="block">
+                    <span className="block mb-1 text-[12px] font-bold uppercase tracking-wider text-[#6E6E73] dark:text-[#A1A1A6]">
+                      Last Name *
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      placeholder="DELA CRUZ"
+                      value={certLastName}
+                      onChange={(e) => setCertLastName(e.target.value)}
+                      className="w-full h-11 px-3.5 rounded-xl bg-[#F5F5F7] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.12] text-[14px] font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-[#0071E3]"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="block mb-1 text-[12px] font-bold uppercase tracking-wider text-[#6E6E73] dark:text-[#A1A1A6]">
+                      First Name *
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      placeholder="JUAN"
+                      value={certFirstName}
+                      onChange={(e) => setCertFirstName(e.target.value)}
+                      className="w-full h-11 px-3.5 rounded-xl bg-[#F5F5F7] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.12] text-[14px] font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-[#0071E3]"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="block mb-1 text-[12px] font-bold uppercase tracking-wider text-[#6E6E73] dark:text-[#A1A1A6]">
+                      Middle Name
+                    </span>
+                    <input
+                      type="text"
+                      placeholder="SANTOS"
+                      value={certMiddleName}
+                      onChange={(e) => setCertMiddleName(e.target.value)}
+                      className="w-full h-11 px-3.5 rounded-xl bg-[#F5F5F7] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.12] text-[14px] font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-[#0071E3]"
+                    />
+                  </label>
+                </div>
+
+                {(certLastName.trim() || certFirstName.trim()) && (
+                  <div className="px-3.5 py-2.5 rounded-xl bg-[#0071E3]/[0.07] dark:bg-[#2997FF]/12 border border-[#0071E3]/20 text-[12.5px]">
+                    <span className="text-[#6E6E73] dark:text-[#A1A1A6] font-medium">
+                      {isTl ? 'Pangalan sa Sertipiko: ' : 'Name on Certificate: '}
+                    </span>
+                    <span className="font-bold text-[#0071E3] dark:text-[#2997FF]">
+                      {`${certLastName.trim().toUpperCase() || 'LAST NAME'}, ${certFirstName.trim().toUpperCase() || 'FIRST NAME'}${certMiddleName.trim() ? `, ${certMiddleName.trim().toUpperCase()}` : ''}`}
+                    </span>
+                  </div>
+                )}
+
+                <label className="block">
+                  <span className="block mb-1 text-[12px] font-bold uppercase tracking-wider text-[#6E6E73] dark:text-[#A1A1A6]">
+                    Gmail Address *
+                  </span>
+                  <input
+                    type="email"
+                    required
+                    placeholder="juan.delacruz@gmail.com"
+                    value={certGmail}
+                    onChange={(e) => setCertGmail(e.target.value)}
+                    className="w-full h-11 px-3.5 rounded-xl bg-[#F5F5F7] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.12] text-[14px] font-medium focus:outline-none focus:ring-2 focus:ring-[#0071E3]"
+                  />
+                </label>
+              </div>
+
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  disabled={certSubmitting}
+                  onClick={() => setShowSignOutCertModal(false)}
+                  className="h-11 px-5 rounded-full bg-black/[0.06] dark:bg-white/[0.1] text-[14px] font-semibold hover:bg-black/[0.1] dark:hover:bg-white/[0.16] transition-colors cursor-pointer"
+                >
+                  {isTl ? 'Kanselahin' : 'Cancel'}
+                </button>
+                <button
+                  type="submit"
+                  disabled={certSubmitting}
+                  className="h-11 px-6 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-[14px] font-semibold shadow-sm disabled:opacity-50 active:scale-[0.97] transition-all cursor-pointer"
+                >
+                  {certSubmitting
+                    ? isTl ? 'Sine-save…' : 'Saving…'
+                    : isTl ? 'I-save at Mag-Sign Out' : 'Submit & Sign Out'}
+                </button>
+              </div>
+            </form>
+          </div>,
+          document.body
+        )}
       <nav className="m-tabbar lg:hidden fixed bottom-0 inset-x-0 z-40" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }} aria-label="Sections">
         <div className="h-[58px] grid grid-cols-5 items-stretch max-w-xl mx-auto">
           {([
