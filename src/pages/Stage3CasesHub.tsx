@@ -1827,7 +1827,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
     };
     const rows = [
       { label: isTl ? 'Petsa' : 'Date', before: prettyDate(openCase.incidentDate), after: prettyDate(next.incidentDate) },
-      { label: isTl ? 'Nag-report' : 'Reported by', before: openCase.reportedBy, after: next.reportedBy },
+      { label: isTl ? 'Complainant (Nag-ulat)' : 'Complainant', before: openCase.reportedBy, after: next.reportedBy },
       { label: 'Notes', before: hideIncidentMarker(openCase.notes), after: hideIncidentMarker(next.notes) },
     ].filter((x) => x.before !== x.after);
     if (rows.length === 0) {
@@ -2697,7 +2697,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
 
                 <div>
                   <label className="block text-xs font-bold text-[#1D1D1F] dark:text-white mb-1">
-                    {isTl ? 'Sino ang nag-report' : 'Reported by'}
+                    {isTl ? 'Complainant (Nag-ulat)' : 'Complainant'}
                   </label>
                   <input
                     type="text"
@@ -2881,7 +2881,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-[12px] font-bold uppercase tracking-wide text-[#007AFF] dark:text-[#409CFF]">
-                      {isTl ? 'Nag-report (Guidance Office lang ang nakakakita)' : 'Reported by (Guidance Office only)'}
+                      {isTl ? 'Complainant (Guidance Office lang ang nakakakita)' : 'Complainant (Guidance Office only)'}
                     </p>
                     <p className="text-[16px] font-bold text-[#1D1D1F] dark:text-white mt-0.5">{prefill.reporter.name}</p>
                     <p className="text-[13px] text-[#6E6E73] dark:text-[#A1A1A6]">
@@ -4688,11 +4688,11 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                         )}
                       </div>
                       <div className="px-4 py-3 flex items-center justify-between gap-4">
-                        <label htmlFor="edit-reported-by" className="text-[13px] text-[#6E6E73] dark:text-[#A1A1A6] shrink-0">{isTl ? 'Nag-ulat' : 'Reported by'}</label>
+                        <label htmlFor="edit-reported-by" className="text-[13px] text-[#6E6E73] dark:text-[#A1A1A6] shrink-0">{isTl ? 'Complainant (Nag-ulat)' : 'Complainant'}</label>
                         {caseEditing ? (
                           <input id="edit-reported-by" type="text" value={editReportedBy} onChange={(e) => setEditReportedBy(e.target.value)} className="h-10 w-64 max-w-full px-3 rounded-xl border border-[#E5E5EA] dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-[14px] text-[#1D1D1F] dark:text-white" />
                         ) : (
-                          <span className="text-[14px] text-[#1D1D1F] dark:text-[#F5F5F7] text-right">{openCase.reportedBy}</span>
+                          <span className="text-[14px] text-[#1D1D1F] dark:text-[#F5F5F7] text-right break-words [overflow-wrap:anywhere]">{openCase.reportedBy}</span>
                         )}
                       </div>
                       {openCaseStudent && (
@@ -4709,20 +4709,81 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                         </div>
                       )}
                       <div className="px-4 py-3 space-y-1.5">
-                        <label htmlFor="edit-notes" className="block text-[13px] text-[#6E6E73] dark:text-[#A1A1A6]">{isTl ? 'Salaysay' : 'What happened'}</label>
+                        <label htmlFor="edit-notes" className="block text-[13px] text-[#6E6E73] dark:text-[#A1A1A6]">{isTl ? 'Detalye ng Reklamo (Complainant)' : 'Complaint Details'}</label>
                         {caseEditing ? (
                           <textarea id="edit-notes" rows={3} value={editNotes} onChange={(e) => setEditNotes(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-[#E5E5EA] dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-[14px] leading-relaxed text-[#1D1D1F] dark:text-white" />
                         ) : (
-                          <p className="text-[14px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7] whitespace-pre-line">
-                            {hideIncidentMarker(openCase.notes).replace(/^No notes added.$/, '').trim() || <span className="text-[#8E8E93]">{isTl ? 'Walang naisulat na kuwento.' : 'No narrative written.'}</span>}
+                          <p className="text-[14px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7] whitespace-pre-line break-words [overflow-wrap:anywhere]">
+                            {hideIncidentMarker(openCase.notes).replace(/^No notes added.$/, '').trim() || <span className="text-[#8E8E93]">{isTl ? 'Walang naisulat na detalye.' : 'No complaint details written.'}</span>}
                           </p>
                         )}
                       </div>
                     </div>
                   </section>
 
+                  {(openCase.explanation || openCase.explanationRefused) && (
+                    <section className="space-y-2">
+                      <h4 className="px-1 text-[13px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                        {isTl ? `Paliwanag ng Inireklamo (${openCase.studentName})` : `Reported Student's Statement (${openCase.studentName})`}
+                      </h4>
+                      {openCase.explanationRefused ? (
+                        <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-white/10 px-4 py-3 text-[13px] italic text-[#6E6E73] dark:text-[#A1A1A6]">
+                          {isTl ? 'Pinili ng estudyante na huwag magbigay ng nakasulat na paliwanag.' : 'Student voluntarily opted not to submit a written explanation.'}
+                        </div>
+                      ) : (() => {
+                        const text = (openCase.explanation || '').replace(/\r\n/g, '\n').trim();
+                        const hasStructured = /^What happened:/im.test(text) || (/^When:/im.test(text) && /^Where:/im.test(text));
+                        if (!hasStructured) {
+                          return (
+                            <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-white/10 px-4 py-3 text-[14px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7] whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+                              {text}
+                            </div>
+                          );
+                        }
+                        const stopLabels = 'What happened:|When:|Where:|Who was involved(?:\\s*\\/\\s*saw it)?:|\\(Typed by the student';
+                        const pick = (label: string) => {
+                          const m = text.match(new RegExp(`(?:^|\\n)${label}\\s*([\\s\\S]*?)(?=\\n(?:${stopLabels})|$)`, 'i'));
+                          return m ? m[1].trim() : '';
+                        };
+                        const what = pick('What happened:');
+                        const whenV = pick('When:');
+                        const whereV = pick('Where:');
+                        const whoV = pick('Who was involved(?:\\s*\\/\\s*saw it)?:');
+                        const attM = text.match(/\(Typed by the student[\s\S]*?\)/i);
+                        const att = attM ? attM[0].replace(/^\(|\)$/g, '').trim() : '';
+                        return (
+                          <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-white/10 overflow-hidden divide-y divide-[#E5E5EA] dark:divide-white/10">
+                            <div className="px-4 py-3">
+                              <div className="text-[11px] font-bold uppercase tracking-wide text-[#6E6E73] dark:text-[#A1A1A6] mb-1">What happened</div>
+                              <div className="text-[14px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7] whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{what || '—'}</div>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E5EA] dark:divide-white/10">
+                              <div className="px-4 py-2.5">
+                                <div className="text-[11px] font-bold uppercase tracking-wide text-[#6E6E73] dark:text-[#A1A1A6] mb-0.5">When</div>
+                                <div className="text-[13px] text-[#1D1D1F] dark:text-[#F5F5F7] break-words [overflow-wrap:anywhere]">{whenV || '—'}</div>
+                              </div>
+                              <div className="px-4 py-2.5">
+                                <div className="text-[11px] font-bold uppercase tracking-wide text-[#6E6E73] dark:text-[#A1A1A6] mb-0.5">Where</div>
+                                <div className="text-[13px] text-[#1D1D1F] dark:text-[#F5F5F7] break-words [overflow-wrap:anywhere]">{whereV || '—'}</div>
+                              </div>
+                              <div className="px-4 py-2.5">
+                                <div className="text-[11px] font-bold uppercase tracking-wide text-[#6E6E73] dark:text-[#A1A1A6] mb-0.5">Who was involved</div>
+                                <div className="text-[13px] text-[#1D1D1F] dark:text-[#F5F5F7] break-words [overflow-wrap:anywhere]">{whoV || '—'}</div>
+                              </div>
+                            </div>
+                            {att && (
+                              <div className="px-4 py-2 bg-[#F5F5F7]/70 dark:bg-white/[0.03] text-[12px] italic text-[#6E6E73] dark:text-[#A1A1A6]">
+                                {att}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
+                    </section>
+                  )}
+
                   <section className="space-y-2">
-                    <h4 className="px-1 text-[13px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">{isTl ? 'Salaysay ng nag-ulat at testigo' : 'Reporter and witness statements'}</h4>
+                    <h4 className="px-1 text-[13px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">{isTl ? 'Salaysay ng Complainant at testigo' : 'Complainant and witness statements'}</h4>
                     <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-white/10 p-4">
                       <StatementsPanel
                         caseCode={openCase.caseCode}

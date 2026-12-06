@@ -16,7 +16,7 @@ const cleanReport = (t: string) =>
     .trim();
 
 const ROLES: { k: CaseStatement['role']; en: string; tl: string }[] = [
-  { k: 'reporter', en: 'Reported it', tl: 'Nag-ulat' },
+  { k: 'reporter', en: 'Complainant', tl: 'Complainant (Nag-ulat)' },
   { k: 'affected', en: 'Affected student', tl: 'Naapektuhan' },
   { k: 'witness', en: 'Witness', tl: 'Testigo' },
 ];
@@ -88,7 +88,7 @@ export const StatementsPanel: React.FC<{
         <div data-reporter-from-report className="rounded-xl border border-[#007AFF]/25 bg-[#007AFF]/[0.05] dark:bg-[#0A84FF]/10 p-3 space-y-1.5">
           <p className="flex flex-wrap items-center gap-x-2 text-[12px] font-semibold text-[#007AFF] dark:text-[#409CFF]">
             <Lock className="w-3.5 h-3.5" aria-hidden />
-            {isTl ? 'Salaysay ng nag-ulat · mula sa student report' : "Reporter's statement · from the student report"} {report.code}
+            {isTl ? 'Salaysay ng Complainant · mula sa student report' : "Complainant's statement · from the student report"} {report.code}
           </p>
           <p className="text-[14px] font-semibold text-[#1D1D1F] dark:text-white">
             {report.studentName} <span className="font-normal text-[#6E6E73] dark:text-[#A1A1A6]">· {report.gradeSection} · {new Date(report.createdAt).toLocaleDateString(isTl ? 'fil-PH' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
@@ -109,8 +109,8 @@ export const StatementsPanel: React.FC<{
       ) : list.length === 0 && !adding ? (
         <p className="text-[13px] text-[#6E6E73] dark:text-[#A1A1A6]">
           {report
-            ? isTl ? 'Nasa report na ang salaysay ng nag-ulat. Idagdag ang ibang saksi kung mayroon (hindi sapilitan).' : "The reporter's side is in the report above. Add other witnesses if there are any (optional)."
-            : isTl ? 'Wala pang salaysay. Kunin muna ang panig ng nag-ulat at mga saksi bago ipatawag ang inireklamo (hindi sapilitan).' : 'No statements yet. Take the reporter’s and witnesses’ side first, before calling the reported student (optional).'}
+            ? isTl ? 'Nasa report na ang salaysay ng Complainant. Idagdag ang ibang saksi kung mayroon (hindi sapilitan).' : "The complainant's statement is in the report above. Add other witnesses if there are any (optional)."
+            : isTl ? 'Wala pang salaysay. Kunin muna ang pahayag ng Complainant at mga saksi bago ipatawag ang Reported Student (hindi sapilitan).' : 'No statements yet. Take the complainant’s and witnesses’ statement first, before calling the reported student (optional).'}
         </p>
       ) : (
         <ul className="space-y-2">

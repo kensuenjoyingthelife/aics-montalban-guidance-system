@@ -98,7 +98,7 @@ const SHORT_EN: Partial<Record<CaseStep, string>> = {
 /** the current step as one plain question/instruction (Golden Rule 6) */
 const STEP_QUESTION_EN: Partial<Record<CaseStep, string>> = {
   'Student Called': 'Call the student to the office',
-  Explanation: "Write the student's side",
+  Explanation: "Write the reported student's statement",
   'Schedule Conference': 'Schedule the parent conference',
   'Parent Conference Attendance': 'Did the parent come?',
   'Parent Notified': 'Did the parent come?',
@@ -644,7 +644,7 @@ export const CaseFlowPanel: React.FC<{
               {/* due process: hear the reporter and witnesses BEFORE calling the reported student */}
               <div data-step1-statements className="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-white/10 p-4 space-y-2">
                 <p className="text-[14px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                  {isTl ? 'Una: ang panig ng nag-ulat at mga saksi' : 'First: the reporter’s and witnesses’ side'}
+                  {isTl ? 'Una: ang salaysay ng Complainant at mga saksi' : 'First: the complainant’s and witnesses’ statement'}
                 </p>
                 <StatementsPanel caseCode={c.caseCode} incidentCode={c.incidentCode} isTl={isTl} onPrintBlank={onOpenPrint ? () => onOpenPrint('witnessStatement') : undefined} />
               </div>
@@ -1773,7 +1773,7 @@ export const CaseFlowPanel: React.FC<{
               <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-white/10 divide-y divide-black/[0.06] dark:divide-white/[0.06]">
                 {[
                   [
-                    isTl ? 'Panig ng estudyante' : "Student's side",
+                    isTl ? 'Paliwanag ng Reported Student' : "Reported Student's Statement",
                     c.explanationRefused ? (isTl ? 'Ayaw magbigay ng pahayag' : 'Chose not to give a statement') : c.explanation ? (isTl ? 'Naisulat' : 'Written') : '—',
                   ],
                   ...(!isMinor

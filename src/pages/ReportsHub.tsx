@@ -1055,7 +1055,7 @@ const ReportsHub: React.FC<Props> = ({ cases, appointments, followUps, staffEmai
                     [isTl ? 'Status' : 'Status', `${caseStatusWord(sel.status, isTl)}${sel.status === 'Resolved' && sel.closedAt ? ` · ${dt(sel.closedAt)}` : ''}`],
                     [isTl ? 'Antas' : 'Level', levelOf(sel.severity)],
                     [isTl ? 'Petsa ng insidente' : 'Incident date', `${dt(sel.incidentDate)}${sel.status !== 'Resolved' ? ` · ${isTl ? `${daysOpen(sel)} araw` : `${daysOpen(sel)} days`}` : ''}`],
-                    [isTl ? 'Nag-report' : 'Reported by', sel.reportedBy || '—'],
+                    [isTl ? 'Complainant (Nag-ulat)' : 'Complainant', sel.reportedBy || '—'],
                     [
                       isTl ? 'Mga conference' : 'Conferences',
                       caseApts.length === 0
