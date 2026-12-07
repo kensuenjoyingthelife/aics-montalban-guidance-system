@@ -5,7 +5,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { BarChart3, LogOut, Printer, RefreshCw, Users, Smartphone, MousePointerClick, Repeat, Timer, FileText, Monitor, Laptop, Tablet, UserPlus, Search, ChevronLeft, ChevronRight, Download, Award, Mail } from 'lucide-react';
-import { fetchUsageSummary, fetchMonitorAccounts, fetchCertificateRequests, CertificateRequestRow, MonitorAccount, UsageSummary } from '../../services/monitoringService';
+import { fetchUsageSummary, fetchMonitorAccounts, fetchCertificateRequests, fetchMonitorGradeCounts, CertificateRequestRow, MonitorGradeCount, MonitorAccount, UsageSummary } from '../../services/monitoringService';
 
 const RANGES = [1, 7, 30, 90] as const;
 const DAY_NAMES = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -217,6 +217,47 @@ const GADGET: Record<string, { label: string; icon: React.ElementType; cls: stri
   phone: { label: 'Phone', icon: Smartphone, cls: 'bg-violet-50 text-violet-700 border-violet-200' },
   computer: { label: 'Computer', icon: Laptop, cls: 'bg-sky-50 text-sky-700 border-sky-200' },
   tablet: { label: 'Tablet', icon: Tablet, cls: 'bg-teal-50 text-teal-700 border-teal-200' },
+};
+
+/** Big counts: how many Grade 11 and Grade 12 students already made an account */
+const GradeCountsCard: React.FC<{ pass: string; refreshKey: number }> = ({ pass, refreshKey }) => {
+  const [rows, setRows] = useState<MonitorGradeCount[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void fetchMonitorGradeCounts(pass).then((r) => {
+      if (!alive) return;
+      if (r) { setRows(r); setFailed(false); } else setFailed(true);
+    });
+    return () => { alive = false; };
+  }, [pass, refreshKey]);
+  const pick = (g: string) => rows?.find((r) => r.grade === g) ?? { grade: g, accounts: 0, enrolled: 0, today: 0 };
+  const total = (rows ?? []).reduce((n, r) => n + r.accounts, 0);
+  return (
+    <section id="sec-grades" aria-label="Accounts made per grade" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      {(['Grade 11', 'Grade 12'] as const).map((g) => {
+        const r = pick(g);
+        const pct = r.enrolled ? Math.round((r.accounts / r.enrolled) * 100) : 0;
+        return (
+          <div key={g} className="rounded-2xl border border-slate-200 bg-white p-5">
+            <p className="text-[14px] font-semibold text-slate-700">{g} · accounts made</p>
+            <p className="mt-1 text-[48px] font-semibold leading-none tabular-nums text-slate-900">{rows ? r.accounts : '–'}</p>
+            <p className="mt-2 text-[13px] text-slate-600">
+              {rows ? <>of {r.enrolled} students ({pct}%) · <b className="text-emerald-700">+{r.today} today</b></> : failed ? 'Hindi makuha. Pindutin ang Refresh.' : 'Loading…'}
+            </p>
+            <div className="mt-3 h-2 rounded-full bg-slate-100 overflow-hidden" aria-hidden>
+              <div className="h-full bg-sky-600 rounded-full" style={{ width: pct + '%' }} />
+            </div>
+          </div>
+        );
+      })}
+      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+        <p className="text-[14px] font-semibold text-slate-700">Total accounts</p>
+        <p className="mt-1 text-[48px] font-semibold leading-none tabular-nums text-slate-900">{rows ? total : '–'}</p>
+        <p className="mt-2 text-[13px] text-slate-600">Grade 11 + Grade 12 · updates every minute</p>
+      </div>
+    </section>
+  );
 };
 
 const NewUsersCard: React.FC<{ pass: string; refreshKey: number }> = ({ pass, refreshKey }) => {
@@ -681,6 +722,8 @@ export const UsageDashboard: React.FC<{ onLogout: () => void; pass: string }> = 
             (nagsimula ang pagbibilang noong Dec 3, 2026).
           </div>
         )}
+
+        <GradeCountsCard pass={pass} refreshKey={refreshKey} />
 
         <NewUsersCard pass={pass} refreshKey={refreshKey} />
 

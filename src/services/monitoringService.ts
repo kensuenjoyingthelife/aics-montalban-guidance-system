@@ -358,7 +358,7 @@ export async function submitCertificateRequest(
   const ln = payload.lastName.trim().toUpperCase();
   const fn = payload.firstName.trim().toUpperCase();
   const mn = payload.middleName.trim().toUpperCase();
-  const formatted = `${ln}, ${fn}${mn ? `, ${mn}` : ''}`;
+  const formatted = `${ln}, ${fn}${mn ? ` ${mn}` : ''}`;
 
   try {
     localStorage.setItem(
@@ -431,6 +431,24 @@ export async function fetchCertificateRequests(): Promise<CertificateRequestRow[
     );
     if (!res.ok) return null;
     return (await res.json()) as CertificateRequestRow[];
+  } catch {
+    return null;
+  }
+}
+
+export interface MonitorGradeCount { grade: string; accounts: number; enrolled: number; today: number }
+
+/** How many students made a portal account, per grade (counts only). The database checks the monitor password. */
+export async function fetchMonitorGradeCounts(pass: string): Promise<MonitorGradeCount[] | null> {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/monitor_grade_counts`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_pass: pass }),
+    });
+    if (!res.ok) return null;
+    const rows = (await res.json()) as MonitorGradeCount[];
+    return rows.map((r) => ({ grade: r.grade, accounts: Number(r.accounts), enrolled: Number(r.enrolled), today: Number(r.today) }));
   } catch {
     return null;
   }
