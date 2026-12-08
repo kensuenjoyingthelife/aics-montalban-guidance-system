@@ -395,7 +395,7 @@ export const StudentQuestionnairePage: React.FC<{ onExit?: () => void; signOutGa
 
               {signOutGateMode ? (
                 <div className="rounded-xl border-l-4 border-l-[#5B35D5] border border-[#5B35D5]/25 bg-[#5B35D5]/[0.06] px-4 py-3 text-[13.5px] font-semibold text-[#1E1B4B] leading-[1.7]">
-                  Please show this summary screen to the researcher for verification. Press <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-[12px] font-bold">Ctrl + R</kbd> to refresh and complete sign-out.
+                  Please show this summary screen to the researcher for verification, THANK YOU FOR YOUR PARTICIPATION
                 </div>
               ) : (
                 <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">

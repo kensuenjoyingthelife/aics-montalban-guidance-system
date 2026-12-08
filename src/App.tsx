@@ -125,6 +125,15 @@ export const App: React.FC = () => {
   const isPortalApp = !isMonitoringApp && !isStaffApp && !isSurveyApp;
   useEffect(() => { if (isPortalApp) startUsageTracking(); }, [isPortalApp]);
 
+  // Lab computers (18" monitors) show the website too big. On a computer only (not phones), open the
+  // student website a little zoomed out so more fits — like pressing Ctrl + minus once. CSS does the rest.
+  useEffect(() => {
+    const body = document.body;
+    if (isPortalApp || isSurveyApp) body.classList.add('portal-zoom');
+    else body.classList.remove('portal-zoom');
+    return () => body.classList.remove('portal-zoom');
+  }, [isPortalApp, isSurveyApp]);
+
   // Staff Session (Guidance Desktop App only)
   // Staff Desktop Session: Defaults directly to logged-in Guidance Associate in development or if remembered
   const [activeStaffSession, setActiveStaffSession] = useState<StaffDirectoryAccount | null>(() => {
