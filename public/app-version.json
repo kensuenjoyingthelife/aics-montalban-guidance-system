@@ -1,6 +1,6 @@
 {
-  "versionCode": 3,
-  "versionName": "1.2",
+  "versionCode": 4,
+  "versionName": "1.3",
   "apkUrl": "https://aicskalangba.vercel.app/aics-kalang-ba.apk",
-  "notes": "Bagong survey sa sign-out, mas mabilis na pag-save, at mga ayos sa portal."
+  "notes": "Mas malinaw na mensahe sa certificate, survey, at mga ayos sa portal."
 }

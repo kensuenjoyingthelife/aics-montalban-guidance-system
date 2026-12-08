@@ -371,8 +371,10 @@ export const StudentQuestionnairePage: React.FC<{ onExit?: () => void; signOutGa
                     Done Survey — Thank You for Your Participation!
                   </h1>
                   <p className="text-[15px] font-medium text-[#374151] leading-[1.75]">
-                    Your evaluation has been saved, and your official <b>Certificate of Participation</b> will be sent to{' '}
-                    <span className="font-bold text-[#5B35D5]">{draft.respondentEmail.trim().toLowerCase()}</span>.
+                    Your evaluation has been saved. Your <b>Certificate of Participation</b> will be emailed to{' '}
+                    <span className="font-bold text-[#5B35D5]">{draft.respondentEmail.trim().toLowerCase()}</span> once all
+                    students have finished the survey and the certificates are ready — this may take a few weeks, so please
+                    just wait for it.
                   </p>
                 </div>
               </div>
