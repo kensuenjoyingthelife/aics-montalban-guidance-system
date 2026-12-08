@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { BarChart3, LogOut, Printer, RefreshCw, Users, Smartphone, MousePointerClick, Repeat, Timer, FileText, Monitor, Laptop, Tablet, UserPlus, Search, ChevronLeft, ChevronRight, Download, Award, Mail, ClipboardList } from 'lucide-react';
 import { fetchUsageSummary, fetchMonitorAccounts, fetchCertificateRequests, fetchMonitorGradeCounts, fetchSurveyResponses, CertificateRequestRow, MonitorGradeCount, MonitorAccount, SurveyResponseRow, UsageSummary } from '../../services/monitoringService';
 import { SurveyResponsesPanel } from './SurveyResponsesPanel';
+import { BatchTrackerPanel } from './BatchTrackerPanel';
 
 const RANGES = [1, 7, 30, 90] as const;
 const DAY_NAMES = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -445,7 +446,7 @@ const AccountsList: React.FC<{ pass: string; refreshKey: number }> = ({ pass, re
 };
 
 export const UsageDashboard: React.FC<{ onLogout: () => void; pass: string }> = ({ onLogout, pass }) => {
-  const [monitorPage, setMonitorPage] = useState<'overview' | 'certificates' | 'questionnaire'>(() => {
+  const [monitorPage, setMonitorPage] = useState<'overview' | 'certificates' | 'questionnaire' | 'batches'>(() => {
     if (typeof window !== 'undefined') {
       const tab = new URLSearchParams(window.location.search).get('tab');
       if (tab === 'questionnaire' || tab === 'survey') return 'questionnaire';
@@ -605,13 +606,25 @@ export const UsageDashboard: React.FC<{ onLogout: () => void; pass: string }> = 
                 {surveyRows ? surveyRows.length : '–'}
               </span>
             </button>
+            <button
+              type="button"
+              onClick={() => setMonitorPage('batches')}
+              className={`h-9 px-4 rounded-lg text-[13.5px] font-semibold inline-flex items-center gap-2 transition-colors ${
+                monitorPage === 'batches' ? 'bg-sky-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              <Users className="w-4 h-4" />
+              <span>Batches</span>
+            </button>
           </div>
           <p className="text-[12px] text-slate-500">
             {updatedAt ? `Updated ${updatedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} · refreshes every minute` : 'Loading…'}
           </p>
         </div>
 
-        {monitorPage === 'questionnaire' ? (
+        {monitorPage === 'batches' ? (
+          <BatchTrackerPanel pass={pass} refreshKey={refreshKey} />
+        ) : monitorPage === 'questionnaire' ? (
           <SurveyResponsesPanel rows={surveyRows ?? []} />
         ) : monitorPage === 'certificates' ? (
           <div className="space-y-5">
