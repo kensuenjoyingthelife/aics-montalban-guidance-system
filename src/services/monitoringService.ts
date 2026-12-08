@@ -590,7 +590,7 @@ export async function fetchSurveyResponses(pass: string): Promise<SurveyResponse
 }
 
 export interface SurveyBatch {
-  id: number; batch_no: number; grade_level: string; quota: number;
+  id: number; batch_no: number; label: string; grade_level: string; quota: number;
   started_at: string; ended_at: string | null; status: string; submitted: number; accounts: number;
 }
 const batchHeaders = () => ({ apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' });
@@ -611,8 +611,8 @@ async function batchRpc(fn: string, pass: string, extra: Record<string, unknown>
     return { ok: d?.ok !== false, error: d?.error };
   } catch { return { ok: false, error: 'network' }; }
 }
-export const startSurveyBatch = (pass: string, batchNo: number, grade: string, quota: number) =>
-  batchRpc('monitor_batch_start', pass, { p_batch_no: batchNo, p_grade: grade, p_quota: quota });
+export const startSurveyBatch = (pass: string, label: string, grade: string, quota: number) =>
+  batchRpc('monitor_batch_start', pass, { p_label: label, p_grade: grade, p_quota: quota });
 export const markBatchDone = (pass: string, id: number) => batchRpc('monitor_batch_done', pass, { p_id: id });
 export const reopenBatch = (pass: string, id: number) => batchRpc('monitor_batch_reopen', pass, { p_id: id });
 export const deleteBatch = (pass: string, id: number) => batchRpc('monitor_batch_delete', pass, { p_id: id });
