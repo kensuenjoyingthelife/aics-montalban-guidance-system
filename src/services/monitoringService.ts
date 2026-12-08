@@ -453,3 +453,141 @@ export async function fetchMonitorGradeCounts(pass: string): Promise<MonitorGrad
     return null;
   }
 }
+
+export interface SurveyResponsePayload {
+  consent: boolean;
+  respondentName: string;
+  respondentEmail: string;
+  studentNumber?: string;
+  answers: Record<string, number>;
+  reasons?: Record<string, string>;
+  overallMean: number;
+}
+
+export interface SurveyResponseRow {
+  id: number | string;
+  consent: boolean;
+  respondent_name: string;
+  respondent_email: string;
+  student_number: string;
+  answers: Record<string, number>;
+  reasons?: Record<string, string>;
+  overall_mean: number;
+  created_at: string;
+}
+
+const LOCAL_SURVEY_STORAGE_KEY = 'aics_survey_responses_local_v1';
+
+function readLocalSurveyResponses(): SurveyResponseRow[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_SURVEY_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as SurveyResponseRow[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalSurveyResponse(row: SurveyResponseRow): void {
+  try {
+    const existing = readLocalSurveyResponses();
+    const next = [row, ...existing].slice(0, 2000);
+    localStorage.setItem(LOCAL_SURVEY_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+/** Save built-in Student Research Questionnaire response (local + Supabase RPC when deployed). */
+export async function submitSurveyResponse(payload: SurveyResponsePayload): Promise<{ ok: boolean }> {
+  const nowIso = new Date().toISOString();
+  const localRow: SurveyResponseRow = {
+    id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    consent: payload.consent,
+    respondent_name: payload.respondentName.trim(),
+    respondent_email: payload.respondentEmail.trim().toLowerCase(),
+    student_number: (payload.studentNumber || '').trim(),
+    answers: payload.answers,
+    reasons: payload.reasons ?? {},
+    overall_mean: Number(payload.overallMean.toFixed(2)),
+    created_at: nowIso,
+  };
+
+  writeLocalSurveyResponse(localRow);
+
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_survey_response`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        p_consent: localRow.consent,
+        p_respondent_name: localRow.respondent_name,
+        p_respondent_email: localRow.respondent_email,
+        p_answers: localRow.answers,
+        p_overall_mean: localRow.overall_mean,
+        p_student_number: localRow.student_number,
+        p_reasons: localRow.reasons ?? {},
+      }),
+    });
+    if (res.ok) {
+      // Remove duplicate local fallback copy once remote DB confirms insert
+      const data = (await res.json()) as { ok?: boolean; id?: number };
+      if (data?.ok && data.id) {
+        try {
+          const list = readLocalSurveyResponses().filter((r) => r.id !== localRow.id);
+          localStorage.setItem(LOCAL_SURVEY_STORAGE_KEY, JSON.stringify(list));
+        } catch {}
+      }
+    }
+  } catch {
+    // Remote table not deployed yet or offline; local copy is safely stored
+  }
+
+  return { ok: true };
+}
+
+/** Fetch all submitted Student Research Questionnaire responses (merges Supabase + local submissions). */
+export async function fetchSurveyResponses(): Promise<SurveyResponseRow[]> {
+  const localRows = readLocalSurveyResponses();
+  let remoteRows: SurveyResponseRow[] = [];
+
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/survey_responses?select=*&order=created_at.desc&limit=2000`,
+      {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        },
+      }
+    );
+    if (res.ok) {
+      const json = (await res.json()) as SurveyResponseRow[];
+      if (Array.isArray(json)) {
+        remoteRows = json.map((r) => ({
+          ...r,
+          overall_mean: Number(r.overall_mean || 0),
+          answers: r.answers && typeof r.answers === 'object' ? r.answers : {},
+        }));
+      }
+    }
+  } catch {
+    // ignore when offline or table not yet migrated
+  }
+
+  const seenKeys = new Set(
+    remoteRows.map((r) => `${r.respondent_email.toLowerCase()}|${r.created_at.slice(0, 16)}`)
+  );
+  const merged = [
+    ...remoteRows,
+    ...localRows.filter((l) => !seenKeys.has(`${l.respondent_email.toLowerCase()}|${l.created_at.slice(0, 16)}`)),
+  ];
+
+  merged.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  return merged;
+}

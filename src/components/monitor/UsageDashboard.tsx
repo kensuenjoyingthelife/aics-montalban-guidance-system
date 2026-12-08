@@ -4,8 +4,9 @@
  * what users did, devices. Charts are plain HTML/CSS (no chart library), view-only.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BarChart3, LogOut, Printer, RefreshCw, Users, Smartphone, MousePointerClick, Repeat, Timer, FileText, Monitor, Laptop, Tablet, UserPlus, Search, ChevronLeft, ChevronRight, Download, Award, Mail } from 'lucide-react';
-import { fetchUsageSummary, fetchMonitorAccounts, fetchCertificateRequests, fetchMonitorGradeCounts, CertificateRequestRow, MonitorGradeCount, MonitorAccount, UsageSummary } from '../../services/monitoringService';
+import { BarChart3, LogOut, Printer, RefreshCw, Users, Smartphone, MousePointerClick, Repeat, Timer, FileText, Monitor, Laptop, Tablet, UserPlus, Search, ChevronLeft, ChevronRight, Download, Award, Mail, ClipboardList } from 'lucide-react';
+import { fetchUsageSummary, fetchMonitorAccounts, fetchCertificateRequests, fetchMonitorGradeCounts, fetchSurveyResponses, CertificateRequestRow, MonitorGradeCount, MonitorAccount, SurveyResponseRow, UsageSummary } from '../../services/monitoringService';
+import { SurveyResponsesPanel } from './SurveyResponsesPanel';
 
 const RANGES = [1, 7, 30, 90] as const;
 const DAY_NAMES = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -444,8 +445,16 @@ const AccountsList: React.FC<{ pass: string; refreshKey: number }> = ({ pass, re
 };
 
 export const UsageDashboard: React.FC<{ onLogout: () => void; pass: string }> = ({ onLogout, pass }) => {
-  const [monitorPage, setMonitorPage] = useState<'overview' | 'certificates'>('overview');
+  const [monitorPage, setMonitorPage] = useState<'overview' | 'certificates' | 'questionnaire'>(() => {
+    if (typeof window !== 'undefined') {
+      const tab = new URLSearchParams(window.location.search).get('tab');
+      if (tab === 'questionnaire' || tab === 'survey') return 'questionnaire';
+      if (tab === 'certificates') return 'certificates';
+    }
+    return 'overview';
+  });
   const [certRows, setCertRows] = useState<CertificateRequestRow[] | null>(null);
+  const [surveyRows, setSurveyRows] = useState<SurveyResponseRow[] | null>(null);
   const [certSearch, setCertSearch] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
   const [days, setDays] = useState<(typeof RANGES)[number]>(30);
@@ -457,10 +466,15 @@ export const UsageDashboard: React.FC<{ onLogout: () => void; pass: string }> = 
   const load = useCallback(async () => {
     setLoading(true);
     setRefreshKey((k) => k + 1);
-    const [u, certs] = await Promise.all([fetchUsageSummary(days), fetchCertificateRequests()]);
+    const [u, certs, surveys] = await Promise.all([
+      fetchUsageSummary(days),
+      fetchCertificateRequests(),
+      fetchSurveyResponses(),
+    ]);
     setFailed(!u);
     if (u) setData(u);
     setCertRows(certs);
+    setSurveyRows(surveys);
     setUpdatedAt(new Date());
     setLoading(false);
   }, [days]);
@@ -468,7 +482,14 @@ export const UsageDashboard: React.FC<{ onLogout: () => void; pass: string }> = 
   useEffect(() => {
     void load();
     const t = setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 60_000);
-    return () => clearInterval(t);
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'aics_survey_responses_local_v1') void fetchSurveyResponses().then(setSurveyRows);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener('storage', onStorage);
+    };
   }, [load]);
 
   /* Every day in range, including days with no users. */
@@ -569,13 +590,30 @@ export const UsageDashboard: React.FC<{ onLogout: () => void; pass: string }> = 
                 {certRows ? certRows.length : '–'}
               </span>
             </button>
+            <button
+              type="button"
+              onClick={() => setMonitorPage('questionnaire')}
+              className={`h-9 px-4 rounded-lg text-[13.5px] font-semibold inline-flex items-center gap-2 transition-colors ${
+                monitorPage === 'questionnaire' ? 'bg-[#5B35D5] text-white' : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              <ClipboardList className="w-4 h-4" />
+              <span>Questionnaire</span>
+              <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${
+                monitorPage === 'questionnaire' ? 'bg-white/20 text-white' : 'bg-[#5B35D5]/12 text-[#5B35D5]'
+              }`}>
+                {surveyRows ? surveyRows.length : '–'}
+              </span>
+            </button>
           </div>
           <p className="text-[12px] text-slate-500">
             {updatedAt ? `Updated ${updatedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} · refreshes every minute` : 'Loading…'}
           </p>
         </div>
 
-        {monitorPage === 'certificates' ? (
+        {monitorPage === 'questionnaire' ? (
+          <SurveyResponsesPanel rows={surveyRows ?? []} />
+        ) : monitorPage === 'certificates' ? (
           <div className="space-y-5">
             {/* Summary KPIs */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">

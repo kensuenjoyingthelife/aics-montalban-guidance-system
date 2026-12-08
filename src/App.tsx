@@ -30,6 +30,7 @@ const StudentDashboard = lazy(() => import('./pages/StudentDashboard').then((m) 
 const PortalLandingPage = lazy(() => import('./portal/PortalLandingPage').then((m) => ({ default: m.PortalLandingPage })));
 const StudentPinLockScreen = lazy(() => import('./components/student/StudentPinLockScreen').then((m) => ({ default: m.StudentPinLockScreen })));
 const MonitoringApp = lazy(() => import('./pages/MonitoringApp'));
+const StudentQuestionnairePage = lazy(() => import('./pages/StudentQuestionnairePage'));
 // while a part loads: the plain app background (no flash, no spinner jump)
 const PartLoading = () => <div className="min-h-screen w-full bg-[#05112B]" aria-busy="true" />;
 
@@ -111,8 +112,17 @@ export const App: React.FC = () => {
     return queryMode === 'monitor' || hash.includes('monitor') || queryMode === 'monitoring' || hash.includes('monitoring');
   }, []);
 
-  // Usage monitor (research only): portal visits; staff app and monitor page are never counted.
-  const isPortalApp = !isMonitoringApp && !isStaffApp;
+  // Built-in Student Research Questionnaire Mode (?mode=survey / ?mode=questionnaire / #survey)
+  const isSurveyApp = useMemo<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const urlParams = new URLSearchParams(window.location.search);
+    const hash = window.location.hash.toLowerCase();
+    const queryMode = urlParams.get('mode');
+    return queryMode === 'survey' || queryMode === 'questionnaire' || queryMode === 'gform' || hash.includes('survey');
+  }, []);
+
+  // Usage monitor (research only): portal visits; staff app, monitor page, and standalone survey are never counted.
+  const isPortalApp = !isMonitoringApp && !isStaffApp && !isSurveyApp;
   useEffect(() => { if (isPortalApp) startUsageTracking(); }, [isPortalApp]);
 
   // Staff Session (Guidance Desktop App only)
@@ -231,7 +241,7 @@ export const App: React.FC = () => {
 
   return (
     <SoundProvider>
-      <ThemeProvider forceInitialLight={usageOutsidePage === 'landing'}>
+      <ThemeProvider forceInitialLight={usageOutsidePage === 'landing' || isSurveyApp}>
         <LanguageProvider>
           <ConfirmChangeProvider>
             <LoadingProvider>
@@ -242,7 +252,15 @@ export const App: React.FC = () => {
 
             <Suspense fallback={<PartLoading />}>
             {/* ROUTING BY APPLICATION TARGET (STRICTLY SEPARATED) */}
-            {isMonitoringApp ? (
+            {isSurveyApp ? (
+              /* ====================================================
+                 BUILT-IN STUDENT RESEARCH QUESTIONNAIRE (?mode=survey)
+                 ==================================================== */
+              <StudentQuestionnairePage onExit={() => {
+                window.location.search = '';
+                window.location.hash = '';
+              }} />
+            ) : isMonitoringApp ? (
               /* ====================================================
                  STANDALONE GUIDANCE MONITORING APP (usage monitor)
                  ==================================================== */
