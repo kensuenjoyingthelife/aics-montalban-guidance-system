@@ -469,7 +469,7 @@ export const UsageDashboard: React.FC<{ onLogout: () => void; pass: string }> = 
     const [u, certs, surveys] = await Promise.all([
       fetchUsageSummary(days),
       fetchCertificateRequests(),
-      fetchSurveyResponses(),
+      fetchSurveyResponses(pass),
     ]);
     setFailed(!u);
     if (u) setData(u);
@@ -477,13 +477,13 @@ export const UsageDashboard: React.FC<{ onLogout: () => void; pass: string }> = 
     setSurveyRows(surveys);
     setUpdatedAt(new Date());
     setLoading(false);
-  }, [days]);
+  }, [days, pass]);
 
   useEffect(() => {
     void load();
     const t = setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 60_000);
     const onStorage = (e: StorageEvent) => {
-      if (e.key === 'aics_survey_responses_local_v1') void fetchSurveyResponses().then(setSurveyRows);
+      if (e.key === 'aics_survey_responses_local_v1') void fetchSurveyResponses(pass).then(setSurveyRows);
     };
     window.addEventListener('storage', onStorage);
     return () => {

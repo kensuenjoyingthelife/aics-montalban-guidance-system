@@ -461,7 +461,14 @@ Deno.serve(async (req) => {
   const pass = (Deno.env.get('GMAIL_SMTP_APP_PASSWORD') || '').replace(/\s+/g, '');
   const senderName = Deno.env.get('GMAIL_SENDER_NAME') || 'AICS Montalban Guidance Office';
   if (!user || !pass) return json({ ok: false, error: 'Email is not set up on the server.' }, 500);
-  const transport = () => nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user, pass } });
+  const transport = () => nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user, pass }, connectionTimeout: 20000, greetingTimeout: 20000, socketTimeout: 25000 });
+  // send an email without making the caller wait (slow internet → the screen still moves on; the mail keeps sending in the background)
+  const sendInBackground = (opts: Record<string, unknown>) => {
+    const task = (async () => {
+      try { await transport().sendMail(opts as never); } catch (e) { console.error('background email failed:', e instanceof Error ? e.message : e); }
+    })();
+    try { (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime?.waitUntil(task); } catch { /* local dev: just let it run */ }
+  };
 
   // ---- staff: PIN + email → the server makes the 6-character code and emails it (never made in the app)
   if (p.type === 'staff-start') {
@@ -472,11 +479,8 @@ Deno.serve(async (req) => {
     const code = newOtp();
     await saveState(email, { otp_hash: await sha256(code), otp_expires_at: new Date(Date.now() + 5 * 60000).toISOString(), otp_tries: 0 });
     const tpl = buildAicsOtpEmailTemplate({ code, recipientEmail: email, locale });
-    try {
-      await transport().sendMail({ from: `"${senderName}" <${user}>`, to: email, subject: tpl.subject, html: tpl.html, text: tpl.text });
-    } catch (e) {
-      return json({ ok: false, error: 'send_failed', detail: e instanceof Error ? e.message : '' }, 502);
-    }
+    // the code is already saved; email in the background so slow internet never blocks sign-in
+    sendInBackground({ from: `"${senderName}" <${user}>`, to: email, subject: tpl.subject, html: tpl.html, text: tpl.text });
     return json({ ok: true, expiresInSec: 300 });
   }
   // ---- staff: check the code → session token (idle sign-out from Settings, 12 h at most)

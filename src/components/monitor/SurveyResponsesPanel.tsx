@@ -436,19 +436,26 @@ export const SurveyResponsesPanel: React.FC<{ rows: SurveyResponseRow[] }> = ({ 
                 </div>
               </div>
 
-              {/* All 21 Questions — Google Forms Column Charts */}
+              {/* Per-question charts — collapsed by Part so the Summary stays short (tap a Part to open) */}
+              <p className="px-1 pt-2 text-[12.5px] text-slate-500">Per-question charts · i-tap ang bawat Part para makita</p>
               {SURVEY_SECTIONS.map((sec) => (
-                <div key={sec.id} className="space-y-3.5">
-                  <div className="px-1 pt-2">
-                    {sec.partBadge && (
-                      <p className="text-[11.5px] font-extrabold uppercase tracking-wider text-[#5B35D5]">
-                        {sec.partBadge}
-                      </p>
-                    )}
-                    <h3 className="text-[16px] font-bold text-slate-900">{sec.title}</h3>
-                  </div>
+                <details key={sec.id} className="group rounded-2xl border border-slate-200 bg-white overflow-hidden">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 hover:bg-slate-50">
+                    <div>
+                      {sec.partBadge && (
+                        <p className="text-[11.5px] font-extrabold uppercase tracking-wider text-[#5B35D5]">
+                          {sec.partBadge}
+                        </p>
+                      )}
+                      <h3 className="text-[15px] font-bold text-slate-900">{sec.title}</h3>
+                    </div>
+                    <span className="shrink-0 text-[12px] font-semibold text-[#5B35D5]">
+                      <span className="group-open:hidden">Show charts ▾</span>
+                      <span className="hidden group-open:inline">Hide ▴</span>
+                    </span>
+                  </summary>
 
-                  <div className="grid grid-cols-1 gap-4">
+                  <div className="grid grid-cols-1 gap-4 p-4 pt-0 border-t border-slate-100">
                     {sec.items.map((item) => {
                       const qStat = stats.perQuestion[item.id];
                       const maxCount = Math.max(
@@ -555,7 +562,7 @@ export const SurveyResponsesPanel: React.FC<{ rows: SurveyResponseRow[] }> = ({ 
                       );
                     })}
                   </div>
-                </div>
+                </details>
               ))}
             </div>
           )}

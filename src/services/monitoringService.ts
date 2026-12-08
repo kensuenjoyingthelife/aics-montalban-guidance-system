@@ -552,20 +552,17 @@ export async function submitSurveyResponse(payload: SurveyResponsePayload): Prom
 }
 
 /** Fetch all submitted Student Research Questionnaire responses (merges Supabase + local submissions). */
-export async function fetchSurveyResponses(): Promise<SurveyResponseRow[]> {
+/** Survey responses for the monitor. The database checks the monitor password; names/emails are never public. */
+export async function fetchSurveyResponses(pass: string): Promise<SurveyResponseRow[]> {
   const localRows = readLocalSurveyResponses();
   let remoteRows: SurveyResponseRow[] = [];
 
   try {
-    const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/survey_responses?select=*&order=created_at.desc&limit=2000`,
-      {
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        },
-      }
-    );
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/monitor_survey_responses`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_pass: pass }),
+    });
     if (res.ok) {
       const json = (await res.json()) as SurveyResponseRow[];
       if (Array.isArray(json)) {
