@@ -19,7 +19,7 @@ export const BatchTrackerPanel: React.FC<{ pass: string; refreshKey: number }> =
   const [tick, setTick] = useState(0);
 
   // new-batch form
-  const [batchNo, setBatchNo] = useState('');
+  const [section, setSection] = useState('');
   const [grade, setGrade] = useState('Grade 11');
   const [quota, setQuota] = useState('');
   const [formErr, setFormErr] = useState<string | null>(null);
@@ -43,18 +43,19 @@ export const BatchTrackerPanel: React.FC<{ pass: string; refreshKey: number }> =
     };
   }, [rows]);
 
+  const batchName = (b: SurveyBatch) => b.label || `Batch ${b.batch_no}`;
   const onStart = async () => {
     setFormErr(null);
-    const n = parseInt(batchNo, 10);
+    const s = section.trim().toUpperCase();
     const q = parseInt(quota, 10);
-    if (!n || n < 1) return setFormErr('Enter a batch number (e.g. 1).');
+    if (!s) return setFormErr('Enter a section (e.g. IC2AC).');
     if (!q || q < 1) return setFormErr('Enter how many students (e.g. 20).');
-    if (active) return setFormErr('A batch is still active. Mark it “Done” before starting a new one.');
+    if (active) return setFormErr('A section is still active. Mark it “Done” before starting a new one.');
     setBusy(true);
-    const res = await startSurveyBatch(pass, n, grade, q);
+    const res = await startSurveyBatch(pass, s, grade, q);
     setBusy(false);
-    if (!res.ok) return setFormErr(res.error === 'active_exists' ? 'A batch is still active. Mark it Done first.' : 'Could not start. Please try again.');
-    setBatchNo(''); setQuota('');
+    if (!res.ok) return setFormErr(res.error === 'active_exists' ? 'A section is still active. Mark it Done first.' : 'Could not start. Please try again.');
+    setSection(''); setQuota('');
     void load();
   };
   const act = async (fn: Promise<{ ok: boolean }>) => { setBusy(true); await fn; setBusy(false); void load(); };
@@ -80,12 +81,12 @@ export const BatchTrackerPanel: React.FC<{ pass: string; refreshKey: number }> =
       {/* New batch form */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5">
         <p className="text-[14px] font-bold text-slate-800">Add a batch</p>
-        <p className="text-[12.5px] text-slate-500 mb-3">Enter the batch number, grade, and number of students. From the moment you start it, every survey submitted counts toward this batch until you mark it “Done”.</p>
-        <div className="grid grid-cols-1 sm:grid-cols-[120px_1fr_150px_auto] gap-3 items-end">
+        <p className="text-[12.5px] text-slate-500 mb-3">Enter the section, grade, and number of students. From the moment you start it, every survey submitted counts toward this section until you mark it “Done”.</p>
+        <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr_150px_auto] gap-3 items-end">
           <label className="block">
-            <span className="text-[12px] font-semibold text-slate-600 inline-flex items-center gap-1"><Hash className="w-3.5 h-3.5" />Batch #</span>
-            <input value={batchNo} onChange={(e) => setBatchNo(e.target.value.replace(/\D/g, '').slice(0, 2))} inputMode="numeric" placeholder="1"
-              className="mt-1 w-full h-10 px-3 rounded-lg border border-slate-300 text-[14px] focus:ring-2 focus:ring-sky-500 outline-none" />
+            <span className="text-[12px] font-semibold text-slate-600 inline-flex items-center gap-1"><Hash className="w-3.5 h-3.5" />Section</span>
+            <input value={section} onChange={(e) => setSection(e.target.value.replace(/[^A-Za-z0-9-]/g, '').toUpperCase().slice(0, 12))} placeholder="IC2AC"
+              className="mt-1 w-full h-10 px-3 rounded-lg border border-slate-300 text-[14px] uppercase tracking-wide focus:ring-2 focus:ring-sky-500 outline-none" />
           </label>
           <label className="block">
             <span className="text-[12px] font-semibold text-slate-600 inline-flex items-center gap-1"><GraduationCap className="w-3.5 h-3.5" />Grade level</span>
@@ -104,7 +105,7 @@ export const BatchTrackerPanel: React.FC<{ pass: string; refreshKey: number }> =
             <Play className="w-4 h-4" /> Start Batch
           </button>
         </div>
-        {active && <p className="mt-2 text-[12.5px] text-amber-700">Batch {active.batch_no} is still active. Mark it “Done” before starting a new one.</p>}
+        {active && <p className="mt-2 text-[12.5px] text-amber-700">Section {batchName(active)} is still active. Mark it “Done” before starting a new one.</p>}
         {formErr && <p className="mt-2 text-[12.5px] text-rose-600">{formErr}</p>}
       </section>
 
@@ -119,7 +120,7 @@ export const BatchTrackerPanel: React.FC<{ pass: string; refreshKey: number }> =
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <div>
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-600 text-white text-[11.5px] font-bold uppercase tracking-wider">Active now</span>
-                <p className="mt-1.5 text-[18px] font-bold text-slate-900">Batch {active.batch_no} · {active.grade_level}</p>
+                <p className="mt-1.5 text-[18px] font-bold text-slate-900">{batchName(active)} · {active.grade_level}</p>
                 <p className="text-[12.5px] text-slate-500">Started: {phTime(active.started_at)} · {durationMin(active.started_at, null)} ago</p>
               </div>
               <div className="text-right">
@@ -161,7 +162,7 @@ export const BatchTrackerPanel: React.FC<{ pass: string; refreshKey: number }> =
             <table className="w-full text-[13.5px]">
               <thead>
                 <tr className="text-left text-[11.5px] uppercase tracking-wide text-slate-500 border-b border-slate-100">
-                  <th className="px-5 py-2.5 font-semibold">Batch</th>
+                  <th className="px-5 py-2.5 font-semibold">Section</th>
                   <th className="px-3 py-2.5 font-semibold">Grade</th>
                   <th className="px-3 py-2.5 font-semibold text-center">Answered / Target</th>
                   <th className="px-3 py-2.5 font-semibold text-center">Accounts</th>
@@ -176,7 +177,7 @@ export const BatchTrackerPanel: React.FC<{ pass: string; refreshKey: number }> =
                   const over = b.quota > 0 && b.submitted > b.quota;
                   return (
                     <tr key={b.id} className="border-b border-slate-50 last:border-0">
-                      <td className="px-5 py-3 font-bold text-slate-900">Batch {b.batch_no}</td>
+                      <td className="px-5 py-3 font-bold text-slate-900">{batchName(b)}</td>
                       <td className="px-3 py-3 text-slate-600">{b.grade_level}</td>
                       <td className="px-3 py-3 text-center">
                         <span className="tabular-nums font-semibold text-slate-900">{b.submitted} / {b.quota}</span>{' '}
