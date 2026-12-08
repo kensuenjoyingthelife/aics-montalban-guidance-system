@@ -22,6 +22,7 @@ import { recordSecurityAudit } from './services/securityEngine';
 import { startUsageTracking, setUsageStudent, trackPage, trackUsage } from './services/usageTracker';
 import { applyTextSize } from './services/textSize';
 import { christmasOn, loadChristmasMode, useChristmasMode } from './config/seasonalTheme';
+import { AppUpdateBanner } from './components/student/AppUpdateBanner';
 
 // Split downloads: a student only downloads the portal; the staff desktop app is a separate file.
 const LoginGate = lazy(() => import('./pages/LoginGate').then((m) => ({ default: m.LoginGate })));
@@ -258,6 +259,7 @@ export const App: React.FC = () => {
               visible={showSplash}
               onComplete={() => setShowSplash(false)}
             />
+            {isPortalApp && <AppUpdateBanner />}
 
             <Suspense fallback={<PartLoading />}>
             {/* ROUTING BY APPLICATION TARGET (STRICTLY SEPARATED) */}
