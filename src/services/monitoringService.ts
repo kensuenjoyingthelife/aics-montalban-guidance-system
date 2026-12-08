@@ -588,3 +588,31 @@ export async function fetchSurveyResponses(pass: string): Promise<SurveyResponse
   merged.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   return merged;
 }
+
+export interface SurveyBatch {
+  id: number; batch_no: number; grade_level: string; quota: number;
+  started_at: string; ended_at: string | null; status: string; submitted: number; accounts: number;
+}
+const batchHeaders = () => ({ apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' });
+/** All batches with live submitted/accounts counts. Password-gated in the database. */
+export async function fetchSurveyBatches(pass: string): Promise<SurveyBatch[] | null> {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/monitor_batches`, { method: 'POST', headers: batchHeaders(), body: JSON.stringify({ p_pass: pass }) });
+    if (!res.ok) return null;
+    const rows = (await res.json()) as SurveyBatch[];
+    return rows.map((r) => ({ ...r, batch_no: Number(r.batch_no), quota: Number(r.quota), submitted: Number(r.submitted), accounts: Number(r.accounts) }));
+  } catch { return null; }
+}
+async function batchRpc(fn: string, pass: string, extra: Record<string, unknown>): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: batchHeaders(), body: JSON.stringify({ p_pass: pass, ...extra }) });
+    if (!res.ok) return { ok: false, error: 'network' };
+    const d = (await res.json()) as { ok?: boolean; error?: string };
+    return { ok: d?.ok !== false, error: d?.error };
+  } catch { return { ok: false, error: 'network' }; }
+}
+export const startSurveyBatch = (pass: string, batchNo: number, grade: string, quota: number) =>
+  batchRpc('monitor_batch_start', pass, { p_batch_no: batchNo, p_grade: grade, p_quota: quota });
+export const markBatchDone = (pass: string, id: number) => batchRpc('monitor_batch_done', pass, { p_id: id });
+export const reopenBatch = (pass: string, id: number) => batchRpc('monitor_batch_reopen', pass, { p_id: id });
+export const deleteBatch = (pass: string, id: number) => batchRpc('monitor_batch_delete', pass, { p_id: id });
