@@ -2207,10 +2207,16 @@ html.lite .urgent-pill::before { animation: none; }
    clearly at the normal 100% zoom. Only the content (header, main, footer) grows; the page itself stays exactly
    one screen tall. Laptops (1366x768) stay at 100% so the sign-in card still fits. */
 @media (min-width: 1500px) and (min-height: 800px) {
-  .student-portal-canvas > header, .student-portal-canvas > main, .student-portal-canvas > footer { zoom: 1.1; }
+  body:not(.portal-zoom) .student-portal-canvas > header, body:not(.portal-zoom) .student-portal-canvas > main, body:not(.portal-zoom) .student-portal-canvas > footer { zoom: 1.1; }
 }
 @media (min-width: 1700px) and (min-height: 880px) {
-  .student-portal-canvas > header, .student-portal-canvas > main, .student-portal-canvas > footer { zoom: 1.25; }
+  body:not(.portal-zoom) .student-portal-canvas > header, body:not(.portal-zoom) .student-portal-canvas > main, body:not(.portal-zoom) .student-portal-canvas > footer { zoom: 1.25; }
+}
+
+/* Lab computers (18" monitors): open the student website zoomed out, like the browser at ~75%.
+   Computers only (fine pointer) — phones and tablets keep 100%. Set by App.tsx adding .portal-zoom to <body>. */
+@media (pointer: fine) and (min-width: 900px) {
+  body.portal-zoom { zoom: 0.75; }
 }
 
 /* =============================================================================
