@@ -210,17 +210,6 @@ export const App: React.FC = () => {
     return null;
   });
 
-  // Lab computers (18" monitors): the dense signed-in dashboard is shown a little zoomed out (computer only)
-  // so more fits. The landing + Sign In / Create Account / Forgot Password pages are NOT zoomed — they are
-  // single-screen layouts and 75% made their fonts too small; they auto-fit at their natural size instead.
-  useEffect(() => {
-    const body = document.body;
-    const zoom = (isPortalApp && !!activeStudentSession) || isSurveyApp;
-    if (zoom) body.classList.add('portal-zoom');
-    else body.classList.remove('portal-zoom');
-    return () => body.classList.remove('portal-zoom');
-  }, [isPortalApp, isSurveyApp, activeStudentSession]);
-
   // Mobile App Quick PIN Lock State
   // If app is native APK and user is remembered, lock into 5-digit PIN mode by default upon reopen
   const [isPinLocked, setIsPinLocked] = useState<boolean>(() => {
