@@ -2887,3 +2887,11 @@ html:root body.capacitor-mobile, html:root body.capacitor-mobile *, html:root bo
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
+
+/* Student portal on very wide monitors (2026-12-09): the content keeps the shape of a normal 16:9 screen
+   (width up to 1.78 x height) and sits in the middle, so an ultra-wide monitor does not stretch the cards.
+   Only on screens wider than 2:1; normal 16:9 / 16:10 screens are not touched. 1366x768 is the design minimum. No zoom. */
+@media (min-width: 1024px) and (min-aspect-ratio: 2/1) {
+  .sd-canvas .sd-wrap { max-width: max(1366px, 178vh) !important; margin-left: auto !important; margin-right: auto !important; }
+  .sd-canvas .sd-rail { right: calc((100vw - max(1366px, 178vh)) / 2 + 32px) !important; }
+}

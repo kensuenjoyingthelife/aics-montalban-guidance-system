@@ -1865,7 +1865,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
       {/* Top Navigation Bar - Clean, Organized & Non-Congested Header */}
       <header className="sticky top-0 z-30 w-full sd-header !pt-1 sm:!pt-2 lg:!pt-0">
         {decor && <ChristmasLights className="absolute left-0 right-0 -bottom-[13px] h-[18px] w-full z-[1]" />}
-        <div className="relative w-full px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3 lg:py-0 lg:h-[92px] flex items-center gap-3 sm:gap-4">
+        <div className="sd-wrap relative w-full px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3 lg:py-0 lg:h-[92px] flex items-center gap-3 sm:gap-4">
           <img src="/aics-logo.jpg" alt="AICS" className="w-10 h-10 sm:w-12 sm:h-12 lg:w-[60px] lg:h-[60px] rounded-full object-cover bg-white shrink-0 ring-1 ring-black/5 shadow-sm" />
           <div className="min-w-0 flex-1 leading-tight">
             <p className="text-[14px] sm:text-[18px] lg:text-[17px] xl:text-[22px] font-bold tracking-tight text-[#0F2557] dark:text-white uppercase lg:whitespace-nowrap truncate"><span className="sm:hidden">AICS Montalban</span><span className="hidden sm:inline">Asian Institute of Computer Studies</span></p>
@@ -2028,7 +2028,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
       </AnimatePresence>
 
       {/* Main Workspace Area (Clean Responsive Vertical Flow: Compact Spacing on Mobile) */}
-      <main className="relative z-20 flex-1 w-full mx-auto px-4 pt-4 sm:px-6 space-y-5 pb-[calc(84px+env(safe-area-inset-bottom))] lg:pb-32 lg:pr-[148px] lg:max-w-none lg:px-8 lg:pt-5 lg:pb-6">
+      <main className="sd-wrap relative z-20 flex-1 w-full mx-auto px-4 pt-4 sm:px-6 space-y-5 pb-[calc(84px+env(safe-area-inset-bottom))] lg:pb-32 lg:pr-[148px] lg:max-w-none lg:px-8 lg:pt-5 lg:pb-6">
         {/* Navigation Tabs (Hidden on Mobile < 768px because everything is neatly in the Right Menu Drawer) */}
         {/* TAB 1: SUBMIT REPORT (Compact, Responsive Padding) */}
         {activeTab === 'home' && (() => {
@@ -2178,7 +2178,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
           );
         })()}
         {activeTab === 'home' && (
-          <div className="hidden lg:grid lg:!mt-0 grid-cols-2 lg:grid-cols-4 lg:grid-rows-[1fr_1fr_auto] gap-4 pt-2 lg:pt-0 lg:h-[calc(var(--sd-vh,100dvh)-138px)]">
+          <div className="sd-home hidden lg:grid lg:!mt-0 grid-cols-2 lg:grid-cols-4 lg:grid-rows-[1fr_1fr_auto] gap-4 pt-2 lg:pt-0 lg:h-[calc(var(--sd-vh,100dvh)-138px)]">
             
             {/* hero: clock widget + the one main action */}
             <div className={`lg-card lg-widget relative overflow-hidden col-span-2 lg:row-span-2 p-3 sm:p-3.5 ${decor ? 'pt-7 sm:pt-7' : ''} flex flex-col gap-3 lg:min-h-0`}>
@@ -3472,7 +3472,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
 
       {/* Footer (Messenger-Style Clean: hidden on mobile phones so keyboard never pushes or squishes it) */}
       {/* website: standing rail on the right edge, tabs spread from top to bottom (uses the free side space) */}
-      <nav className="hidden lg:flex fixed right-8 top-[112px] bottom-6 z-40 w-[92px] flex-col items-center gap-4" aria-label="Sections">
+      <nav className="sd-rail hidden lg:flex fixed right-8 top-[112px] bottom-6 z-40 w-[92px] flex-col items-center gap-4" aria-label="Sections">
         <div className="lg-capsule flex-1 w-full flex flex-col items-center justify-evenly py-3 rounded-[46px]">
           {([
             ['home', HomeIcon, 'Home'],
