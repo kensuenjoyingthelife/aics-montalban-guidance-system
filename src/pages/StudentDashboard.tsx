@@ -230,21 +230,21 @@ const HeroClock: React.FC<{ isTl: boolean }> = ({ isTl }) => {
   return (
     <div className="flex-1 min-h-0 grid grid-cols-2 lg:grid-rows-[minmax(0,1fr)_auto] gap-3">
       {/* clock tile */}
-      <div className="hidden lg:flex rounded-[30px] bg-white/95 shadow-[0_12px_30px_-14px_rgba(8,20,60,0.6)] items-center justify-center p-3 min-h-[150px]">
-        <div className="w-full max-w-[260px] aspect-square"><AnalogClock now={now} /></div>
+      <div className="hidden lg:flex min-h-0 rounded-[30px] bg-white/95 shadow-[0_12px_30px_-14px_rgba(8,20,60,0.6)] items-center justify-center p-[3cqmin] overflow-hidden">
+        <div className="h-full max-h-full max-w-full aspect-square"><AnalogClock now={now} /></div>
       </div>
       {/* date tile */}
-      <div className="col-span-2 lg:col-span-1 rounded-[22px] lg:rounded-[30px] lg:wg-glass px-1 lg:p-5 xl:p-6 flex flex-row items-baseline gap-2 lg:flex-col lg:items-start lg:justify-between lg:min-h-[150px] text-white">
-        <p className="text-[20px] lg:text-[44px] xl:text-[64px] leading-none font-semibold lg:font-bold tracking-tight">{wd}<span className="lg:hidden">,</span></p>
-        <p className="order-3 lg:order-none text-[20px] lg:text-[96px] xl:text-[140px] leading-none lg:leading-[0.85] font-semibold lg:font-bold tracking-tight tabular-nums">{day}</p>
-        <p className="order-2 lg:order-none text-[20px] lg:text-[30px] xl:text-[40px] leading-none font-semibold text-white/90">{mon}</p>
+      <div className="col-span-2 lg:col-span-1 rounded-[22px] lg:rounded-[30px] lg:wg-glass px-1 lg:p-[4cqmin] flex flex-row items-baseline gap-2 lg:flex-col lg:items-start lg:justify-between lg:min-h-0 lg:overflow-hidden text-white">
+        <p className="text-[20px] lg:text-[min(9cqh,6.5cqw)] leading-none font-semibold lg:font-bold tracking-tight">{wd}<span className="lg:hidden">,</span></p>
+        <p className="order-3 lg:order-none text-[20px] lg:text-[min(26cqh,16cqw)] leading-none lg:leading-[0.85] font-semibold lg:font-bold tracking-tight tabular-nums">{day}</p>
+        <p className="order-2 lg:order-none text-[20px] lg:text-[min(6.5cqh,4.5cqw)] leading-none font-semibold text-white/90">{mon}</p>
       </div>
       {/* digital time tile */}
-      <div className="col-span-2 rounded-[22px] lg:rounded-[30px] wg-glass px-5 sm:px-7 py-3 lg:py-4 flex items-end justify-between gap-3">
-        <p className="text-[40px] lg:text-[64px] xl:text-[88px] leading-none font-semibold tracking-tight text-white tabular-nums">
-          {hms}<span className="ml-2 text-[18px] xl:text-[26px] font-semibold">{ampm}</span>
+      <div className="col-span-2 rounded-[22px] lg:rounded-[30px] wg-glass px-5 sm:px-7 lg:px-[4cqmin] py-3 lg:py-[2.5cqh] flex items-end justify-between gap-3">
+        <p className="text-[40px] lg:text-[min(14cqh,11cqw)] leading-none font-semibold tracking-tight text-white tabular-nums">
+          {hms}<span className="ml-2 text-[18px] lg:text-[min(4.5cqh,3.2cqw)] font-semibold">{ampm}</span>
         </p>
-        <p className="pb-1 text-[12px] xl:text-[14px] font-semibold text-white/80 text-right leading-tight">{isTl ? 'Oras sa' : 'Philippine'}<br />{isTl ? 'Pilipinas' : 'time'}</p>
+        <p className="pb-1 text-[12px] lg:text-[clamp(11px,2.6cqh,15px)] font-semibold text-white/80 text-right leading-tight">{isTl ? 'Oras sa' : 'Philippine'}<br />{isTl ? 'Pilipinas' : 'time'}</p>
       </div>
     </div>
   );
@@ -2184,7 +2184,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
             <div className={`lg-card lg-widget relative overflow-hidden col-span-2 lg:row-span-2 p-3 sm:p-3.5 ${decor ? 'pt-7 sm:pt-7' : ''} flex flex-col gap-3 lg:min-h-0`}>
               <span aria-hidden className="wg-blob wg-b1" /><span aria-hidden className="wg-blob wg-b2" /><span aria-hidden className="wg-blob wg-b3" />
               {decor && <ChristmasLights className="absolute z-[2] top-0 left-4 right-4 h-6 w-[calc(100%-2rem)]" />}
-              <div className="relative flex-1 min-h-0 flex flex-col"><HeroClock isTl={isTl} /></div>
+              <div className="relative flex-1 min-h-0 flex flex-col lg:[container-type:size]"><HeroClock isTl={isTl} /></div>
               <button type="button" onClick={() => goTab('submit')} className="relative wg-glass flex items-center gap-3 px-5 h-14 w-full rounded-[22px] text-left active:scale-[0.99] transition-transform duration-150">
                 <span className="flex-1 text-[15px] text-white/85">{isTl ? 'May gusto ka bang i-report?' : 'Something to report? Start here'}</span>
                 <span className="w-9 h-9 rounded-full bg-white text-[#2563EB] flex items-center justify-center"><Plus className="w-5 h-5" strokeWidth={2.4} /></span>
