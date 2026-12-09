@@ -2203,21 +2203,9 @@ html.lite .urgent-pill::before { animation: none; }
 /* timeline: finished segment glows blue → cyan */
 .tl-done { background: linear-gradient(90deg, #2563EB, #22D3EE); }
 
-/* Student portal (website): on big screens show the content as if the browser were at 125%, so it reads
-   clearly at the normal 100% zoom. Only the content (header, main, footer) grows; the page itself stays exactly
-   one screen tall. Laptops (1366x768) stay at 100% so the sign-in card still fits. */
-@media (min-width: 1500px) and (min-height: 800px) {
-  body:not(.portal-zoom) .student-portal-canvas > header, body:not(.portal-zoom) .student-portal-canvas > main, body:not(.portal-zoom) .student-portal-canvas > footer { zoom: 1.1; }
-}
-@media (min-width: 1700px) and (min-height: 880px) {
-  body:not(.portal-zoom) .student-portal-canvas > header, body:not(.portal-zoom) .student-portal-canvas > main, body:not(.portal-zoom) .student-portal-canvas > footer { zoom: 1.25; }
-}
-
-/* Lab computers (18" monitors): open the student website zoomed out, like the browser at ~75%.
-   Computers only (fine pointer) — phones and tablets keep 100%. Set by App.tsx adding .portal-zoom to <body>. */
-@media (pointer: fine) and (min-width: 900px) {
-  body.portal-zoom { zoom: 0.75; }
-}
+/* Student portal (website): no page-zoom scaling. Pages render at their natural, responsive 100% size so
+   they fit 1366x768, read clearly on any monitor, and leave no empty space at the bottom. (Earlier 1.1/1.25
+   upscales and a 0.75 lab zoom were removed 2026-12-09 because they caused tiny fonts and bottom white space.) */
 
 /* =============================================================================
    STUDENT DASHBOARD (web + mobile) — same surfaces as the desktop app (AGENTS.md §2):
