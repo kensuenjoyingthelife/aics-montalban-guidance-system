@@ -126,15 +126,6 @@ export const App: React.FC = () => {
   const isPortalApp = !isMonitoringApp && !isStaffApp && !isSurveyApp;
   useEffect(() => { if (isPortalApp) startUsageTracking(); }, [isPortalApp]);
 
-  // Lab computers (18" monitors) show the website too big. On a computer only (not phones), open the
-  // student website a little zoomed out so more fits — like pressing Ctrl + minus once. CSS does the rest.
-  useEffect(() => {
-    const body = document.body;
-    if (isPortalApp || isSurveyApp) body.classList.add('portal-zoom');
-    else body.classList.remove('portal-zoom');
-    return () => body.classList.remove('portal-zoom');
-  }, [isPortalApp, isSurveyApp]);
-
   // Staff Session (Guidance Desktop App only)
   // Staff Desktop Session: Defaults directly to logged-in Guidance Associate in development or if remembered
   const [activeStaffSession, setActiveStaffSession] = useState<StaffDirectoryAccount | null>(() => {
@@ -218,6 +209,17 @@ export const App: React.FC = () => {
     } catch {}
     return null;
   });
+
+  // Lab computers (18" monitors): the dense signed-in dashboard is shown a little zoomed out (computer only)
+  // so more fits. The landing + Sign In / Create Account / Forgot Password pages are NOT zoomed — they are
+  // single-screen layouts and 75% made their fonts too small; they auto-fit at their natural size instead.
+  useEffect(() => {
+    const body = document.body;
+    const zoom = (isPortalApp && !!activeStudentSession) || isSurveyApp;
+    if (zoom) body.classList.add('portal-zoom');
+    else body.classList.remove('portal-zoom');
+    return () => body.classList.remove('portal-zoom');
+  }, [isPortalApp, isSurveyApp, activeStudentSession]);
 
   // Mobile App Quick PIN Lock State
   // If app is native APK and user is remembered, lock into 5-digit PIN mode by default upon reopen
