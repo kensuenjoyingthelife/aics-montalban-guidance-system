@@ -48,6 +48,17 @@ import {
 import { buildConferenceSms, findSensitiveWords, sendParentMessage, dateTl, Channel } from '../services/parentComms';
 import { smsInfo } from '../services/smsText';
 import { SortControl, SortKey, loadSort, saveSort, timeOf, addedLabel } from '../components/ui/SortControl';
+
+/** A send error in plain words + how to fix it (the raw text stays in the tooltip for the admin). */
+function plainSendError(err: string, isTl: boolean): string {
+  if (/535|BadCredentials|Username and Password not accepted|Invalid login/i.test(err))
+    return isTl ? 'Hindi naipadala ang email: tinanggihan ng Gmail ang login ng office account. Ipa-check sa admin ang Gmail app password (Supabase › Edge Function secrets).' : 'Email not sent: Gmail refused the office account sign-in. Ask the admin to check the Gmail app password (Supabase › Edge Function secrets).';
+  if (/not set up|not_configured|No SMS service/i.test(err))
+    return isTl ? 'Hindi naipadala: wala pang SMS service. Tawagan muna ang magulang.' : 'Not sent: no SMS service is set up yet. Call the parent instead.';
+  if (/network|fetch|timeout|offline/i.test(err))
+    return isTl ? 'Hindi naipadala: walang internet. Subukan ulit kapag may connection.' : 'Not sent: no internet connection. Try again when online.';
+  return err.replace(/https?:\/\/\S+/g, '').slice(0, 140);
+}
 import { Legend } from '../components/ui/Charts';
 
 export type ParentsTab = 'schedule' | 'conferences' | 'followups' | 'messages';
@@ -168,8 +179,8 @@ export const ParentsHub: React.FC<ParentsHubProps> = ({
     return {
       textEn: `${days}, ${start} - ${end} (${mins} mins/slot)`,
       textTl: `${days}, ${start} - ${end} (${mins} minuto bawat slot)`,
-      fullEn: `${days}, ${start} to ${end}`,
-      fullTl: `${days}, ${start} hanggang ${end}`,
+      fullEn: officeHoursText(false),
+      fullTl: officeHoursText(true),
     };
   }, [cfg.officeHours]);
 
@@ -189,7 +200,9 @@ export const ParentsHub: React.FC<ParentsHubProps> = ({
           isOpenCase(a.caseId) &&
           !appointments.some((sub) => sub.rescheduledFrom === a.id) &&
           // a new date was already picked (e.g. from Due Process step 4): the no-show is handled
-          !appointments.some((sub) => sub.caseId === a.caseId && sub.status === 'Scheduled' && sub.date >= a.date && sub.id !== a.id)
+          !appointments.some((sub) => sub.caseId === a.caseId && sub.status === 'Scheduled' && sub.date >= a.date && sub.id !== a.id) &&
+          // the parent already came on that day or later (e.g. arrived late and was marked Attended): nothing to reschedule
+          !appointments.some((sub) => sub.caseId === a.caseId && sub.status === 'Attended' && sub.date >= a.date && sub.id !== a.id)
       )
       .sort(byDateTime)
       .forEach((a) => latest.set(a.caseId, a));
@@ -406,7 +419,10 @@ export const ParentsHub: React.FC<ParentsHubProps> = ({
   const btn = 'px-3.5 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap';
   const subtleBtn = `${btn} saas-card-subtle hover:border-[#007AFF] text-[#1D1D1F] dark:text-white`;
 
-  const confRow = (a: ParentAppointmentItem, showActions = true) => {
+  const confRow = (a: ParentAppointmentItem, showActionsIn = true) => {
+    // a missed conference the parent made up for later (same case, marked Attended on that day or after): nothing left to do
+    const cameLater = a.status === 'Did Not Attend' && appointments.some((x) => x.caseId === a.caseId && x.id !== a.id && x.status === 'Attended' && x.date >= a.date);
+    const showActions = showActionsIn && !cameLater;
     const isPastDay = a.date < today;
     const noShows = noShowsByCase.get(a.caseId) ?? 0;
     return (
@@ -430,6 +446,7 @@ export const ParentsHub: React.FC<ParentsHubProps> = ({
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               {statusPill(a)}
+              {cameLater && pill(isTl ? 'Dumalo rin pagkatapos' : 'Parent came later', 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300')}
               {a.status === 'Scheduled' &&
                 (a.noticeReceived
                   ? pill(isTl ? ' Alam na ng magulang' : ' Parent knows', 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300')
@@ -1025,7 +1042,7 @@ export const ParentsHub: React.FC<ParentsHubProps> = ({
                       {m.channel === 'gmail' ? ` Email · ${m.email}` : m.channel === 'sms-phone' ? ` ${isTl ? 'Text mula sa sariling phone' : 'Text from own phone'} · ${m.phone}` : m.channel === 'sms' ? ` SMS · ${m.phone}` : `${m.channel} · ${m.phone} ${m.email}`}
                       {m.kind ? ` · ${m.kind === 'reminder' ? (isTl ? 'paalala' : 'reminder') : m.kind === 'reschedule' ? (isTl ? 'paglipat' : 'reschedule') : isTl ? 'abiso' : 'notice'}` : ''} · {prettyWhen(m.when)}
                     </p>
-                    {!okSent && m.error && <p className="text-[11px] text-rose-600 dark:text-rose-400 mt-0.5">{m.error}</p>}
+                    {!okSent && m.error && <p title={m.error} className="text-[11px] text-rose-600 dark:text-rose-400 mt-0.5">{plainSendError(m.error, isTl)}</p>}
                   </div>
                   <div className="flex items-center gap-2">
                     {okSent
@@ -1217,8 +1234,8 @@ const ScheduleWindow: React.FC<{
     return {
       textEn: `${days}, ${start} - ${end} (${mins} mins/slot)`,
       textTl: `${days}, ${start} - ${end} (${mins} minuto bawat slot)`,
-      fullEn: `${days}, ${start} to ${end}`,
-      fullTl: `${days}, ${start} hanggang ${end}`,
+      fullEn: officeHoursText(false),
+      fullTl: officeHoursText(true),
     };
   }, [cfg.officeHours]);
 
@@ -1760,7 +1777,8 @@ const ScheduleWindow: React.FC<{
               <p className="text-[11px] text-[#6E6E73] dark:text-[#A1A1A6]">
                 {(() => {
                   const i = smsInfo(message);
-                  const base = isTl ? `Filipino · ${i.length} letra · ${i.parts} SMS · walang detalye ng offense` : `Filipino · ${i.length} letters · ${i.parts} SMS · no offense details`;
+                  const lang = cfg.smsTemplates.language === 'en' ? 'English' : 'Filipino';
+                  const base = isTl ? `${lang} · ${i.length} letra · ${i.parts} SMS · walang detalye ng offense` : `${lang} · ${i.length} letters · ${i.parts} SMS · no offense details`;
                   return i.parts > 1 || i.unicode
                     ? `${base} — ${isTl ? ` ${i.parts} SMS ang singil${i.unicode ? `; may espesyal na simbolo (${i.badChars.join(' ')})` : ''}. Paikliin para 1 SMS lang.` : ` costs ${i.parts} SMS${i.unicode ? `; special symbol (${i.badChars.join(' ')})` : ''}. Shorten it to 1 SMS.`}`
                     : base;

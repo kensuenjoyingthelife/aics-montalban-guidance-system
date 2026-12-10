@@ -54,7 +54,7 @@ export const VisitsPanel: React.FC<{
   const btn = 'h-9 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]';
   const row = (v: VisitRow, actions: React.ReactNode) => (
     <div key={v.id} className="flex flex-wrap items-center gap-3 px-4 py-3 rounded-xl bg-white dark:bg-[#1C1C1E] shadow-[0_0_0_0.5px_rgb(15_23_42/0.1)]" data-visit-row={v.id}>
-      <button type="button" onClick={() => onOpenChat(v.concernId)} className="min-w-0 flex-1 text-left group" title={isTl ? 'Buksan ang chat ng report' : 'Open the report chat'}>
+      <button type="button" onClick={() => onOpenChat(v.concernId)} className="min-w-0 flex-1 text-left group" title={isTl ? 'Buksan ang chat ng concern' : 'Open the concern chat'}>
         <p className="text-[14px] font-semibold text-[#1D1D1F] dark:text-white group-hover:text-[#007AFF] truncate">
           {v.studentName} <span className="font-normal text-[#8E8E93]">#{v.studentNumber}</span>
         </p>
@@ -84,8 +84,8 @@ export const VisitsPanel: React.FC<{
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[13px] text-[#6E6E73] dark:text-[#A1A1A6] max-w-[560px]">
           {isTl
-            ? 'Mga estudyanteng pinapapunta sa office. Para magpadala ng bago: buksan ang chat ng report, tapos pindutin ang "Papuntahin sa office".'
-            : 'Students asked to visit the office. To send a new one: open the report chat, then press "Ask to visit the office".'}
+            ? 'Mga estudyanteng pinapapunta sa office. Para magpadala ng bago: buksan ang chat ng concern, tapos pindutin ang "Papuntahin sa office".'
+            : 'Students asked to visit the office. To send a new one: open the concern chat, then press "Ask to visit the office".'}
         </p>
         <label className="relative">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#8E8E93]" aria-hidden />

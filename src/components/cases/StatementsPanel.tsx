@@ -88,7 +88,7 @@ export const StatementsPanel: React.FC<{
         <div data-reporter-from-report className="rounded-xl border border-[#007AFF]/25 bg-[#007AFF]/[0.05] dark:bg-[#0A84FF]/10 p-3 space-y-1.5">
           <p className="flex flex-wrap items-center gap-x-2 text-[12px] font-semibold text-[#007AFF] dark:text-[#409CFF]">
             <Lock className="w-3.5 h-3.5" aria-hidden />
-            {isTl ? 'Salaysay ng Complainant · mula sa student report' : "Complainant's statement · from the student report"} {report.code}
+            {isTl ? 'Salaysay ng Complainant · mula sa concern ng estudyante' : "Complainant's statement · from the student concern"} {report.code}
           </p>
           <p className="text-[14px] font-semibold text-[#1D1D1F] dark:text-white">
             {report.studentName} <span className="font-normal text-[#6E6E73] dark:text-[#A1A1A6]">· {report.gradeSection} · {new Date(report.createdAt).toLocaleDateString(isTl ? 'fil-PH' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>

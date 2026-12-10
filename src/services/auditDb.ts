@@ -75,9 +75,9 @@ export const TABLE_WORDS: Record<string, [string, string]> = {
   portal_accounts: ['Student account', 'Account ng estudyante'],
   counselor_referrals: ['Counselor list', 'Listahan ng counselor'],
   app_settings: ['Setting', 'Setting'],
-  confiscated_ids: ['ID hold', 'ID hold'],
   contact_logs: ['Call / contact', 'Tawag / contact'],
   shs_sections: ['Section', 'Section'],
+  student_visits: ['Student visit', 'Pagbisita ng estudyante'],
 };
 
 const FIELD_WORDS: Record<string, [string, string]> = {
@@ -135,6 +135,10 @@ const FIELD_WORDS: Record<string, [string, string]> = {
   result: ['Result', 'Resulta'],
   note: ['Note', 'Tala'],
   deactivated_reason: ['Reason', 'Dahilan'],
+  lang: ['Language', 'Wika'],
+  reason_key: ['Reason', 'Dahilan'],
+  history: ['History', 'Kasaysayan'],
+  moved_count: ['Times moved', 'Ilang beses inilipat'],
 };
 /** never shown: technical or duplicated fields */
 const HIDDEN = new Set([
@@ -152,8 +156,13 @@ export const fieldWord = (k: string, tl: boolean) => {
 export function showValue(v: unknown, tl: boolean): string {
   if (v === null || v === undefined || v === '') return tl ? '(wala)' : '(empty)';
   if (typeof v === 'boolean') return v ? (tl ? 'Oo' : 'Yes') : tl ? 'Hindi' : 'No';
-  if (Array.isArray(v)) return v.join(', ') || (tl ? '(wala)' : '(empty)');
-  if (typeof v === 'object') return JSON.stringify(v);
+  if (Array.isArray(v)) return v.map((x) => showValue(x, tl)).join('; ') || (tl ? '(wala)' : '(empty)');
+  if (typeof v === 'object') {
+    // history steps like { what: 'moved', from, to } read as a short sentence, never [object Object]
+    const o = v as Record<string, unknown>;
+    if (typeof o.what === 'string') return [o.what, o.from ? `${String(o.from)} →` : '', o.to ? String(o.to) : ''].filter(Boolean).join(' ');
+    return Object.entries(o).filter(([k, x]) => k !== 'at' && x !== null && x !== '').map(([k, x]) => `${fieldWord(k, tl)}: ${typeof x === 'object' ? JSON.stringify(x) : String(x)}`).join(', ');
+  }
   if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
     const d = new Date(v + 'T00:00:00');
     if (!Number.isNaN(d.getTime())) return new Intl.DateTimeFormat(tl ? 'fil-PH' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(d);

@@ -167,14 +167,14 @@ export function buildGlance(x: MonthlyExtras): { rows: GlanceRow[]; attentionEn:
     rows.push({
       key: 'concerns',
       tone: c.waiting > 0 ? 'watch' : 'info',
-      topicEn: 'Student reports',
-      topicTl: 'Report ng estudyante',
-      en: `${c.total} report${c.total === 1 ? '' : 's'} from students (${c.urgent} urgent).${c.avgHours !== null ? ` Reviewed in about ${hoursText(c.avgHours, false)}.` : ''}${c.waiting ? ` ${c.waiting} still waiting.` : ''}`,
-      tl: `${c.total} report mula sa estudyante (${c.urgent} urgent).${c.avgHours !== null ? ` Nare-review sa loob ng mga ${hoursText(c.avgHours, true)}.` : ''}${c.waiting ? ` ${c.waiting} ang naghihintay pa.` : ''}`,
+      topicEn: 'Student concerns',
+      topicTl: 'Concern ng estudyante',
+      en: `${c.total} concern${c.total === 1 ? '' : 's'} from students (${c.urgent} urgent).${c.avgHours !== null ? ` Reviewed in about ${hoursText(c.avgHours, false)}.` : ''}${c.waiting ? ` ${c.waiting} still waiting.` : ''}`,
+      tl: `${c.total} concern mula sa estudyante (${c.urgent} urgent).${c.avgHours !== null ? ` Nare-review sa loob ng mga ${hoursText(c.avgHours, true)}.` : ''}${c.waiting ? ` ${c.waiting} ang naghihintay pa.` : ''}`,
     });
     if (c.waiting > 0) {
-      attEn.push(`${c.waiting} student report${c.waiting === 1 ? ' is' : 's are'} still waiting for review.`);
-      attTl.push(`${c.waiting} report ng estudyante ang hindi pa nare-review.`);
+      attEn.push(`${c.waiting} student concern${c.waiting === 1 ? ' is' : 's are'} still waiting for review.`);
+      attTl.push(`${c.waiting} concern ng estudyante ang hindi pa nare-review.`);
     }
   }
 

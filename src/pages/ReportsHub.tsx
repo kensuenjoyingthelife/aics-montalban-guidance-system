@@ -486,15 +486,15 @@ const ReportsHub: React.FC<Props> = ({ cases, appointments, followUps, staffEmai
               className="xl:col-span-2"
               isTl={isTl}
               sampleSeed={21}
-              title={isTl ? 'Mga report ng estudyante (website + app)' : 'Student reports (website + app)'}
-              subtitle={isTl ? 'Ilan ang nagpapadala ng report at gaano kabilis natin sinusuri. Bilang lang, walang pangalan.' : 'How many reports students send and how fast we review them. Counts only, no names.'}
+              title={isTl ? 'Mga concern ng estudyante (website + app)' : 'Student concerns (website + app)'}
+              subtitle={isTl ? 'Ilan ang nagpapadala ng concern at gaano kabilis natin sinusuri. Bilang lang, walang pangalan.' : 'How many concerns students send and how fast we review them. Counts only, no names.'}
               aDates={repStats.sent}
               bDates={repStats.done}
               aName={isTl ? 'Naipadala' : 'Sent'}
               bName={isTl ? 'Nasuri' : 'Reviewed'}
               aColor={C_ATT}
               bColor={C_SOLVED}
-              words={{ aUp: isTl ? 'Dumami ang report' : 'Reports went UP', aDown: isTl ? 'Kumonti ang report' : 'Reports went DOWN', aSame: isTl ? 'Pareho ang dami ng report' : 'Reports stayed the same', b: isTl ? 'ang nasuri sa parehong panahon' : 'reviewed in the same time' }}
+              words={{ aUp: isTl ? 'Dumami ang concern' : 'Concerns went UP', aDown: isTl ? 'Kumonti ang concern' : 'Concerns went DOWN', aSame: isTl ? 'Pareho ang dami ng concern' : 'Concerns stayed the same', b: isTl ? 'ang nasuri sa parehong panahon' : 'reviewed in the same time' }}
             >
               <div className="grid grid-cols-2 xl:grid-cols-4 gap-3" data-report-stats>
                 {([
@@ -855,7 +855,7 @@ const ReportsHub: React.FC<Props> = ({ cases, appointments, followUps, staffEmai
                       discriminationCases: discrimination,
                       // real numbers only: 0 stays 0
                       interventionsProvided: resolved,
-                      whistleblowerReportsReceived: qCases.filter((c) => /student report|confidential/i.test(c.reportedBy ?? '')).length,
+                      whistleblowerReportsReceived: qCases.filter((c) => /student (report|concern)|confidential/i.test(c.reportedBy ?? '')).length,
                     },
                     guidanceStaffName: config.signatories?.guidanceAssociate || '________________________',
                     counselorName: config.signatories?.guidanceCounselor || 'Registered Guidance Counselor (RGC)',

@@ -22,7 +22,7 @@ export interface StudentFormValue {
 
 const input = 'w-full px-3 py-2 rounded-xl border bg-white dark:bg-[#1C1C1E] text-sm text-[#1D1D1F] dark:text-white';
 const okBorder = 'border-[#E5E5EA] dark:border-[#38383A]';
-const badBorder = 'border-rose-400 dark:border-rose-600';
+const badBorder = 'border-rose-400 dark:border-rose-600 ring-2 ring-rose-500 dark:ring-rose-400/80';
 const label = 'block text-[11px] font-extrabold text-[#6E6E73] dark:text-[#A1A1A6] mb-1';
 const err = 'mt-1 text-[11px] font-bold text-rose-700 dark:text-rose-300';
 const RELATIONS = ['Mother', 'Father', 'Guardian', 'Grandparent', 'Sibling', 'Other'];
@@ -78,6 +78,8 @@ export const StudentForm: React.FC<{
   if (v.parentName.trim().length < 3) errors.parentName = isTl ? 'Ilagay ang pangalan ng magulang o guardian.' : 'Enter the parent or guardian name.';
   const ph = checkPhMobile(v.parentPhone, isTl);
   if (!ph.ok) errors.parentPhone = ph.message;
+  const sp = (v.extra.student_phone ?? '').trim();
+  if (sp && !checkPhMobile(sp, isTl).ok) errors.student_phone = checkPhMobile(sp, isTl).message;
   if (sf.showEmail && v.parentEmail.trim()) {
     const ec = checkEmail(v.parentEmail.trim(), isTl);
     if (!ec.ok) errors.parentEmail = ec.message;
@@ -120,7 +122,7 @@ export const StudentForm: React.FC<{
         onSubmit={(e) => {
           e.preventDefault();
           setTouched((t) => ({ ...t, __submit: true }));
-          if (!hasErrors) onSave({ ...v, studentNumber: id, fullName: v.fullName.trim(), section: v.section.trim().toUpperCase(), parentName: v.parentName.trim(), parentPhone: formatPhMobile(v.parentPhone), parentEmail: sf.showEmail ? v.parentEmail.trim() : existing?.parentEmail ?? '' });
+          if (!hasErrors) onSave({ ...v, studentNumber: id, fullName: v.fullName.trim(), section: v.section.trim().toUpperCase(), parentName: v.parentName.trim(), parentPhone: formatPhMobile(v.parentPhone), extra: sp ? { ...v.extra, student_phone: formatPhMobile(sp) } : (({ student_phone: _x, ...rest }) => rest)(v.extra), parentEmail: sf.showEmail ? v.parentEmail.trim() : existing?.parentEmail ?? '' });
         }}
       >
         {/* Header */}
@@ -166,7 +168,7 @@ export const StudentForm: React.FC<{
               <label className="block sm:col-span-1">
                 <span className={label}>{L('studentNumber')} *</span>
                 <input 
-                  data-field="studentNumber" 
+                  data-field="studentNumber" aria-invalid={!!show('studentNumber')} 
                   value={v.studentNumber} 
                   disabled={!!existing} 
                   onBlur={() => touch('studentNumber')} 
@@ -181,7 +183,7 @@ export const StudentForm: React.FC<{
               <label className="block sm:col-span-1">
                 <span className={label}>{L('fullName')} *</span>
                 <input 
-                  data-field="fullName" 
+                  data-field="fullName" aria-invalid={!!show('fullName')} 
                   value={v.fullName} 
                   onBlur={() => touch('fullName')} 
                   onChange={(e) => setV({ ...v, fullName: e.target.value.slice(0, 80) })} 
@@ -207,7 +209,7 @@ export const StudentForm: React.FC<{
               <label className="block sm:col-span-1">
                 <span className={label}>{L('section')} *</span>
                 <input 
-                  data-field="section" 
+                  data-field="section" aria-invalid={!!show('section')} 
                   list="section-list" 
                   value={v.section} 
                   onBlur={() => touch('section')} 
@@ -222,6 +224,12 @@ export const StudentForm: React.FC<{
                 </datalist>
                 {show('section') && <span className={err}>{errors.section}</span>}
               </label>
+
+              <div className="block sm:col-span-1">
+                <span className={label}>{isTl ? 'Mobile No. ng Estudyante' : 'Student Mobile No.'}</span>
+                <PhoneInput id="stu-own-phone" className={box('student_phone')} showError={!!show('student_phone')} value={v.extra.student_phone ?? ''} onChange={(x) => setV({ ...v, extra: { ...v.extra, student_phone: x } })} isTl={isTl} />
+                <span className="mt-1 block text-[11px] text-[#6E6E73] dark:text-[#A1A1A6]">{isTl ? 'Optional. Para matawagan ang estudyante kung kailangan.' : 'Optional. To reach the student when needed.'}</span>
+              </div>
             </div>
           </div>
 
@@ -240,7 +248,7 @@ export const StudentForm: React.FC<{
               <label className="block sm:col-span-1">
                 <span className={label}>{L('parentName')} *</span>
                 <input 
-                  data-field="parentName" 
+                  data-field="parentName" aria-invalid={!!show('parentName')} 
                   value={v.parentName} 
                   onBlur={() => touch('parentName')} 
                   onChange={(e) => setV({ ...v, parentName: e.target.value.slice(0, 80) })} 
@@ -270,14 +278,14 @@ export const StudentForm: React.FC<{
 
               <div className="block sm:col-span-1">
                 <span className={label}>{L('parentPhone')} *</span>
-                <PhoneInput id="stu-phone" value={v.parentPhone} onChange={(x) => setV({ ...v, parentPhone: x })} isTl={isTl} />
+                <PhoneInput id="stu-phone" className={box('parentPhone')} showError={!!show('parentPhone')} value={v.parentPhone} onChange={(x) => setV({ ...v, parentPhone: x })} isTl={isTl} />
               </div>
 
               {sf.showEmail && (
                 <label className="block sm:col-span-1">
                   <span className={label}>{L('parentEmail')}</span>
                   <input 
-                    data-field="parentEmail" 
+                    data-field="parentEmail" aria-invalid={!!show('parentEmail')} 
                     value={v.parentEmail} 
                     onBlur={() => touch('parentEmail')} 
                     onChange={(e) => setV({ ...v, parentEmail: e.target.value.slice(0, 120) })} 

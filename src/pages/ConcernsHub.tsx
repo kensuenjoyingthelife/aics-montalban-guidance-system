@@ -459,7 +459,7 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
     );
 
   const tabs: [ConcernsTab, string, string][] = [
-    ['reports', isTl ? `Mga concern · ${waiting.length} naghihintay` : `Submitted reports · ${waiting.length} waiting`, isTl ? 'Mga concern mula sa website o Android app ng estudyante' : 'Concerns sent from the student website or Android app'],
+    ['reports', isTl ? `Mga concern · ${waiting.length} naghihintay` : `Submitted concerns · ${waiting.length} waiting`, isTl ? 'Mga concern mula sa website o Android app ng estudyante' : 'Concerns sent from the student website or Android app'],
     ['chats', `${isTl ? 'Mga chat' : 'Chats'} · ${openChats.length} ${isTl ? 'bukas' : 'open'}${unreadCount ? ` · ${unreadCount} ${isTl ? 'bagong reply' : 'new'}` : ''}`, isTl ? 'Usapan sa estudyante pagka-approve ng concern' : 'Talk with the student after a concern is approved'],
     ['visits', `${isTl ? 'Pagbisita sa office' : 'Student visits'}${visitsNeedingAction ? ` · ${visitsNeedingAction} ${isTl ? 'kailangan ng aksyon' : 'need action'}` : ''}`, isTl ? 'Mga estudyanteng pinapapunta sa office' : 'Students asked to visit the office'],
     ['accounts', `${isTl ? 'Naka-block na account' : 'Blocked accounts'} · ${blocked.length}`, isTl ? 'Mga account na hindi totoong estudyante' : 'Accounts that are not real students'],
@@ -565,7 +565,7 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                     {filter === 'waiting' ? (isTl ? 'Wala nang naghihintay' : 'All caught up') : isTl ? 'Wala pang laman dito' : 'Nothing here yet'}
                   </p>
                   <p className="text-[13px] text-[#6E6E73] dark:text-[#A1A1A6]">
-                    {isTl ? 'Dito lalabas ang mga report mula sa website o app ng estudyante.' : 'Reports students send from the website or app show up here.'}
+                    {isTl ? 'Dito lalabas ang mga concern mula sa website o app ng estudyante.' : 'Concerns students send from the website or app show up here.'}
                   </p>
                 </div>
               )}
@@ -574,8 +574,10 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                 const Icon = th.Icon;
                 const on = selectedId === c.id;
                 // Date group header (Today / Yesterday / This week / Earlier) when the group changes.
-                const group = dayGroup(c.createdAt, isTl);
-                const showHeader = idx === 0 || dayGroup(arr[idx - 1].createdAt, isTl) !== group;
+                // urgent ones are listed first, so their header says so (no two "This week" headers)
+                const groupOf = (x: typeof c) => (x.urgent && x.status === 'Pending' ? 'Urgent · ' : '') + dayGroup(x.createdAt, isTl);
+                const group = groupOf(c);
+                const showHeader = idx === 0 || groupOf(arr[idx - 1]) !== group;
                 return (
                   <React.Fragment key={c.id}>
                   {showHeader && (
@@ -709,7 +711,7 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                           place: selected.where || '',
                           witnesses: selected.witnesses || '',
                           // the reporter stays confidential: only the concern code goes on the case
-                          reportedBy: `Student report (confidential) · ${selected.code}`,
+                          reportedBy: `Student concern (confidential) · ${selected.code}`,
                           // clean, easy-to-read narrative (no [TAGS], no photo links, no reporter name: this text can be printed)
                           notes: (() => {
                             const p = parseIncidentData(selected.whatHappened, selected.who);
@@ -1077,7 +1079,7 @@ const ConcernDetail: React.FC<{
                           {isTl ? 'Confidential' : 'Confidential'}
                         </span>
                       )}
-                      {c.urgent && c.status === 'Pending' && <span className="urgent-pill">{isTl ? 'Urgent · nangyayari ngayon' : 'Urgent · happening now'}</span>}
+                      {c.urgent && c.status === 'Pending' && <span className="urgent-pill">{isTl ? 'Urgent (sabi ng estudyante: nangyayari ngayon)' : 'Urgent (student said: happening now)'}</span>}
                     </p>
                   </div>
                 </div>
@@ -1139,7 +1141,7 @@ const ConcernDetail: React.FC<{
                     data-concern-student
                     className={`rounded-2xl border p-5 ${ok ? 'bg-emerald-50/70 border-emerald-200 dark:bg-emerald-950/20 dark:border-emerald-900/50' : 'bg-amber-50/80 border-amber-200 dark:bg-amber-950/20 dark:border-amber-900/50'}`}
                   >
-                    <p className="text-[12px] font-semibold uppercase tracking-wide text-[#6E6E73] dark:text-[#A1A1A6] mb-3">{isTl ? 'Sino ang nag-report' : 'Who sent this report'}</p>
+                    <p className="text-[12px] font-semibold uppercase tracking-wide text-[#6E6E73] dark:text-[#A1A1A6] mb-3">{isTl ? 'Sino ang nagpadala ng concern' : 'Who sent this concern'}</p>
                     <div className="flex items-start gap-4">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-start justify-between gap-2">
@@ -1341,7 +1343,7 @@ const ConcernDetail: React.FC<{
               {c.truthful && (
                 <p className="px-1 text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden />
-                  {isTl ? 'Nangako ang estudyante na totoo ang report.' : 'The student promised the report is true.'}
+                  {isTl ? 'Nangako ang estudyante na totoo ang concern.' : 'The student promised the concern is true.'}
                 </p>
               )}
             </div>

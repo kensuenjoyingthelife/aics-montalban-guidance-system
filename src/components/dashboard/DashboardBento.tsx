@@ -26,6 +26,8 @@ type Props = {
   onStudents: () => void;
   onOpenCases: () => void;
   onStats: () => void;
+  /** student reports still waiting for review (so the hero never says "all clear" while they wait) */
+  reportsWaiting?: number;
   onConferences: () => void;
   onCalls: () => void;
   /** today's next scheduled conference, if any */
@@ -138,7 +140,9 @@ export const DashboardBento: React.FC<Props> = (p) => {
     : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   const todayLine =
     p.confToday === 0 && p.callsPending === 0
-      ? isTl ? 'Wala kang gagawin ngayon. Ayos!' : "You're all clear for today."
+      ? (p.reportsWaiting ?? 0) > 0
+        ? isTl ? `${p.confDoneToday > 0 ? 'Tapos na ang conference ngayon.' : 'Walang conference o tawag ngayon.'} ${p.reportsWaiting} concern ang naghihintay ng review.` : `${p.confDoneToday > 0 ? "Today's conferences are done." : 'No conferences or calls today.'} ${p.reportsWaiting} concern${p.reportsWaiting === 1 ? '' : 's'} waiting for review.`
+        : isTl ? 'Wala kang gagawin ngayon. Ayos!' : "You're all clear for today."
       : isTl
       ? `${p.confToday} conference at ${p.callsPending} tatawagan ngayon`
       : `${p.confToday} conference${p.confToday === 1 ? '' : 's'} and ${p.callsPending} call${p.callsPending === 1 ? '' : 's'} today`;
@@ -169,7 +173,7 @@ export const DashboardBento: React.FC<Props> = (p) => {
           <div className="space-y-2 min-w-0">
             <LiveClock isTl={isTl} />
             <h2 className="text-[38px] leading-[1.05] font-semibold tracking-[-0.03em]">{greet}</h2>
-            <p className="text-[15px] text-white/80 max-w-[30ch]">{todayLine}</p>
+            <p className="text-[15px] text-white/80 max-w-[34ch]">{todayLine}</p>
             {p.nextUp && (
               <button
                 type="button"
@@ -183,7 +187,7 @@ export const DashboardBento: React.FC<Props> = (p) => {
               </button>
             )}
           </div>
-          <button type="button" onClick={p.onConferences} title={isTl ? 'Tingnan ang gagawin ngayon' : "See today's to-do"} className="shrink-0 rounded-full active:scale-[0.97] transition-transform">
+          <button type="button" onClick={p.onConferences} title={isTl ? 'Conference at tawag ngayon: tapos / lahat' : "Today's conferences and calls: done / all"} aria-label={isTl ? 'Conference at tawag ngayon: tapos / lahat' : "Today's conferences and calls: done / all"} className="shrink-0 rounded-full active:scale-[0.97] transition-transform">
             <Ring pct={todayTotal === 0 ? 1 : todayDone / todayTotal} size={104} stroke={9} track="rgb(255 255 255 / 0.14)" color="#FFD60A">
               <div className="text-center leading-tight">
                 {todayTotal === 0 ? (
@@ -259,7 +263,7 @@ export const DashboardBento: React.FC<Props> = (p) => {
           <path d={spark.line} fill="none" stroke="#007AFF" strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           <circle cx={spark.last[0]} cy={spark.last[1]} r="3" fill="#007AFF" />
         </svg>
-        <span className="text-[11px] text-[#8E8E93]">{isTl ? 'Bagong kaso, huling 14 araw' : 'New cases, last 14 days'}</span>
+        <span className="text-[11px] text-[#8E8E93]">{isTl ? 'Linya = bagong kaso, huling 14 araw' : 'Line = new cases, last 14 days'}</span>
       </motion.button>
 
       {/* PARENTS TO CALL */}

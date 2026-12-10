@@ -26,10 +26,16 @@ export interface SecuritySettings {
   pinLockMinutes: number;
   antiScreenshot?: boolean;
 }
+export type SmsLanguage = 'tl' | 'en';
 export interface SmsTemplates {
+  /** which set goes to parents: 'tl' = Filipino (default), 'en' = English */
+  language: SmsLanguage;
   notice: string;
   reminder: string;
   reschedule: string;
+  noticeEn: string;
+  reminderEn: string;
+  rescheduleEn: string;
 }
 export interface ClosedDay {
   id: number;
@@ -138,6 +144,10 @@ export const DEFAULTS: AppConfig = {
   caseRules: { escalateAfterMinors: 2, overdueDays: 14, pendingSanctionDays: 3, maxNoShows: 3 },
   security: { autoSignOutMinutes: 15, pinMaxTries: 5, pinLockMinutes: 5, antiScreenshot: false },
   smsTemplates: {
+    language: 'tl',
+    noticeEn: 'AICS Guidance: Good day. You are invited to a Parent Conference for {student} on {when} at the Guidance Office. Thank you.',
+    reminderEn: 'AICS Guidance: Reminder, the Parent Conference for {student} is on {when} at the Guidance Room. Thank you.',
+    rescheduleEn: 'AICS Guidance: The Parent Conference for {student} was moved to {when}. For questions, we are open Mon-Fri. Thank you.',
     notice: 'AICS Guidance: Magandang araw po. Inaanyayahan po kayo sa Parent Conference para kay {student} sa {when}. Bukas po ang guidance office Lunes-Biyernes 6AM-4PM. Salamat po.',
     reminder: 'AICS Guidance: Paalala po, sa {when} ang Parent Conference para kay {student} sa Guidance Room. Salamat po.',
     reschedule: 'AICS Guidance: Inilipat po sa {when} ang Parent Conference para kay {student}. Para sa katanungan, bukas kami Lunes-Biyernes. Salamat po.',

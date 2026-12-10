@@ -2048,14 +2048,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               onOverdue={() => openCasesTab('case-board', 'overdue')}
               onWaiting={() => openCasesTab('case-board', 'waiting')}
               offensesThisMonth={offensesThisMonth}
-              attendance={attendanceStats}
+              attendance={{ ...attendanceStats, scheduled: attendanceStats.total }}
               onNewCase={() => openCasesTab('add-report')}
               onStudents={() => openCasesTab('students')}
               onOpenCases={() => openCasesTab('case-board')}
               onStats={() => {
                 soundFX.playToggleSwitch(true);
                 setActiveTab('analytics');
+                window.setTimeout(() => document.getElementById('dash-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
               }}
+              reportsWaiting={badgeCounts.pendingConcerns}
               onConferences={() => goToQueue('dash-conferences')}
               onCalls={() => goToQueue('dash-followups')}
               nextUp={(() => {
@@ -2067,14 +2069,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             {/* ================================================================
                 3. LOCKED-POSITION SaaS WORKSPACE TABS (h-[52px] shrink-0)
                 ================================================================ */}
-            <div className="shrink-0 h-[52px] flex items-center justify-between gap-4">
+            <div id="dash-tabs" className="shrink-0 h-[52px] flex items-center justify-between gap-4 scroll-mt-4">
               <div className="inline-flex p-0.5 rounded-[10px] bg-[#E8E8ED] dark:bg-white/[0.08] gap-0.5">
                 {(
                   [
                     {
                       id: 'queue',
-                      labelEn: `Today · ${todoCount} to do`,
-                      labelTl: `Ngayong araw · ${todoCount} gagawin`,
+                      labelEn: `Today · ${todoCount} ${todoCount === 1 ? 'conference/call' : 'conferences/calls'}`,
+                      labelTl: `Ngayong araw · ${todoCount} conference/tawag`,
                     },
                     {
                       id: 'analytics',
@@ -2129,7 +2131,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-[13px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                    {isTl ? 'Mga report ng estudyante' : 'Student reports'} ·{' '}
+                    {isTl ? 'Mga concern ng estudyante' : 'Student concerns'} ·{' '}
                     <span className={badgeCounts.pendingConcerns > 0 ? 'text-[#C2410C] dark:text-[#FDBA74]' : ''}>
                       {badgeCounts.pendingConcerns} {isTl ? 'naghihintay ng review' : 'waiting for review'}
                     </span>
@@ -2139,7 +2141,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   </p>
                 </div>
                 <div className="w-40 shrink-0">
-                  <Sparkline values={reports7.length ? reports7 : [0, 0]} color={theme === 'dark' ? '#0A84FF' : '#007AFF'} ariaLabel={isTl ? 'Report bawat araw, 7 araw' : 'Reports per day, last 7 days'} />
+                  <Sparkline values={reports7.length ? reports7 : [0, 0]} color={theme === 'dark' ? '#0A84FF' : '#007AFF'} ariaLabel={isTl ? 'Concern bawat araw, 7 araw' : 'Concerns per day, last 7 days'} />
                 </div>
                 <span className="text-xs font-semibold text-[#007AFF] dark:text-[#0A84FF] shrink-0">{isTl ? 'Buksan ›' : 'Open ›'}</span>
               </button>
@@ -2658,7 +2660,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                       <h3 className="text-[16px] font-bold text-[#1D1D1F] dark:text-[#F5F5F7] leading-tight flex items-center gap-2">
                         {isTl ? 'Araw-araw na Sanction Countdown Monitor' : 'Daily Sanctions Countdown Monitor'}
                         <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#007AFF]/10 text-[#007AFF] dark:bg-[#0A84FF]/20 dark:text-[#409CFF] tabular-nums">
-                          {activeSanctionCases.length} {isTl ? 'kasong may sanction' : 'active sanctions'}
+                          {activeSanctionCases.length} {isTl ? 'kasong may sanction' : activeSanctionCases.length === 1 ? 'active sanction' : 'active sanctions'}
                         </span>
                       </h3>
                       <p className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6]">
@@ -2694,10 +2696,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                                 : 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200'
                             }`}>
                               {countdown.isComplete
-                                ? (isTl ? 'Tapos na' : 'Ready for Clearance')
+                                ? (isTl ? 'Tapos na ang sanction' : 'Sanction done')
                                 : isEndingSoon
                                 ? (isTl ? '1 araw na lang' : 'Ending Soon')
-                                : (isTl ? `${countdown.daysRemaining} araw natitira` : `${countdown.daysRemaining} days left`)}
+                                : (isTl ? `${countdown.daysRemaining} araw pa` : `${countdown.daysRemaining} days left`)}
                             </span>
                           </div>
                           <p className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] truncate">
@@ -2720,8 +2722,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                             />
                           </div>
                           <div className="flex items-center justify-between text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1A6]">
-                            <span>{countdown.daysServed} / {countdown.totalSchoolDays} {isTl ? 'araw naipasok' : 'days served'} ({countdown.percent}%)</span>
-                            <span>{isTl ? 'Matatapos' : 'Ends'}: {c.sanctionEndDate ? c.sanctionEndDate.slice(5) : '—'}</span>
+                            <span>{countdown.daysServed} / {countdown.totalSchoolDays} {isTl ? 'araw ng pasok, tapos' : 'school days served'} ({countdown.percent}%)</span>
+                            <span>{isTl ? 'Matatapos' : 'Ends'}: {c.sanctionEndDate ? new Intl.DateTimeFormat(isTl ? 'fil-PH' : 'en-US', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(c.sanctionEndDate + 'T00:00:00')) : '—'}</span>
                           </div>
                         </div>
                       </button>
@@ -3014,7 +3016,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                       {isTl ? 'Kamakailang Aktibidad sa Opisina' : 'Recent Guidance Activity'}
                     </h3>
                     <p className="text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
-                      {isTl ? 'Mga huling ginawa ng opisina · nasa Settings ang buong tala' : 'What the office did lately · the full log is in Settings'}
+                      {isTl ? 'Mga huling ginawa ng opisina · nasa Audit Trail ang buong tala' : 'What the office did lately · the full log is in Audit Trail'}
                     </p>
                   </div>
 

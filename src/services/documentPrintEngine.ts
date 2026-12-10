@@ -400,7 +400,7 @@ export function printMonthlyExecutivePdf(opts: MonthlyPdfOptions): boolean {
   ${
     opts.glance.attention.length
       ? `<ol class="attn">${opts.glance.attention.map((a) => `<li>${esc(a)}</li>`).join('')}</ol>`
-      : `<ul class="attn ok"><li>Nothing needs action this month. All cases, parents and student reports are on track.</li></ul>`
+      : `<ul class="attn ok"><li>Nothing needs action this month. All cases, parents and student concerns are on track.</li></ul>`
   }
   <!--SIGNATURES-->
   <p class="note" style="margin-top:14px">Details for the Guidance Office are on the next pages.</p>
@@ -422,13 +422,13 @@ export function printMonthlyExecutivePdf(opts: MonthlyPdfOptions): boolean {
   }
   ${
     fu || cc
-      ? `<h2>6. Parent follow-up &amp; student reports</h2><div class="two">
+      ? `<h2>6. Parent follow-up &amp; student concerns</h2><div class="two">
     ${fu ? `<table><thead><tr><th>Parent follow-up (calls)</th><th class="num">Count</th></tr></thead><tbody>
       <tr><td>Call tasks made this month</td><td class="num">${fu.tasks}</td></tr>
       <tr><td>Finished</td><td class="num">${fu.done}</td></tr>
       <tr><td>Call attempts recorded</td><td class="num">${fu.attempts}</td></tr>
       <tr><td><strong>Parents still to call (today)</strong></td><td class="num"><strong>${fu.open}</strong></td></tr></tbody></table>` : '<div></div>'}
-    ${cc ? `<table><thead><tr><th>Student reports (website + app)</th><th class="num">Count</th></tr></thead><tbody>
+    ${cc ? `<table><thead><tr><th>Student concerns (website + app)</th><th class="num">Count</th></tr></thead><tbody>
       <tr><td>Received</td><td class="num">${cc.total}</td></tr>
       <tr><td>Urgent</td><td class="num">${cc.urgent}</td></tr>
       <tr><td>Accepted / Declined</td><td class="num">${cc.approved} / ${cc.rejected}</td></tr>
@@ -509,7 +509,7 @@ export function printDepEdCompliancePdf(opts: DepEdComplianceReportOptions): boo
   </div>
   <div class="kpis" style="--n:3;margin-top:6px">
     <div class="kpi"><b>Cases closed</b><strong>${m.interventionsProvided}</strong><small>due process completed</small></div>
-    <div class="kpi"><b>From student reports</b><strong>${m.whistleblowerReportsReceived}</strong><small>confidential reports</small></div>
+    <div class="kpi"><b>From student concerns</b><strong>${m.whistleblowerReportsReceived}</strong><small>confidential concerns</small></div>
     <div class="kpi"><b>Resolution rate</b><strong>${rate}</strong><small>closed ÷ total</small></div>
   </div>
 

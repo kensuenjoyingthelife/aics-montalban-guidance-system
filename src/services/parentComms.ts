@@ -1,6 +1,6 @@
 import { postMail, smsApiAvailable, postSms, getSmsStatus } from './mailApi';
 // One honest way to message parents (flowchart pages 5–7).
-// - SMS always in Filipino, never the offense (manuscript).
+// - SMS in Filipino or English (Settings › SMS templates), never the offense (manuscript).
 // - Never says "sent" unless the SMS service / Gmail really accepted it.
 // - Every attempt is written to the SMS log with its real status.
 import { insertSmsGmailLogInDb } from './supabaseClient';
@@ -24,13 +24,16 @@ export const startTime = (timeSlot: string) => timeSlot.split('–')[0].trim();
 
 const DAY_SHORT = ['Lin', 'Lun', 'Mar', 'Miy', 'Huw', 'Biy', 'Sab'];
 const MON_SHORT = ['Ene', 'Peb', 'Mar', 'Abr', 'May', 'Hun', 'Hul', 'Ago', 'Set', 'Okt', 'Nob', 'Dis'];
-/** "Biy, Nobyembre 14, 9:00 AM" — only the day is short (the month stays clear for parents) */
-export function whenShort(iso: string, timeSlot: string): string {
+const DAY_SHORT_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** "Biy, Nobyembre 14, 9:00 AM" (or "Fri, November 14, 9:00 AM") — only the day is short (the month stays clear for parents) */
+export function whenShort(iso: string, timeSlot: string, lang: 'tl' | 'en' = 'tl'): string {
   const d = parseISO(iso);
+  if (lang === 'en') return `${DAY_SHORT_EN[d.getDay()]}, ${MONTHS_EN[d.getMonth()]} ${d.getDate()}, ${startTime(timeSlot).replace(/^0/, '')}`;
   return `${DAY_SHORT[d.getDay()]}, ${MONTHS_TL[d.getMonth()]} ${d.getDate()}, ${startTime(timeSlot).replace(/^0/, '')}`;
 }
 
-/** Filipino SMS — date and time only (place = the Guidance Office). No offense, no case details. Aim: 1 SMS. */
+/** Parent SMS (Filipino or English, set in Settings) — date and time only (place = the Guidance Office). No offense, no case details. Aim: 1 SMS. */
 export function buildConferenceSms(p: {
   kind: MessageKind;
   parentName: string;
@@ -38,12 +41,14 @@ export function buildConferenceSms(p: {
   date: string;
   timeSlot: string;
 }): string {
-  const when = whenShort(p.date, p.timeSlot);
   // the words come from Settings › SMS templates ({student} and {when} are filled in)
   const t = getAppConfig().smsTemplates;
-  // the reminder may go out 1-3 days before (Friday for a Monday), so never say "bukas" (tomorrow)
-  const reminder = t.reminder.replace(/bukas\s*\{when\}/i, 'sa {when}');
-  return fillTemplate(p.kind === 'reminder' ? reminder : p.kind === 'reschedule' ? t.reschedule : t.notice, p.studentName, when);
+  const en = t.language === 'en';
+  const when = whenShort(p.date, p.timeSlot, en ? 'en' : 'tl');
+  // the reminder may go out 1-3 days before (Friday for a Monday), so never say "bukas"/"tomorrow"
+  const reminder = en ? t.reminderEn.replace(/tomorrow,?\s*(on\s*)?\{when\}/i, 'on {when}') : t.reminder.replace(/bukas\s*\{when\}/i, 'sa {when}');
+  const tpl = p.kind === 'reminder' ? reminder : p.kind === 'reschedule' ? (en ? t.rescheduleEn : t.reschedule) : en ? t.noticeEn : t.notice;
+  return fillTemplate(tpl, p.studentName, when);
 }
 
 /** Words that must never reach a parent (offense details) */
@@ -112,7 +117,7 @@ export async function sendParentMessage(p: {
         gradeSection: p.gradeSection,
         scheduleText: p.scheduleText || '',
         message: p.message,
-        locale: 'tl',
+        locale: getAppConfig().smsTemplates.language === 'en' ? 'en' : 'tl',
       });
       result.email = { ok: !!d?.ok, error: d?.error };
     } catch (e) {

@@ -587,7 +587,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
     stu.majorOffenseCount > 0 ? 0 : stu.minorOffenseCount >= 2 ? 1 : stu.minorOffenseCount === 1 ? 2 : 3;
   const attentionBadge = (stu: StudentRecord): { text: string; cls: string } => {
     const r = attentionRank(stu);
-    if (r === 0) return { text: isTl ? 'May serious offense' : 'Has a serious offense', cls: 'bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300' };
+    if (r === 0) return { text: isTl ? 'May serious/grave offense' : 'Has a serious/grave offense', cls: 'bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300' };
     if (r === 1) return { text: isTl ? `Bantayan · ${stu.minorOffenseCount} minor` : `Watch · ${stu.minorOffenseCount} minor`, cls: 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300' };
     if (r === 2) return { text: isTl ? '1 minor' : '1 minor', cls: 'bg-sky-100 dark:bg-sky-950/70 text-sky-800 dark:text-sky-300' };
     return { text: isTl ? 'Walang offense' : 'No offense', cls: 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300' };
@@ -2381,7 +2381,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
           >
             {prefill && (
               <p className="xl:col-span-12 -mb-3 text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] truncate" data-case-prefill={prefill.concernCode}>
-                <b className="text-[#1D1D1F] dark:text-white">{isTl ? `Galing sa report ${prefill.concernCode}` : `From student report ${prefill.concernCode}`}</b>
+                <b className="text-[#1D1D1F] dark:text-white">{isTl ? `Galing sa concern ${prefill.concernCode}` : `From student concern ${prefill.concernCode}`}</b>
                 {isTl ? ' · Nakapuno na ang lugar, saksi at kuwento. Ili-link ang report sa case pag na-save.' : ' · Place, witnesses and story are filled in. The report is linked to the case when you save.'}
               </p>
             )}
@@ -2968,7 +2968,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                   placeholder={
                     isTl
                       ? 'Ilagay ang buong detalye ng insidente, paunang aksyon ng guidance, o impormasyon mula sa ulat...'
-                      : 'Enter complete summary of the incident, initial guidance action taken, or notes from student report...'
+                      : 'Enter complete summary of the incident, initial guidance action taken, or notes from the student concern...'
                   }
                 />
               </div>
@@ -3214,6 +3214,14 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                       ? isTl
                         ? `Walang kasong tugma sa "${quickSearch.trim()}".`
                         : `No case matches "${quickSearch.trim()}".`
+                      : filtersOn
+                      ? flagF === 'overdue'
+                        ? isTl ? 'Walang overdue na kaso. Ayos!' : 'No overdue cases. Good.'
+                        : flagF === 'waiting'
+                        ? isTl ? 'Walang sanction na naghihintay ng abiso sa magulang.' : 'No sanctions waiting for parent notice.'
+                        : flagF === 'ending'
+                        ? isTl ? 'Walang sanction na matatapos sa susunod na pasok.' : 'No sanctions ending by the next school day.'
+                        : isTl ? 'Walang kasong tugma sa filter.' : 'No case matches the filter.'
                       : caseStatusFilter === 'ALL'
                       ? isTl
                         ? 'Wala pang naitalang kaso.'
@@ -3223,22 +3231,24 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                       : `No cases marked "${bucketWord(caseStatusFilter)}".`}
                   </p>
                   <div className="flex justify-center gap-2">
-                    {caseStatusFilter !== 'ALL' && (
+                    {(caseStatusFilter !== 'ALL' || filtersOn) && (
                       <button
                         type="button"
-                        onClick={() => setCaseStatusFilter('ALL')}
+                        onClick={() => { setCaseStatusFilter('ALL'); setGradeF('all'); setPeriodF('all'); setFlagF('all'); setFromF(''); setToF(''); }}
                         className="px-3 py-1.5 rounded-lg saas-card-subtle text-xs font-bold text-[#007AFF] dark:text-[#409CFF]"
                       >
                         {isTl ? 'Ipakita lahat' : 'Show all cases'}
                       </button>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => setSubTab('add-report')}
-                      className="px-3 py-1.5 rounded-lg bg-[#007AFF] text-white text-xs font-bold"
-                    >
-                      {isTl ? '＋ Bagong kaso' : '＋ New case'}
-                    </button>
+                    {!filtersOn && caseStatusFilter === 'ALL' && !quickSearch.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => setSubTab('add-report')}
+                        className="px-3 py-1.5 rounded-lg bg-[#007AFF] text-white text-xs font-bold"
+                      >
+                        {isTl ? '＋ Bagong kaso' : '＋ New case'}
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
@@ -3693,7 +3703,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                         {(
                           [
                             ['all', isTl ? 'Lahat' : 'All students', ''],
-                            ['serious', isTl ? 'May serious offense' : 'Has a serious offense', 'bg-rose-500'],
+                            ['serious', isTl ? 'May serious/grave offense' : 'Has a serious/grave offense', 'bg-rose-500'],
                             ['watch', isTl ? 'Bantayan (2+ minor)' : 'Watch (2+ minor)', 'bg-amber-400'],
                             ['minor', isTl ? '1 minor' : '1 minor', 'bg-sky-500'],
                             ['none', isTl ? 'Walang offense' : 'No offense', 'bg-emerald-500'],
@@ -3859,12 +3869,12 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                     REGISTRAR / STUDENT RECORDS
                   </div>
                   <h2 className="text-xl font-extrabold text-[#1D1D1F] dark:text-white mt-0.5">
-                    {isTl ? 'Mag-import ng Roster ng mga Estudyante' : 'Import Student Roster & Masterlist'}
+                    {isTl ? 'Mag-import ng masterlist ng estudyante' : 'Import the student masterlist'}
                   </h2>
                   <p className="text-xs text-[#6E6E73] dark:text-[#A1A1A6] mt-1">
                     {isTl
-                      ? 'Mag-upload ng opisyal na record nang maayos at may pre-validation bago pumasok sa database.'
-                      : 'Add official school records with instant structural validation before database insertion.'}
+                      ? 'I-upload ang Excel o CSV list ng paaralan. Makikita mo muna ang bawat row at maaayos ang mali bago i-save.'
+                      : 'Upload the school\'s Excel or CSV list. You see every row and fix problems before anything is saved.'}
                   </p>
                 </div>
 
@@ -3921,8 +3931,8 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                     </div>
                     <p className="text-[11.5px] text-[#6E6E73] dark:text-[#A1A1A6] leading-relaxed">
                       {isTl
-                        ? 'Gamitin ang opisyal na format kada estudyante. Panatilihin ang eksaktong headers.'
-                        : 'Use one row per student or record. Keep the exact column headers intact.'}
+                        ? 'Isang row bawat estudyante. Pinakamadali kung template ang gagamitin.'
+                        : 'One row per student. Using the template is easiest.'}
                     </p>
                   </div>
 
@@ -3936,8 +3946,8 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                     </div>
                     <p className="text-[11.5px] text-[#6E6E73] dark:text-[#A1A1A6] leading-relaxed">
                       {isTl
-                        ? 'Student number, buong pangalan, baitang, seksyon, pangalan ng magulang, at mobile number.'
-                        : 'Student number, full name, strand, section, parent name, and emergency contact number.'}
+                        ? 'Student number, pangalan, grade, section, pangalan ng magulang, at mobile ng magulang (09 + 9 digits).'
+                        : 'Student number, name, grade, section, parent name, and parent mobile (09 + 9 digits).'}
                     </p>
                   </div>
 
@@ -3951,23 +3961,23 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                     </div>
                     <p className="text-[11.5px] text-[#6E6E73] dark:text-[#A1A1A6] leading-relaxed">
                       {isTl
-                        ? 'Suriin ang mga error bago pumasok sa database. Awtomatikong sasalain ang duplicates.'
-                        : 'Correct any flagged errors first. Inactive and duplicate records are safely isolated.'}
+                        ? 'Ayusin muna ang mga row na may marka. Hindi dodoble ang parehong student number.'
+                        : 'Fix the marked rows first. The same student number is never saved twice.'}
                     </p>
                   </div>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-900/40 text-[11px] text-blue-900 dark:text-blue-200 space-y-1">
                   <p className="font-bold">
-                    {isTl ? 'Mga Kailangang Column:' : 'Required columns:'}{' '}
-                    <span className="font-normal font-mono text-[10.5px]">
-                      student_number, first_name, last_name, strand, section, parent_name, parent_phone
+                    {isTl ? 'Kailangan:' : 'Needed:'}{' '}
+                    <span className="font-normal">
+                      {isTl ? 'student number, pangalan (buo, o first at last name), grade, section, pangalan ng magulang, mobile ng magulang. Hindi kailangang eksakto ang pangalan ng column.' : 'student number, name (full, or first and last name), grade, section, parent name, parent mobile. Column names do not need to match exactly.'}
                     </span>
                   </p>
                   <p className="font-medium text-blue-800/80 dark:text-blue-300/80">
                     {isTl
-                      ? 'Tumatanggap ng Excel (.xlsx), CSV, at text sheets. Hindi kailanman mao-overwrite ang may kaso nang estudyante.'
-                      : 'Accepts Excel (.xlsx), CSV, and text roster exports. Existing disciplinary case logs are never overwritten.'}
+                      ? 'Excel (.xlsx) o CSV. Hindi mabubura ang mga kaso ng estudyanteng nasa list na.'
+                      : 'Excel (.xlsx) or CSV. Cases of students already on the list are never erased.'}
                   </p>
                 </div>
               </div>
@@ -3979,7 +3989,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                     {isTl ? 'Mag-upload ng Roster File' : 'Upload Roster'}
                   </h3>
                   <span className="text-[11px] text-[#6E6E73] dark:text-[#A1A1A6]">
-                    CSV or XLSX, up to 1,000 rows
+                    CSV or Excel (.xlsx)
                   </span>
                 </div>
 
@@ -4019,8 +4029,8 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                   </p>
                   <p className="mt-1 text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
                     {isTl
-                      ? 'Kahit anong ayos ng columns — awtomatikong tutukuyin ng scanner ang mga fields.'
-                      : 'Automatic header matching with duplicate detection.'}
+                      ? 'Kahit anong ayos ng columns, kusang itutugma. Mamarkahan ang dobleng ID.'
+                      : 'Columns are matched for you. Repeated IDs are marked.'}
                   </p>
                 </label>
               </div>

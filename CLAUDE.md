@@ -63,7 +63,8 @@ ng manuscript, bawal na." Do not build it unless the user says to and the manusc
   Android 7.0+ (API 24) phone with camera (or a browser device with camera), internet.
 - Software: Windows 10/11, Tauri 2 + WebView2, React + TypeScript, Vite, Tailwind CSS, Framer Motion + Lucide,
   read-excel-file (CSV = own parser), jsPDF + html2canvas, Supabase (PostgreSQL, Auth, RLS, Storage, Edge Functions),
-  PhilSMS API, Gmail SMTP (via Edge Function), Vercel (portal website), Capacitor 8, Chrome/Edge/Firefox/Safari,
+  PhilSMS API, Gmail SMTP (via Edge Function), Vercel (portal website), Cloudflare Turnstile (portal sign-in
+  bot check, added by the user 2026-12-10), Capacitor 8, Chrome/Edge/Firefox/Safari,
   Android 7.0 (API 24)+, Node.js 22.12+, Rust + MS C++ Build Tools, Android Studio + JDK 21, Git + GitHub.
 - Supabase Auth ADDED by the user on 2026-11-17 (security #1). The manuscript must be updated too (see
   memory supabase-auth-manuscript). Still NOT in the list: Supabase Realtime, Supabase Cron (pg_cron).

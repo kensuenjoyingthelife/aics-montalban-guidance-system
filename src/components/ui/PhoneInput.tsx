@@ -97,6 +97,8 @@ type PhoneInputProps = {
   compact?: boolean;
   id?: string;
   disabled?: boolean;
+  /** Show the empty field as an error too (required field after Save). */
+  showError?: boolean;
 };
 
 export const PhoneInput: React.FC<PhoneInputProps> = ({
@@ -107,9 +109,10 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
   compact = false,
   id,
   disabled = false,
+  showError = false,
 }) => {
   const check = checkPhMobile(value, isTl);
-  const empty = phoneDigits(value).length === 0;
+  const empty = phoneDigits(value).length === 0 && !showError;
   const hintId = id ? `${id}-hint` : undefined;
 
   const handleChange = (next: string) => {
@@ -152,7 +155,7 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
       <p
         id={hintId}
         role={!empty && !check.ok ? 'alert' : undefined}
-        className={`flex flex-wrap items-center gap-1.5 font-semibold ${
+        className={`flex items-start gap-1.5 font-semibold ${
           compact ? 'text-[10px]' : 'text-[11px]'
         } ${
           empty
@@ -162,8 +165,8 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
             : 'text-rose-600 dark:text-rose-400'
         }`}
       >
-        <span>{empty ? 'ⓘ' : check.ok ? '✓' : '⚠'}</span>
-        <span>{check.message}</span>
+        <span aria-hidden="true">{empty ? 'ⓘ' : check.ok ? '✓' : '⚠'}</span>
+        <span className="flex-1 min-w-0">{check.message}</span>
         {check.fixTo && (
           <button
             type="button"

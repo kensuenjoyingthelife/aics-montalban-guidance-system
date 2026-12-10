@@ -48,37 +48,39 @@ export function summonsLabel(level: SummonsLevel, n: number, isLast: boolean, tl
  * name = full student name, first = first name, when = "Wednesday, November 18, 9:00 AM".
  */
 export function summonsMessage(o: { level: SummonsLevel; n: number; isLast: boolean; lang: SummonsLang; name: string; first: string; when: string }): string {
-  const { level, n, isLast, lang, name, first, when } = o;
+  const { level, n, isLast, lang, name, when } = o;
   const stage: 1 | 2 | 3 = isLast && n > 1 ? 3 : n >= 2 ? 2 : 1;
+  // Aim: 1 SMS (160 letters) with a long student name. No offense words. The usual first invitation uses Settings > SMS templates.
+  if (stage === 1 && level === 'normal') {
+    const t = getAppConfig().smsTemplates;
+    const tpl = lang === 'english' ? t.noticeEn : t.notice;
+    if (tpl) return tpl.replace(/\{student\}/g, name).replace(/\{when\}/g, when);
+  }
   const ordEn = ORD_EN[n] || `${n}th`;
   if (lang === 'english') {
-    const head = 'AICS Guidance Office: Good day.';
+    const head = 'AICS Guidance:';
     if (stage === 1) {
-      if (level === 'normal') return `${head} You are invited to a parent conference about ${name} on ${when} at the Guidance Office. Thank you.`;
-      if (level === 'high') return `${head} Your attendance is required at a parent conference about ${name} on ${when} at the Guidance Office. This is important. If you cannot come, please call the office. Thank you.`;
-      return `${head} URGENT: Your personal attendance is needed for ${name} on ${when} at the Guidance Office. Please call the office to confirm. Thank you.`;
+      if (level === 'normal') return `${head} You are invited to a parent conference for ${name} on ${when}. Thank you.`;
+      if (level === 'high') return `${head} Your attendance is required for ${name} on ${when}. Please call us if you cannot come.`;
+      return `${head} URGENT: Please come in person for ${name} on ${when}. Please call us to confirm.`;
     }
     if (stage === 2) {
-      if (level === 'normal') return `${head} We missed you at the last parent conference. You are invited again for ${name} on ${when} at the Guidance Office. If you cannot come, please call the office. Thank you.`;
-      if (level === 'high') return `${head} This is the ${ordEn} summons for ${name}. Your attendance is required on ${when} at the Guidance Office. If this time does not work, please call the office today for another time. Thank you.`;
-      return `${head} URGENT, ${ordEn} summons: Your attendance is strongly needed for ${name} on ${when} at the Guidance Office. Please call the office today to confirm. Thank you.`;
+      if (level === 'normal') return `${head} We missed you. You are invited again for ${name} on ${when}. Please call us if you cannot come.`;
+      return `${head} ${level === 'urgent' ? 'URGENT, ' : ''}${ordEn} summons for ${name}: please come on ${when}. Call us today if the time does not work.`;
     }
-    const tail = level === 'normal' ? '' : ` A letter will also be sent home with ${name}.`;
-    return `${head} FINAL NOTICE (${ordEn} summons) for ${name}: please come on ${when} at the Guidance Office. If no parent or guardian attends, the school will continue the process without you, following the Student Handbook.${tail} Thank you.`;
+    return `${head} FINAL NOTICE (${ordEn} summons) for ${name}: please come on ${when}. If no one comes, the process continues.`;
   }
-  const head = 'AICS Guidance: Magandang araw po.';
+  const head = 'AICS Guidance:';
   if (stage === 1) {
-    if (level === 'normal') return `${head} Inaanyayahan po kayo sa Parent Conference para kay ${name} sa ${when}, sa Guidance Office. Salamat po.`;
-    if (level === 'high') return `${head} Kinakailangan po ang inyong pagdalo sa Parent Conference para kay ${name} sa ${when}, sa Guidance Office. Mahalaga po ito. Kung hindi makakarating, tumawag po sa opisina. Salamat po.`;
-    return `${head} AGARAN po: Kailangan po ang inyong personal na pagdalo para kay ${name} sa ${when}, sa Guidance Office. Pakitawagan po ang opisina para kumpirmahin. Salamat po.`;
+    if (level === 'normal') return `${head} Magandang araw po. Inaanyayahan po kayo sa Parent Conference para kay ${name} sa ${when}. Salamat po.`;
+    if (level === 'high') return `${head} Kailangan po ang inyong pagdalo para kay ${name} sa ${when}. Tumawag po kung hindi makakarating.`;
+    return `${head} AGARAN po. Kailangan po kayo nang personal para kay ${name} sa ${when}. Pakitawagan po kami.`;
   }
   if (stage === 2) {
-    if (level === 'normal') return `${head} Hindi po kayo nakarating sa nakaraang Parent Conference. Muli po namin kayong inaanyayahan para kay ${name} sa ${when}, sa Guidance Office. Kung hindi makakarating, tumawag po sa opisina. Salamat po.`;
-    if (level === 'high') return `${head} Ito na po ang ${ordinal(n, true)} patawag para kay ${name}. Kailangan po ang inyong pagdalo sa ${when}, sa Guidance Office. Kung hindi po pwede ang oras, tumawag po ngayong araw para sa ibang oras. Salamat po.`;
-    return `${head} AGARAN, ${ordinal(n, true)} patawag: Kailangang-kailangan po ang inyong pagdalo para kay ${name} sa ${when}, sa Guidance Office. Pakitawagan po ang opisina ngayong araw. Salamat po.`;
+    if (level === 'normal') return `${head} Muli po kayong inaanyayahan sa Parent Conference para kay ${name} sa ${when}. Salamat po.`;
+    return `${head} ${level === 'urgent' ? 'AGARAN, ' : ''}${ordinal(n, true)} patawag para kay ${name}: pumunta po sa ${when}. Tumawag po kung hindi pwede ang oras.`;
   }
-  const tail = level === 'normal' ? '' : ` Magpapadala rin po kami ng sulat sa pamamagitan ni ${name}.`;
-  return `${head} HULING PAALALA po (${ordinal(n, true)} patawag) para kay ${name}: pumunta po sa ${when}, sa Guidance Office. Kung walang magulang o guardian na dadalo, itutuloy po ng paaralan ang proseso nang wala kayo, ayon sa Student Handbook.${tail} Salamat po.`;
+  return `${head} HULING PATAWAG (${ordinal(n, true)}) para kay ${name} sa ${when}. Kung walang dadalo, itutuloy po ang proseso.`;
 }
 
 /** Step 7: tell the parent a decision was made (no offense, no sanction words) */

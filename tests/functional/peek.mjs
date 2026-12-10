@@ -1,0 +1,12 @@
+import { chromium } from 'playwright';
+const out = process.argv[2];
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1366, height: 768 } });
+await p.goto('http://localhost:5173/'); await p.waitForTimeout(3000);
+await p.getByText('Open AICS Report Concern').first().click(); await p.waitForTimeout(4000);
+await p.getByPlaceholder('e.g. 23-0001').fill('26-0049');
+await p.getByPlaceholder('Enter your password').fill('WrongPass123!');
+await p.waitForTimeout(6000);
+await p.getByText(/Sign In to Student Portal/).click(); await p.waitForTimeout(6000);
+await p.screenshot({ path: out + '/wrongpw.png' });
+console.log((await p.locator('body').innerText()).replace(/\s+/g, ' ').slice(300, 900));
+await b.close();

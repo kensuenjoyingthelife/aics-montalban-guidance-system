@@ -33,6 +33,9 @@ import { smsInfo } from '../services/smsText';
 import { findSensitiveWords } from '../services/parentComms';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../services/supabaseClient';
 import type { HandbookClassification } from '../data/stage3MockData';
+
+/** ID photo retention setting: off, students no longer send photos (see the note at the section) */
+const SHOW_ID_PHOTO_RETENTION = false;
 import { getChristmasMode, applyChristmasMode, useChristmasMode, isChristmasSeason, type ChristmasMode } from '../config/seasonalTheme';
 
 type Section = 'office' | 'people' | 'offenses' | 'students' | 'sms' | 'portal' | 'security' | 'backup';
@@ -123,13 +126,13 @@ const SettingsPage: React.FC<Props> = ({ onTriggerToast }) => {
 
   const sections: [Section, string, string][] = [
     ['office', isTl ? 'Araw at oras ng office' : 'Office days & hours', isTl ? 'Ginagamit ng Smart Scheduling' : 'Used by Smart Scheduling'],
-    ['people', isTl ? 'Schedule ng mga tao' : 'People’s schedules', isTl ? 'Counselor, Principal at iba pa' : 'Counselor, Principal and others'],
+    ['people', isTl ? 'Mga tao at forms' : 'People & forms', isTl ? 'Pipirma, letterhead, schedule' : 'Signers, letterhead, schedules'],
     ['offenses', isTl ? 'Offenses at patakaran' : 'Offenses & rules', isTl ? 'Handbook, antas, sanction' : 'Handbook, levels, sanctions'],
     ['students', isTl ? 'Impormasyon ng estudyante' : 'Student fields', isTl ? 'Ano ang hinihingi sa "Add student"' : 'What "Add student" asks for'],
     ['sms', isTl ? 'SMS templates' : 'SMS templates', isTl ? 'Mensahe sa magulang' : 'Messages to parents'],
     ['portal', isTl ? 'Itsura ng student portal' : 'Student portal look', isTl ? 'Christmas theme o main theme' : 'Christmas theme or main theme'],
     ['security', isTl ? 'Accounts at security' : 'Accounts & security', isTl ? 'Staff, PIN, sign-out' : 'Staff, PIN, sign-out'],
-    ['backup', isTl ? 'Backup at retention' : 'Backup & retention', isTl ? 'I-download ang lahat ng data' : 'Download all data'],
+    ['backup', isTl ? 'Backup' : 'Backup', isTl ? 'I-download ang lahat ng data' : 'Download all data'],
   ];
 
   return (
@@ -663,13 +666,10 @@ const PeopleSection: React.FC<{ isTl: boolean; toast: Props['onTriggerToast'] }>
             <h2 className={h2}>{isTl ? 'Impormasyon ng Campus at Liham (Letterhead)' : 'Campus & Letterhead Header Configuration'}</h2>
             <p className={sub}>
               {isTl
-                ? 'Nako-customize ang pangalan ng paaralan, branch, address, at school year para sa lahat ng official forms.'
-                : 'Customizable school institution, branch, address, and academic school year for all printed forms.'}
+                ? 'Ang pangalan ng paaralan, campus, address at school year na naka-print sa bawat form.'
+                : 'The school name, campus, address and school year printed on every form.'}
             </p>
           </div>
-          <span className="px-2.5 py-1 rounded-md text-[10px] font-black tracking-wider uppercase bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-            {isTl ? 'Multi-Campus Ready' : 'Multi-Campus Ready'}
-          </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -933,7 +933,7 @@ const OffensesSection: React.FC<{ isTl: boolean; toast: Props['onTriggerToast'] 
         <h2 className={h2}>{isTl ? 'Mga patakaran' : 'Rules'}</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <label>
-            <span className={label}>{isTl ? 'Ilang minor sa sunod-sunod bago maging Serious (manuscript: 2)' : 'Minor offenses in a row before it counts as Serious (manuscript: 2)'}</span>
+            <span className={label}>{isTl ? 'Ilang minor sa sunod-sunod bago maging Serious (karaniwan: 2)' : 'Minor offenses in a row before it counts as Serious (usual: 2)'}</span>
             <input type="number" min={2} max={5} data-rule="escalate" value={rules.escalateAfterMinors} onChange={(e) => setRules({ ...rules, escalateAfterMinors: Number(e.target.value) })} className={input} />
           </label>
           <label>
@@ -1417,7 +1417,9 @@ const SmsSection: React.FC<{ isTl: boolean; toast: Props['onTriggerToast'] }> = 
   const confirmChange = useConfirmChange();
   const [t, setT] = useState(cfg.smsTemplates);
   useEffect(() => setT(cfg.smsTemplates), [cfg.smsTemplates]);
-  const sample = (tpl: string) => fillTemplate(tpl, 'Juan P. Dela Cruz', 'Biy Nob 14, 9:00 AM');
+  const en = t.language === 'en';
+  const keyOf = (k: 'notice' | 'reminder' | 'reschedule') => (en ? (`${k}En` as const) : k);
+  const sample = (tpl: string) => fillTemplate(tpl, 'Juan P. Dela Cruz', en ? 'Fri, November 14, 9:00 AM' : 'Biy, Nobyembre 14, 9:00 AM');
   const issues = (tpl: string): string[] => {
     const out: string[] = [];
     if (!tpl.includes('{student}')) out.push(isTl ? 'Kulang ang {student} (pangalan ng estudyante).' : 'Missing {student} (the student name).');
@@ -1426,12 +1428,17 @@ const SmsSection: React.FC<{ isTl: boolean; toast: Props['onTriggerToast'] }> = 
     if (bad.length) out.push(isTl ? `Bawal ang detalye ng offense: ${bad.join(', ')}` : `No offense details allowed: ${bad.join(', ')}`);
     return out;
   };
-  const anyBad = SMS_KINDS.some(([k]) => issues(t[k]).length > 0);
+  const anyBad = SMS_KINDS.some(([k]) => issues(t[k]).length > 0 || issues(t[`${k}En`]).length > 0);
   const changed = JSON.stringify(t) !== JSON.stringify(cfg.smsTemplates);
   const save = async () => {
     const ok = await confirmChange({
       title: isTl ? 'I-save ang SMS templates?' : 'Save the SMS templates?',
-      rows: SMS_KINDS.filter(([k]) => t[k] !== cfg.smsTemplates[k]).map(([k, en, tl]) => ({ label: isTl ? tl : en, before: cfg.smsTemplates[k], after: t[k] })),
+      rows: [
+        ...(t.language !== cfg.smsTemplates.language ? [{ label: isTl ? 'Wika ng SMS' : 'SMS language', before: cfg.smsTemplates.language === 'en' ? 'English' : 'Filipino', after: t.language === 'en' ? 'English' : 'Filipino' }] : []),
+        ...SMS_KINDS.flatMap(([k, enL, tlL]) => (['tl', 'en'] as const).map((lg) => [lg === 'en' ? (`${k}En` as const) : k, `${isTl ? tlL : enL} (${lg === 'en' ? 'English' : 'Filipino'})`] as const))
+          .filter(([key]) => t[key] !== cfg.smsTemplates[key])
+          .map(([key, label]) => ({ label, before: cfg.smsTemplates[key], after: t[key] })),
+      ],
       note: isTl ? 'Ito na ang gagamitin sa susunod na SMS sa magulang.' : 'The next SMS to parents will use these.',
       confirmLabel: isTl ? 'Oo, i-save' : 'Yes, save',
     });
@@ -1443,14 +1450,38 @@ const SmsSection: React.FC<{ isTl: boolean; toast: Props['onTriggerToast'] }> = 
   return (
     <section className={`${card} p-5 space-y-4`} data-section="sms">
       <div>
-        <h2 className={h2}>{isTl ? 'SMS templates (Filipino)' : 'SMS templates (Filipino)'}</h2>
+        <h2 className={h2}>SMS templates</h2>
         <p className={sub}>
           {isTl
             ? 'Ilagay ang {student} at {when} — papalitan ito ng pangalan ng estudyante at ng petsa/oras. Bawal ang detalye ng offense. 1 SMS = 160 letra.'
             : 'Use {student} and {when} — they are replaced by the student name and the date/time. No offense details. 1 SMS = 160 letters.'}
         </p>
       </div>
-      {SMS_KINDS.map(([k, en, tl]) => {
+      <div className="space-y-1.5">
+        <span className="text-sm font-extrabold text-[#1D1D1F] dark:text-white">{isTl ? 'Wika ng SMS sa magulang' : 'SMS language for parents'}</span>
+        <div role="radiogroup" aria-label={isTl ? 'Wika ng SMS' : 'SMS language'} className="inline-flex rounded-xl saas-card-subtle p-1 gap-1">
+          {(['tl', 'en'] as const).map((lg) => (
+            <button
+              key={lg}
+              type="button"
+              role="radio"
+              aria-checked={t.language === lg}
+              data-sms-lang={lg}
+              onClick={() => setT({ ...t, language: lg })}
+              className={`px-4 py-1.5 rounded-lg text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${t.language === lg ? 'bg-[#0071E3] text-white' : 'text-[#1D1D1F] dark:text-white'}`}
+            >
+              {lg === 'tl' ? 'Filipino' : 'English'}
+            </button>
+          ))}
+        </div>
+        <p className={sub}>
+          {isTl
+            ? `Lahat ng SMS (imbitasyon, paalala, bagong petsa) ay ipapadala sa ${en ? 'English' : 'Filipino'}. Sa ngayon, ang Reminder lang ang gumagamit ng nasa ibaba. Ang patawag at bagong petsa ay may sariling mensahe sa loob ng case (mas tumitibay bawat patawag).`
+            : `All SMS (invitation, reminder, new date) will be sent in ${en ? 'English' : 'Filipino'}. Right now only the Reminder below is used. Summons and new-date messages come from inside the case (they get firmer with each summons).`}
+        </p>
+      </div>
+      {SMS_KINDS.map(([kind, en, tl]) => {
+        const k = keyOf(kind);
         const info = smsInfo(sample(t[k]));
         const iss = issues(t[k]);
         return (
@@ -1641,12 +1672,12 @@ const SecuritySection: React.FC<{ isTl: boolean; toast: Props['onTriggerToast'] 
         <div className="pt-2 border-t border-slate-200/60 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5">
             <p className="text-sm font-bold text-[#1D1D1F] dark:text-white">
-              {isTl ? 'Anti-Screenshot & Confidential Privacy Shield' : 'Anti-Screenshot & Confidential Privacy Shield'}
+              {isTl ? 'Itago ang screen kapag nag-screenshot' : 'Hide the screen during screenshots'}
             </p>
             <p className="text-xs text-[#8E8E93] dark:text-slate-400 max-w-xl">
               {isTl
-                ? 'Kapag Naka-ON: Awtomatikong bina-blackout/blur ang screen tuwing magpi-PrintScreen, snipping tool, o mag-a-Alt+Tab sa ibang window para sa Data Privacy Act (RA 10173). Kapag Naka-OFF: Pwedeng mag-screenshot at screen share para sa presentation o evaluation testing.'
-                : 'When ON: Automatically blacks out/blurs screen during PrintScreen, snipping tools, or app-switching under Data Privacy Act (RA 10173). When OFF: Allows clean screenshots and screen sharing for research evaluations and presentations.'}
+                ? 'ON: nagiging blur ang screen kapag pinindot ang PrintScreen, gumamit ng snipping tool, o lumipat sa ibang window (Data Privacy Act, RA 10173). OFF: puwedeng mag-screenshot at mag-screen share, hal. sa presentation.'
+                : 'ON: the screen blurs on PrintScreen, a snipping tool, or switching to another window (Data Privacy Act, RA 10173). OFF: screenshots and screen sharing work, e.g. for presentations.'}
             </p>
           </div>
           <button
@@ -1828,6 +1859,8 @@ const BackupSection: React.FC<{ isTl: boolean; toast: Props['onTriggerToast'] }>
           </button>
         </div>
       </section>
+      {/* Hidden since 2026-11-26: students no longer send an ID photo or selfie (portal sign-up and Concerns), and nothing reads this value. Turn back on only if photos return. */}
+      {SHOW_ID_PHOTO_RETENTION && (
       <section className={`${card} p-5 space-y-3`} data-section="retention">
         <h2 className={h2}>{isTl ? 'Gaano katagal itatago ang ID photo' : 'How long ID photos are kept'}</h2>
         <p className={sub}>
@@ -1846,6 +1879,7 @@ const BackupSection: React.FC<{ isTl: boolean; toast: Props['onTriggerToast'] }>
           </button>
         </div>
       </section>
+      )}
     </div>
   );
 };

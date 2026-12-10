@@ -43,7 +43,7 @@ export const visitIdFromBody = (body: string): number | null => {
 };
 
 export const REASONS: Record<VisitReason, { tl: string; en: string }> = {
-  talk: { tl: 'Para pag-usapan ang report mo', en: 'To talk about your report' },
+  talk: { tl: 'Para pag-usapan ang concern mo', en: 'To talk about your concern' },
   questions: { tl: 'May ilang tanong pa kami', en: 'We have a few more questions' },
   update: { tl: 'May update kami para sa iyo', en: 'We have an update for you' },
   other: { tl: 'Iba pa', en: 'Other' },

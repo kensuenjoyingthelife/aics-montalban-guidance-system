@@ -313,7 +313,7 @@ export const CaseFlowPanel: React.FC<{
         : `AICS Guidance: Parent Conference para kay ${c.studentName} sa ${shortDay}, ${time}, Guidance Office. Salamat po.`;
     }
     // SMS is read later by the parent: always the real date, never "Tomorrow"/"Bukas"
-    const longDay = isNaN(dd.getTime()) ? d : new Intl.DateTimeFormat(loc, { weekday: 'long', month: 'long', day: 'numeric' }).format(dd);
+    const longDay = isNaN(dd.getTime()) ? d : new Intl.DateTimeFormat(loc, { weekday: 'short', month: 'short', day: 'numeric' }).format(dd);
     return summonsMessage({ level: ladderLevel, n: ladderAt.n, isLast: ladderAt.isLast, lang, name: c.studentName, first, when: `${longDay}, ${time}` });
   };
 
@@ -347,7 +347,7 @@ export const CaseFlowPanel: React.FC<{
   }, [groupToSchedule, freeSlots, schedStart]);
   const msgFor = (g: DisciplineCaseRecord, d: string, s: number, lang: 'taglish' | 'english') => {
     const dd = parseISO(d);
-    const longDay = isNaN(dd.getTime()) ? d : new Intl.DateTimeFormat(lang === 'english' ? 'en-US' : 'fil-PH', { weekday: 'long', month: 'long', day: 'numeric' }).format(dd);
+    const longDay = isNaN(dd.getTime()) ? d : new Intl.DateTimeFormat(lang === 'english' ? 'en-US' : 'fil-PH', { weekday: 'short', month: 'short', day: 'numeric' }).format(dd);
     const at = summonsAttempt(g.summonsCount);
     return summonsMessage({ level: summonsLevel(g.severity), n: at.n, isLast: at.isLast, lang, name: g.studentName, first: g.studentName.split(/\s+/)[0], when: `${longDay}, ${slotLabel(s).split('–')[0].trim().replace(/^0/, '')}` });
   };
@@ -505,7 +505,7 @@ export const CaseFlowPanel: React.FC<{
                   : 'bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200'
               }`}>
                 {prog.isComplete
-                  ? (isTl ? 'Handa na sa Clearance' : 'Ready for Clearance')
+                  ? (isTl ? 'Tapos na ang sanction' : 'Sanction done')
                   : (isTl ? `${prog.daysRemaining} araw natitira` : `${prog.daysRemaining} school days left`)}
               </span>
             </div>
