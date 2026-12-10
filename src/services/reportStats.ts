@@ -241,6 +241,16 @@ export const caseStatusWord = (st: string, tl: boolean): string =>
   ((tl
     ? { Open: 'Bago', 'Under Review': 'Sinusuri', 'Conference Scheduled': 'Kailangan ng conference', 'Sanction In Progress': 'May sanction', Resolved: 'Tapos na' }
     : { Open: 'New', 'Under Review': 'Reviewing', 'Conference Scheduled': 'Needs conference', 'Sanction In Progress': 'Serving sanction', Resolved: 'Done' }) as Record<string, string>)[st] ?? st;
+/** The Cases board word for a case (same buckets: New, In progress, Conference, Serving sanction, Done). */
+export const caseBoardWord = (c: { status: string; step?: string | null }, tl: boolean): string => {
+  const b = c.status === 'Resolved' ? 'done'
+    : c.status === 'Sanction In Progress' ? 'sanction'
+    : c.status === 'Conference Scheduled' || c.status === 'Pending Reschedule' || c.status === 'Conference Attended' ? 'conference'
+    : !c.step || c.step === 'Reported' ? 'new' : 'progress';
+  return (tl
+    ? { new: 'Bago', progress: 'Ginagawa', conference: 'Conference', sanction: 'May sanction', done: 'Tapos na' }
+    : { new: 'New', progress: 'In progress', conference: 'Conference', sanction: 'Serving sanction', done: 'Done' })[b];
+};
 export const attendanceWord = (st: string, tl: boolean): string =>
   ((tl
     ? { Attended: 'Dumalo', 'Did Not Attend': 'Hindi dumalo', Scheduled: 'Naka-schedule', Rescheduled: 'Inilipat' }

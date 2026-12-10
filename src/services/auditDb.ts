@@ -78,6 +78,7 @@ export const TABLE_WORDS: Record<string, [string, string]> = {
   contact_logs: ['Call / contact', 'Tawag / contact'],
   shs_sections: ['Section', 'Section'],
   student_visits: ['Student visit', 'Pagbisita ng estudyante'],
+  guidance_staff: ['Staff account', 'Account ng staff'],
 };
 
 const FIELD_WORDS: Record<string, [string, string]> = {
@@ -148,6 +149,10 @@ const HIDDEN = new Set([
   'clearance_percent', 'open_cases_count', 'watch_count', 'tone',
 ]);
 
+/** secrets never shown on screen or in the PDF (password/PIN/OTP hashes, tokens, uploaded ID markers) */
+const SECRET = /hash|salt|otp|token|secret|password|^pin$|_pin$|id_image|image_url/i;
+const hide = (k: string) => HIDDEN.has(k) || SECRET.test(k);
+
 export const fieldWord = (k: string, tl: boolean) => {
   if (FIELD_WORDS[k]) return FIELD_WORDS[k][tl ? 1 : 0];
   const w = k.replace(/_/g, ' ');
@@ -161,7 +166,11 @@ export function showValue(v: unknown, tl: boolean): string {
     // history steps like { what: 'moved', from, to } read as a short sentence, never [object Object]
     const o = v as Record<string, unknown>;
     if (typeof o.what === 'string') return [o.what, o.from ? `${String(o.from)} →` : '', o.to ? String(o.to) : ''].filter(Boolean).join(' ');
-    return Object.entries(o).filter(([k, x]) => k !== 'at' && x !== null && x !== '').map(([k, x]) => `${fieldWord(k, tl)}: ${typeof x === 'object' ? JSON.stringify(x) : String(x)}`).join(', ');
+    return Object.entries(o).filter(([k, x]) => k !== 'at' && !hide(k) && x !== null && x !== '').map(([k, x]) => `${fieldWord(k, tl)}: ${Array.isArray(x) ? x.join(', ') : typeof x === 'object' ? JSON.stringify(x) : String(x)}`).join(', ');
+  }
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) {
+    const d = new Date(v);
+    if (!Number.isNaN(d.getTime())) return new Intl.DateTimeFormat(tl ? 'fil-PH' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' }).format(d);
   }
   if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
     const d = new Date(v + 'T00:00:00');
@@ -174,22 +183,26 @@ export function showValue(v: unknown, tl: boolean): string {
 export function changedFields(e: AuditEntry): { key: string; before?: unknown; after?: unknown }[] {
   if (e.action === 'update' && e.before && e.after) {
     return Object.keys(e.after)
-      .filter((k) => !HIDDEN.has(k) && JSON.stringify(e.before![k]) !== JSON.stringify(e.after![k]))
+      .filter((k) => !hide(k) && JSON.stringify(e.before![k]) !== JSON.stringify(e.after![k]))
       .map((k) => ({ key: k, before: e.before![k], after: e.after![k] }));
   }
   const row = (e.after ?? e.before) || {};
   return Object.keys(row)
-    .filter((k) => !HIDDEN.has(k) && row[k] !== null && row[k] !== '' && row[k] !== false)
+    .filter((k) => !hide(k) && row[k] !== null && row[k] !== '' && row[k] !== false)
     .slice(0, 8)
     .map((k) => (e.action === 'insert' ? { key: k, after: row[k] } : { key: k, before: row[k] }));
 }
 
 const SETTING_WORDS: Record<string, [string, string]> = {
   counselor_days: ['Counselor days', 'Araw ng counselor'],
+  office_hours: ['Office days & hours', 'Araw at oras ng opisina'],
+  sms_templates: ['SMS templates', 'SMS templates'],
+  case_rules: ['Offense rules', 'Patakaran sa offense'],
+  security: ['Sign-out & lockout', 'Sign-out at lockout'],
 };
 /** the row's key in plain words (setting names, not code names) */
 export function keyWord(e: AuditEntry, tl: boolean): string {
-  if (e.table === 'app_settings' && SETTING_WORDS[e.rowKey]) return SETTING_WORDS[e.rowKey][tl ? 1 : 0];
+  if (e.table === 'app_settings') return SETTING_WORDS[e.rowKey]?.[tl ? 1 : 0] ?? fieldWord(e.rowKey, tl);
   if (e.table === 'portal_accounts' || e.table === 'contact_logs') return '';
   return e.rowKey;
 }

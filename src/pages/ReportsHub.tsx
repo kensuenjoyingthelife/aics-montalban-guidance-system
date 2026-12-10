@@ -20,6 +20,7 @@ import {
   schoolYearLabel,
   OVERDUE_DAYS,
   caseStatusWord,
+  caseBoardWord,
   periodSeries,
   changeOf,
   Direction,
@@ -334,7 +335,7 @@ const ReportsHub: React.FC<Props> = ({ cases, appointments, followUps, staffEmai
       <div className="px-1 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="sr-only">
-            {isTl ? 'Mga Ulat at Estadistika ng Guidance Office' : 'Guidance Incident Reports & Statistical Analytics'}
+            {isTl ? 'Mga report' : 'Reports'}
           </h1>
           <p className="text-[15px] text-[#6E6E73] dark:text-[#A1A1A6]">
             {isTl
@@ -367,6 +368,8 @@ const ReportsHub: React.FC<Props> = ({ cases, appointments, followUps, staffEmai
       </div>
 
       {/* ================= AT A GLANCE (for school heads: plain words, a status color, what needs attention) ================= */}
+      {/* shown on Overview only, so the other tabs start with their own content */}
+      {tab === 'overview' && (
       <section data-glance className={`${card} p-5 space-y-4`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className={h2}>{isTl ? `Sa isang tingin · ${monthName}` : `At a glance · ${monthName}`}</h2>
@@ -410,6 +413,7 @@ const ReportsHub: React.FC<Props> = ({ cases, appointments, followUps, staffEmai
           </div>
         </div>
       </section>
+      )}
 
       {/* ================= OVERVIEW ================= */}
       {tab === 'overview' && cur && (
@@ -980,7 +984,7 @@ const ReportsHub: React.FC<Props> = ({ cases, appointments, followUps, staffEmai
                     )}
                   </span>
                   <span className={sub}>
-                    {c.caseCode} · {caseStatusWord(c.status, isTl)}
+                    {c.caseCode} · {caseBoardWord(c, isTl)}
                   </span>
                 </button>
               ))}
@@ -1052,7 +1056,7 @@ const ReportsHub: React.FC<Props> = ({ cases, appointments, followUps, staffEmai
                 </div>
                 <dl className="px-6 py-4 grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-3 text-sm">
                   {[
-                    [isTl ? 'Status' : 'Status', `${caseStatusWord(sel.status, isTl)}${sel.status === 'Resolved' && sel.closedAt ? ` · ${dt(sel.closedAt)}` : ''}`],
+                    [isTl ? 'Status' : 'Status', `${caseBoardWord(sel, isTl)}${sel.status === 'Resolved' && sel.closedAt ? ` · ${dt(sel.closedAt)}` : ''}`],
                     [isTl ? 'Antas' : 'Level', levelOf(sel.severity)],
                     [isTl ? 'Petsa ng insidente' : 'Incident date', `${dt(sel.incidentDate)}${sel.status !== 'Resolved' ? ` · ${isTl ? `${daysOpen(sel)} araw` : `${daysOpen(sel)} days`}` : ''}`],
                     [isTl ? 'Complainant (Nag-ulat)' : 'Complainant', sel.reportedBy || '—'],

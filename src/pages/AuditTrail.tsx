@@ -141,7 +141,7 @@ const AuditTrail: React.FC = () => {
       <div className="px-1 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="sr-only">
-            {isTl ? 'Kasaysayan ng mga Pagbabago at Tala ng Aksyon' : 'System Audit Trail & Forensic Activity Log'}
+            {isTl ? 'Audit Trail: lahat ng pagbabago' : 'Audit Trail: every change'}
           </h1>
           <p className="text-[15px] text-[#6E6E73] dark:text-[#A1A1A6]">
             {isTl
@@ -166,7 +166,7 @@ const AuditTrail: React.FC = () => {
             </span>
           )}
           <span className="cdm-badge-ready">
-            {isTl ? 'Opisyal na tala' : 'Immutable log'}
+            {isTl ? 'Hindi mababago' : 'Cannot be edited'}
           </span>
         </div>
       </div>
