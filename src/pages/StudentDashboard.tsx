@@ -512,17 +512,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
   };
   const [submittedConcernCode, setSubmittedConcernCode] = useState<string | null>(null);
 
-  // "Who was involved" autocomplete: searched on the server (max 8), 250ms after typing stops
+  // "Who was involved": manual entry only (never expose student masterlist names in autocomplete)
   const portalToken = user.sessionToken || '';
   useEffect(() => {
-    const q = suspectQuery.trim();
-    if (q.length < 2 || !portalToken) { setMasterlistStudents([]); return; }
-    let active = true;
-    const t = window.setTimeout(async () => {
-      const rows = await portal.findStudents(portalToken, q.slice(0, 60));
-      if (active && rows) setMasterlistStudents(rows);
-    }, 250);
-    return () => { active = false; window.clearTimeout(t); };
+    setMasterlistStudents([]);
   }, [suspectQuery, portalToken]);
   const refreshMasterlist = async () => { /* results load while typing */ };
 
@@ -1764,7 +1757,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                 onClick={() => {
                   soundFX.playBackspace();
                   setIsMenuOpen(false);
-                  openSignOutCertFlow();
+                  onSignOut();
                 }}
                 className="sd-row w-full !justify-center gap-2 text-[15px] font-medium text-[#FF3B30]"
               >
@@ -1783,7 +1776,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
                   <p className="mt-0.5 text-[13px] text-[#6E6E73] dark:text-[#A1A1A6]">{isTl ? 'Kailangan mong mag-login ulit para makita ang mga report mo.' : 'You will need to sign in again to see your reports.'}</p>
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     <button type="button" onClick={() => setConfirmSignOut(false)} className="h-11 rounded-[12px] bg-black/[0.06] dark:bg-white/[0.1] text-[15px] font-semibold text-[#1D1D1F] dark:text-white">{isTl ? 'Huwag' : 'Cancel'}</button>
-                    <button type="button" onClick={() => { setIsMenuOpen(false); openSignOutCertFlow(); }} className="h-11 rounded-[12px] bg-[#FF3B30] text-white text-[15px] font-semibold">{isTl ? 'Mag-sign out' : 'Sign out'}</button>
+                    <button type="button" onClick={() => { setIsMenuOpen(false); onSignOut(); }} className="h-11 rounded-[12px] bg-[#FF3B30] text-white text-[15px] font-semibold">{isTl ? 'Mag-sign out' : 'Sign out'}</button>
                   </div>
                 </div>
               )}

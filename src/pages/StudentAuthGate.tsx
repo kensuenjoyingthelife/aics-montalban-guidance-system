@@ -263,6 +263,8 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
   const [regContactNumber, setRegContactNumber] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regStrand, setRegStrand] = useState('ICT');
+  const [studentIdLettersWarn, setStudentIdLettersWarn] = useState(false);
+  const [contactLettersWarn, setContactLettersWarn] = useState(false);
   const [regPassword, setRegPassword] = useState('');
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
   const [regQuickPin, setRegQuickPin] = useState('');
@@ -918,11 +920,19 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
 
       if (!res.success || !res.account) {
         soundFX.playError();
-        const friendlyMsg = formatFriendlyRegError(res.error || '');
+        const rawErr = res.error || '';
+        const isMasterlistMismatch = /masterlist|not found|hindi|mismatch|wala sa|existing|invalid/i.test(rawErr);
+        const friendlyMsg = isMasterlistMismatch
+          ? (isTl
+              ? 'Ang impormasyong iyong inilagay ay hindi tugma sa opisyal na AICS Montalban Student Masterlist. Pakisuyong i-double check ang iyong buong pangalan, Student ID Number, Grade Level, at Academic Strand bago subukang muli.'
+              : 'The information you entered does not match any official record in the AICS Montalban Student Masterlist. Please carefully double-check your Full Name, Student ID Number, Grade Level, and Academic Strand, then try again.')
+          : formatFriendlyRegError(rawErr);
         setRegError(friendlyMsg);
         setRegStatusModal({
           type: 'error',
-          title: isTl ? 'Hindi Naaprubahan ang Pag-create' : 'Registration Failed',
+          title: isMasterlistMismatch
+            ? (isTl ? 'Hindi Magawa ang Account — Hindi Tugma sa Masterlist' : 'Account Creation Declined — Record Not Found')
+            : (isTl ? 'Hindi Naaprubahan ang Pag-create' : 'Registration Failed'),
           message: friendlyMsg,
         });
       } else {
@@ -1199,7 +1209,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
         {/* ====================================================
             DESKTOP NAVBAR: Original Classic Glass Capsule (Hidden on mobile)
             ==================================================== */}
-        <div className="hidden lg:flex max-w-6xl mx-auto rounded-full bg-[#0B1E48]/85 dark:bg-[#07132B]/85 backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-2xl shadow-blue-950/40 lg-glass-bar px-6 py-3 items-center justify-between gap-4 transition-all">
+        <div className="hidden lg:flex max-w-5xl w-full mx-auto rounded-2xl bg-[#0B1E48]/85 dark:bg-[#07132B]/85 backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-2xl shadow-blue-950/40 lg-glass-bar px-6 py-3.5 items-center justify-between gap-4 transition-all">
           {/* Left: Official Brand Seal & Campus Title */}
           <div className="flex items-center gap-3.5 min-w-0">
             {onBackToGuide && (
@@ -1215,7 +1225,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
               <img
                 src="/aics-logo.jpg"
                 alt="AICS Logo"
-                className="w-11 h-11 rounded-full object-cover ring-2 ring-white/50 bg-white p-0.5 shadow-md"
+                className="w-12 h-12 rounded-full object-cover ring-2 ring-white/50 bg-white p-0.5 shadow-md"
               />
               {/* Live Security Shield Dot */}
               <span
@@ -1225,13 +1235,9 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-sm font-black tracking-tight text-white uppercase truncate">
-                  AICS MONTALBAN BRANCH
+                <h1 className="text-base font-black tracking-tight text-white uppercase truncate">
+                  AICS REPORT CONCERN
                 </h1>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-bold text-emerald-300">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  RA 10173
-                </span>
               </div>
               <p className="text-xs text-[#9BCBFF] font-medium truncate">
                 {isTl ? 'Ligtas at Kumpidensyal na Guidance Portal' : 'Safe & Confidential Concern Reporting'}
@@ -1342,7 +1348,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
       <main className={`relative z-20 flex-1 flex flex-col justify-center items-center p-3 sm:p-6 lg:px-8 ${
   mode === 'login' ? 'my-1 sm:my-4 lg:my-0 lg:py-2' : 'my-4 sm:my-8 py-4 sm:py-6'
 }`}>
-        <div className="w-full max-w-7xl flex flex-col lg:flex-row items-center justify-center gap-6 xl:gap-16">
+        <div className="w-full max-w-5xl mx-auto flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-6 xl:gap-10">
           {/* Left Wing: Boy and Girl Students Together with 1 Message Bubble (Desktop Only) */}
           {mode === 'login' && (
             <motion.div
@@ -1713,173 +1719,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                   />
                 </div>
 
-                {/* SECTION 1: STUDENT ID & GRADE LEVEL */}
-                <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-5 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <GraduationCap className="w-4 h-4 text-sky-400" />
-                      <span className="text-xs font-bold uppercase tracking-wider text-sky-200">
-                        {isTl ? 'Baitang at Student ID' : 'Grade Level & Student ID'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Segmented Grade Level Switcher (Apple iOS Segmented Control) */}
-                  <div className="p-1 rounded-xl bg-black/40 border border-white/10 grid grid-cols-2 gap-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        soundFX.playToggleSwitch(true);
-                        setRegGradeLevel('11');
-                        setRegStudentNumber('');
-                        setRegLastName('');
-                        setRegFirstName('');
-                        setRegMiddleInitial('');
-                        setRegContactNumber('');
-                      }}
-                      className={`py-2.5 px-4 rounded-lg font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                        regGradeLevel === '11'
-                          ? 'bg-[#2557BE] text-white shadow-sm ring-1 ring-sky-300/40'
-                          : 'text-slate-400 hover:text-white hover:bg-white/5'
-                      }`}
-                    >
-                      <GraduationCap className="w-3.5 h-3.5" />
-                      <span>Grade 11</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        soundFX.playToggleSwitch(true);
-                        setRegGradeLevel('12');
-                        setRegStudentNumber('');
-                        setRegLastName('');
-                        setRegFirstName('');
-                        setRegMiddleInitial('');
-                        setRegContactNumber('');
-                      }}
-                      className={`py-2.5 px-4 rounded-lg font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                        regGradeLevel === '12'
-                          ? 'bg-[#2557BE] text-white shadow-sm ring-1 ring-sky-300/40'
-                          : 'text-slate-400 hover:text-white hover:bg-white/5'
-                      }`}
-                    >
-                      <GraduationCap className="w-3.5 h-3.5" />
-                      <span>Grade 12</span>
-                    </button>
-                  </div>
-
-                  {/* Searchable Student Number Dropdown */}
-                  <div className="space-y-1.5 relative" ref={studentDropdownRef}>
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-semibold text-slate-200">
-                        {isTl ? 'Student ID Number' : 'Student ID Number'}
-                      </label>
-                      {regStudentNumber && (
-                        <span className="text-[11px] font-semibold text-emerald-400">
-                          {isTl ? 'Napili na' : 'Selected'}
-                        </span>
-                      )}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={toggleStudentDropdown}
-                      className={`w-full px-4 py-3 rounded-xl text-left font-mono font-bold flex items-center justify-between transition-all duration-200 focus:outline-none cursor-pointer ${
-                        regStudentNumber
-                          ? 'border-emerald-500/80 bg-emerald-500/[0.05] shadow-[0_0_12px_rgba(16,185,129,0.22)] ring-1 ring-emerald-500/30'
-                          : 'border-white/15 bg-black/30 hover:border-white/30'
-                      }`}
-                    >
-                      <span className={regStudentNumber ? 'text-white text-sm' : 'text-slate-400 font-sans font-normal text-xs'}>
-                        {regStudentNumber
-                          ? `${regStudentNumber} — ${regLastName ? `${regLastName}, ${regFirstName}` : ''}`
-                          : (isTl ? `Pumili ng Grade ${regGradeLevel} Student Number...` : `Select Grade ${regGradeLevel} Student Number...`)}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${studentDropdownOpen ? 'rotate-180' : ''}`} />
-                      </div>
-                    </button>
-
-                    {/* Dropdown Menu: Max 5 items visible (~210px), with internal search bar */}
-                    {studentDropdownOpen && (
-                      <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-xl bg-[#0B1E48] border border-white/20 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-                        {/* Search Filter Header */}
-                        <div className="p-2.5 border-b border-white/10 bg-black/20 flex items-center gap-2">
-                          <Search className="w-3.5 h-3.5 text-slate-400 shrink-0 ml-1" />
-                          <input
-                            type="text"
-                            autoFocus
-                            placeholder={isTl ? 'Mag-search ng ID o Pangalan...' : 'Search ID or Name...'}
-                            value={studentSearchQuery}
-                            onChange={(e) => setStudentSearchQuery(e.target.value)}
-                            className="w-full bg-transparent text-xs font-semibold text-white placeholder:text-slate-400 focus:outline-none"
-                          />
-                          {studentSearchQuery && (
-                            <button
-                              type="button"
-                              onClick={() => setStudentSearchQuery('')}
-                              className="text-xs text-slate-400 hover:text-white px-1.5 py-0.5 rounded cursor-pointer"
-                            >
-                              <XCircle className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
-
-                        {/* Dropdown Items List: max 5 items visible (each item ~42px, max-h-[210px]) */}
-                        <div className="max-h-[210px] overflow-y-auto divide-y divide-white/5">
-                          {studentSearchFailed ? (
-                            <div className="p-4 text-center text-xs font-medium text-slate-300 space-y-2" role="alert">
-                              <p>{isTl ? 'Hindi ma-load ang listahan. I-check ang internet, tapos subukan ulit.' : 'Could not load the list. Check your internet, then try again.'}</p>
-                              <button
-                                type="button"
-                                onClick={() => setStudentSearchRetry((n) => n + 1)}
-                                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-                              >
-                                {isTl ? 'Subukan ulit' : 'Try again'}
-                              </button>
-                            </div>
-                          ) : studentSearchLoading && availableStudentsForGrade.length === 0 ? (
-                            <div className="p-4 text-center text-xs font-medium text-slate-400" aria-live="polite">
-                              {isTl ? 'Hinahanap...' : 'Searching...'}
-                            </div>
-                          ) : availableStudentsForGrade.length === 0 ? (
-                            <div className="p-4 text-center text-xs font-medium text-slate-400">
-                              {studentSearchQuery
-                                ? (isTl ? 'Walang nahanap. I-check ang Student ID o pangalan.' : 'No match found. Check the Student ID or name.')
-                                : (isTl ? 'Lahat ng Student ID sa baitang na ito ay nakarehistro na.' : 'All Student IDs for this grade are already registered.')}
-                            </div>
-                          ) : (
-                            availableStudentsForGrade.map((student) => (
-                              <button
-                                key={student.student_number}
-                                type="button"
-                                onClick={() => handleSelectStudentNumber(student)}
-                                className={`w-full px-4 py-2.5 text-left text-xs flex items-center justify-between hover:bg-white/10 transition-colors cursor-pointer ${
-                                  regStudentNumber === student.student_number ? 'bg-sky-500/20 font-bold' : ''
-                                }`}
-                              >
-                                <div className="min-w-0 pr-2">
-                                  <span className="font-mono font-bold text-sky-300 text-xs block">
-                                    {student.student_number}
-                                  </span>
-                                  <span className="text-[11px] text-slate-200 truncate block">
-                                    {student.full_name}
-                                  </span>
-                                </div>
-                                <span className="text-[10px] px-2 py-0.5 rounded-md bg-white/10 text-slate-300 font-medium shrink-0">
-                                  {student.grade_section}
-                                </span>
-                              </button>
-                            ))
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* SECTION 2: AUTO-FILLED STUDENT PROFILE (LOCKED FROM MASTERLIST) */}
+                {/* SECTION 1: STUDENT IDENTITY */}
                 <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -2000,57 +1840,143 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                       </div>
                       <select
                         value={regStrand}
-                        disabled={!!regStudentNumber}
                         onChange={(e) => setRegStrand(e.target.value)}
-                        className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-semibold text-white focus:outline-none ${
-                          regStudentNumber
-                            ? 'border-white/10 bg-black/40 text-slate-200 cursor-not-allowed select-none opacity-85'
-                            : 'border-white/15 bg-black/30 focus:border-sky-400'
-                        }`}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-white/15 bg-black/30 text-xs font-semibold text-white focus:outline-none focus:border-sky-400"
                       >
-                        <option value="STEM" className="bg-[#0B1E48] text-white">STEM (Science, Tech, Eng, Math)</option>
-                        <option value="ICT" className="bg-[#0B1E48] text-white">ICT (Information & Comm Tech)</option>
-                        <option value="ABM" className="bg-[#0B1E48] text-white">ABM (Accountancy & Business)</option>
-                        <option value="HUMSS" className="bg-[#0B1E48] text-white">HUMSS (Humanities & Social Sci)</option>
-                        <option value="GAS" className="bg-[#0B1E48] text-white">GAS (General Academic Strand)</option>
+                        <option value="ICT" className="bg-[#0B1E48] text-white">ICT – Information and Communications Technology</option>
+                        <option value="HUMSS" className="bg-[#0B1E48] text-white">HUMSS – Humanities and Social Sciences</option>
+                        <option value="GAS" className="bg-[#0B1E48] text-white">GAS – General Academic Strand</option>
+                        <option value="ABM" className="bg-[#0B1E48] text-white">ABM – Accountancy, Business, and Management</option>
                       </select>
                     </div>
 
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-1">
                         <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                          {regStudentNumber && <Lock className="w-3 h-3 text-slate-400" />}
                           <Phone className="w-3.5 h-3.5 text-slate-400" />
                           <span>{isTl ? 'Contact Number' : 'Contact Number'}</span>
                         </label>
-                        {regStudentNumber ? (
-                          <span className="text-[10px] text-sky-300 font-semibold flex items-center gap-1">
-                            <Lock className="w-3 h-3" /> Naka-lock
-                          </span>
-                        ) : (
-                          renderStatusBadge(contactFeedback)
-                        )}
+                        {renderStatusBadge(contactFeedback)}
                       </div>
                       <div className="relative">
                         <input
                           type="text"
+                          inputMode="numeric"
                           maxLength={11}
                           required
-                          readOnly={!!regStudentNumber}
-                          tabIndex={regStudentNumber ? -1 : 0}
                           placeholder="09XXXXXXXXX"
                           value={regContactNumber}
                           onChange={(e) => {
-                            if (!regStudentNumber) setRegContactNumber(e.target.value.replace(/\D/g, ''));
+                            const raw = e.target.value;
+                            if (/[^0-9]/.test(raw)) {
+                              setContactLettersWarn(true);
+                            } else {
+                              setContactLettersWarn(false);
+                            }
+                            setRegContactNumber(raw.replace(/\D/g, ''));
                           }}
-                          className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-mono font-semibold transition-all duration-200 focus:outline-none ${
-                            regStudentNumber
-                              ? 'border-white/10 bg-black/40 text-slate-200 cursor-not-allowed select-none opacity-85'
-                              : getFieldBorderClass(contactFeedback.state)
-                          }`}
+                          className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-mono font-semibold text-white transition-all duration-200 focus:outline-none ${getFieldBorderClass(contactFeedback.state)}`}
                         />
+                        {contactLettersWarn && (
+                          <p className="mt-1.5 text-[11px] font-semibold text-amber-300">
+                            {isTl ? 'Mga numero lang ang pwede (bawal ang letra).' : 'Numbers only (letters are not allowed).'}
+                          </p>
+                        )}
                       </div>
                     </div>
+                  </div>
+                </div>
+
+                {/* SECTION 2: GRADE LEVEL & STUDENT NUMBER */}
+                <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <GraduationCap className="w-4 h-4 text-sky-400" />
+                      <span className="text-xs font-bold uppercase tracking-wider text-sky-200">
+                        {isTl ? 'Baitang at Student ID' : 'Grade Level & Student Number'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Segmented Grade Level Switcher (Apple iOS Segmented Control) */}
+                  <div className="p-1 rounded-xl bg-black/40 border border-white/10 grid grid-cols-2 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFX.playToggleSwitch(true);
+                        setRegGradeLevel('11');
+                        setRegStudentNumber('');
+                        setRegLastName('');
+                        setRegFirstName('');
+                        setRegMiddleInitial('');
+                        setRegContactNumber('');
+                      }}
+                      className={`py-2.5 px-4 rounded-lg font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                        regGradeLevel === '11'
+                          ? 'bg-[#2557BE] text-white shadow-sm ring-1 ring-sky-300/40'
+                          : 'text-slate-400 hover:text-white hover:bg-white/5'
+                      }`}
+                    >
+                      <GraduationCap className="w-3.5 h-3.5" />
+                      <span>Grade 11</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFX.playToggleSwitch(true);
+                        setRegGradeLevel('12');
+                        setRegStudentNumber('');
+                        setRegLastName('');
+                        setRegFirstName('');
+                        setRegMiddleInitial('');
+                        setRegContactNumber('');
+                      }}
+                      className={`py-2.5 px-4 rounded-lg font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                        regGradeLevel === '12'
+                          ? 'bg-[#2557BE] text-white shadow-sm ring-1 ring-sky-300/40'
+                          : 'text-slate-400 hover:text-white hover:bg-white/5'
+                      }`}
+                    >
+                      <GraduationCap className="w-3.5 h-3.5" />
+                      <span>Grade 12</span>
+                    </button>
+                  </div>
+
+                  {/* Searchable Student Number Dropdown */}
+                  <div className="space-y-1.5 relative" ref={studentDropdownRef}>
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-semibold text-slate-200">
+                        {isTl ? 'Student ID Number' : 'Student ID Number'}
+                      </label>
+                      {regStudentNumber && (
+                        <span className="text-[11px] font-semibold text-emerald-400">
+                          {isTl ? 'Napili na' : 'Selected'}
+                        </span>
+                      )}
+                    </div>
+
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={regStudentNumber}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        if (/[^0-9-]/.test(raw)) {
+                          setStudentIdLettersWarn(true);
+                        } else {
+                          setStudentIdLettersWarn(false);
+                        }
+                        setRegStudentNumber(raw.replace(/[^0-9-]/g, ''));
+                      }}
+                      placeholder={isTl ? 'Ilagay ang iyong Student ID (hal. 25-0001)' : 'Enter your Student ID Number (e.g. 25-0001)'}
+                      className="w-full px-4 py-3 rounded-xl border border-white/15 bg-black/30 text-sm font-mono font-bold text-white placeholder:text-slate-400 placeholder:font-sans placeholder:font-normal placeholder:text-xs focus:outline-none focus:border-sky-400 transition-colors"
+                    />
+                    {studentIdLettersWarn && (
+                      <p className="mt-1.5 text-[11px] font-semibold text-amber-300">
+                        {isTl ? 'Mga numero lang ang pwede (bawal ang letra).' : 'Numbers only (letters are not allowed).'}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -2407,9 +2333,9 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
       {regStatusModal && (
         <div className="fixed inset-0 z-50 bg-[#06122B]/90 backdrop-blur-md flex items-center justify-center p-4">
           <motion.div
-            initial={{ opacity: 0, scale: 0.94, y: 12 }}
+            initial={{ opacity: 0, scale: 0.96, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94 }}
+            exit={{ opacity: 0, scale: 0.96 }}
             transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
             className={`w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl p-6 sm:p-7 space-y-5 shadow-2xl border-2 ${
               regStatusModal.type === 'error'

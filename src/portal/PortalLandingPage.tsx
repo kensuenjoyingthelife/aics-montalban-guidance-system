@@ -128,6 +128,15 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
   const [activeAccessStep, setActiveAccessStep] = useState<number>(0);
 
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [isTabHidden, setIsTabHidden] = useState<boolean>(() =>
+    typeof document !== 'undefined' ? document.hidden : false
+  );
+
+  useEffect(() => {
+    const onVisibility = () => setIsTabHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
   const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
 
   useEffect(() => {
@@ -252,7 +261,15 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
   ];
 
   return (
-    <div className="min-h-screen w-full bg-[#F2F2F7] dark:bg-[#000000] text-[#1D1D1F] dark:text-[#F5F5F7] font-[-apple-system,BlinkMacSystemFont,'SF_Pro_Display','SF_Pro_Text','Inter',sans-serif] antialiased selection:bg-[#007AFF]/20 selection:text-[#007AFF] transition-colors duration-200">
+    <div className="relative isolate min-h-screen w-full bg-transparent text-[#172B45] dark:text-[#F5F5F7] font-[-apple-system,BlinkMacSystemFont,'SF_Pro_Display','SF_Pro_Text','Inter',sans-serif] antialiased selection:bg-[#38BDF8]/30 selection:text-white transition-colors duration-200">
+      <div
+        aria-hidden
+        className={`aics-aurora fixed inset-0 -z-10 pointer-events-none overflow-hidden ${isTabHidden ? 'is-paused' : ''}`}
+      >
+        <div className="aics-aurora-blob aics-aurora-blob-a" />
+        <div className="aics-aurora-blob aics-aurora-blob-b" />
+        <div className="aics-aurora-blob aics-aurora-blob-c" />
+      </div>
       {/* =====================================================================
           SEAMLESS FULL-WIDTH HEADER (TRANSPARENT OVER HERO -> FROSTED ON SCROLL)
       ===================================================================== */}
@@ -263,22 +280,22 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
             : 'bg-transparent border-b border-transparent'
         }`}
       >
-        <div className="max-w-[1680px] w-full mx-auto px-5 sm:px-8 h-[72px] flex items-center justify-between gap-4">
+        <div className="w-full px-4 sm:px-6 lg:px-8 h-[82px] flex items-center justify-between gap-4">
           <a href="#hero" onClick={(e) => handleSmoothNav(e, '#hero')} className="flex items-center gap-3 min-w-0 group">
             <img
               src="/aics-logo.jpg"
               alt="AICS Montalban"
-              className={`w-10 h-10 rounded-full object-cover shrink-0 transition-all ${
+              className={`w-12 h-12 rounded-full object-cover shrink-0 transition-all ${
                 scrolled ? 'ring-1 ring-black/10 dark:ring-white/20' : 'ring-2 ring-white/30'
               }`}
             />
             <div className="min-w-0 leading-tight">
               <p
-                className={`text-[15.5px] font-bold tracking-tight truncate transition-colors ${
+                className={`text-[20px] font-bold tracking-tight truncate transition-colors ${
                   scrolled ? 'text-[#1D1D1F] dark:text-white' : 'text-white'
                 }`}
               >
-                AICS Montalban
+                AICS MONTALBAN BRANCH
               </p>
               <p
                 className={`text-[12px] font-medium truncate transition-colors ${
@@ -298,7 +315,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                   key={item.href}
                   href={item.href}
                   onClick={(e) => handleSmoothNav(e, item.href)}
-                  className={`text-[14.5px] font-semibold transition-colors duration-150 ${
+                  className={`text-[20px] font-semibold transition-colors duration-150 whitespace-nowrap ${
                     scrolled
                       ? isActive
                         ? 'text-[#0071E3] dark:text-[#2997FF] underline underline-offset-8 decoration-2'
@@ -314,7 +331,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
             })}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             {/* Segmented EN / TL Switcher */}
             <div
               className={`hidden sm:flex items-center p-0.5 rounded-full border transition-colors ${
@@ -326,7 +343,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
               <button
                 type="button"
                 onClick={() => setLocale('en')}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all duration-150 cursor-pointer ${
+                className={`px-3 py-1 rounded-full text-[20px] font-bold transition-all duration-150 cursor-pointer ${
                   !isTl
                     ? scrolled
                       ? 'bg-white dark:bg-[#1E293B] text-[#1D1D1F] dark:text-white shadow-xs'
@@ -341,7 +358,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
               <button
                 type="button"
                 onClick={() => setLocale('tl')}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all duration-150 cursor-pointer ${
+                className={`px-3 py-1 rounded-full text-[20px] font-bold transition-all duration-150 cursor-pointer ${
                   isTl
                     ? scrolled
                       ? 'bg-white dark:bg-[#1E293B] text-[#1D1D1F] dark:text-white shadow-xs'
@@ -359,19 +376,19 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
               type="button"
               onClick={toggleThemeWithAura}
               aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-150 active:scale-[0.97] cursor-pointer ${
+              className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-150 active:scale-[0.97] cursor-pointer ${
                 scrolled
                   ? 'bg-black/[0.05] dark:bg-white/[0.08] text-[#1D1D1F] dark:text-white hover:bg-black/[0.09] dark:hover:bg-white/[0.14]'
                   : 'bg-white/12 backdrop-blur-md border border-white/20 text-white hover:bg-white/22'
               }`}
             >
-              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
             </button>
 
             <button
               type="button"
               onClick={onOpenPortal}
-              className={`hidden lg:inline-flex items-center gap-2 h-10 px-5 rounded-full text-[14px] font-semibold transition-all duration-150 active:scale-[0.97] cursor-pointer ${
+              className={`hidden lg:inline-flex items-center gap-2 h-12 px-6 rounded-full text-[20px] font-semibold whitespace-nowrap transition-all duration-150 active:scale-[0.97] cursor-pointer ${
                 scrolled
                   ? 'bg-[#0071E3] hover:bg-[#0077ED] text-white shadow-sm'
                   : 'bg-white/18 hover:bg-white/28 backdrop-blur-xl text-white border border-white/30'
@@ -463,10 +480,10 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
         =================================================================== */}
         <section
           id="hero"
-          className="relative overflow-x-clip"
+          className="relative overflow-x-clip flex flex-col"
         >
-          {/* Full-Bleed Edge-to-Edge Campus Hero Banner (No Card) */}
-          <div className="relative w-full min-h-[500px] sm:min-h-[640px] pt-24 pb-12 sm:pt-28 sm:pb-20 flex items-center overflow-hidden">
+          {/* Full-Bleed Edge-to-Edge Campus Hero Banner (Auto-fits 100% of any monitor) */}
+          <div className="relative w-full min-h-screen min-h-[100dvh] pt-24 pb-12 sm:pt-28 sm:pb-16 flex items-center overflow-hidden">
             {/* Subtle Scroll-Linked Parallax on Campus Artwork (GPU-only transform) */}
             <motion.img
               src="/aics-montalban-hero.jpg"
@@ -643,16 +660,16 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
         {/* ===================================================================
             BAND 2A: WHAT YOU CAN REPORT (FULL SCREEN SECTION)
         =================================================================== */}
-        <section id="reportable" className="min-h-[calc(100vh-64px)] scroll-mt-16 flex flex-col justify-center py-20 px-5 sm:px-8 bg-[#F5F5F7] dark:bg-[#080E1C] border-t border-black/[0.06] dark:border-white/[0.06]">
-          <div className="max-w-[1680px] w-full mx-auto w-full">
+        <section id="reportable" className="min-h-[calc(100dvh-82px)] scroll-mt-[82px] flex flex-col justify-center py-20 px-5 sm:px-8 bg-transparent dark:bg-[#080E1C] border-t border-white/15 dark:border-white/[0.06]">
+          <div className="max-w-[1680px] w-full mx-auto">
             <ScrollReveal direction="zoom" className="text-center max-w-4xl mx-auto mb-12">
-              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#0071E3] dark:text-[#2997FF]">
+              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#A5E8FF] dark:text-[#2997FF]">
                 What You Can Report
               </p>
-              <h2 className="mt-2 text-[30px] sm:text-[42px] font-bold tracking-[-0.03em] leading-[1.12] text-[#1D1D1F] dark:text-white">
+              <h2 className="mt-2 text-[30px] sm:text-[42px] font-bold tracking-[-0.03em] leading-[1.12] text-white">
                 Speak up about any campus concern.
               </h2>
-              <p className="mt-3 text-[16px] leading-relaxed text-[#6E6E73] dark:text-[#A1A1A6] max-w-2xl mx-auto">
+              <p className="mt-3 text-[16px] leading-relaxed text-[#E1EDF8] dark:text-[#A1A1A6] max-w-2xl mx-auto">
                 {isTl
                   ? 'Hindi mo kailangang mag-alala kung pwede bang i-report ang nararanasan mo. Narito ang mga karaniwang concern na tinutulungan ng AICS Guidance Office.'
                   : 'Not sure if your situation can be reported? Here are the campus concerns the AICS Guidance Office handles confidentially.'}
@@ -769,13 +786,13 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
         {/* ===================================================================
             BAND 3 (PURE WHITE): CHOOSE YOUR DEVICE
         =================================================================== */}
-        <section id="access" className="min-h-[calc(100vh-64px)] scroll-mt-16 flex flex-col justify-center py-20 px-5 sm:px-8 bg-white dark:bg-[#050914] border-t border-black/[0.06] dark:border-white/[0.06]">
+        <section id="access" className="min-h-[calc(100dvh-82px)] scroll-mt-[82px] flex flex-col justify-center py-20 px-5 sm:px-8 bg-transparent dark:bg-[#050914] border-t border-white/15 dark:border-white/[0.06]">
           <div className="max-w-[1680px] w-full mx-auto">
             <ScrollReveal direction="zoom" className="text-center max-w-4xl mx-auto mb-12">
-              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#0071E3] dark:text-[#2997FF]">
+              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#A5E8FF] dark:text-[#2997FF]">
                 Choose Your Device
               </p>
-              <h2 className="mt-2 text-[28px] sm:text-[42px] font-bold tracking-[-0.03em] leading-[1.12] text-[#1D1D1F] dark:text-white">
+              <h2 className="mt-2 text-[28px] sm:text-[42px] font-bold tracking-[-0.03em] leading-[1.12] text-white">
                 Simple on your computer, Android, or iPhone.
               </h2>
 
@@ -1166,16 +1183,16 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
         {/* ===================================================================
             BAND 4 (APPLE #F5F5F7): SYMMETRICAL 2x2 GUIDELINES (TITLE ON TOP)
         =================================================================== */}
-        <section id="guidelines" className="min-h-[calc(100vh-64px)] scroll-mt-16 flex flex-col justify-center py-20 px-5 sm:px-8 bg-[#F5F5F7] dark:bg-[#080E1C] border-t border-black/[0.06] dark:border-white/[0.06]">
+        <section id="guidelines" className="min-h-[calc(100dvh-82px)] scroll-mt-[82px] flex flex-col justify-center py-20 px-5 sm:px-8 bg-transparent dark:bg-[#080E1C] border-t border-white/15 dark:border-white/[0.06]">
           <div className="max-w-[1680px] w-full mx-auto">
             <ScrollReveal direction="zoom" className="text-center max-w-4xl mx-auto mb-12">
-              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#0071E3] dark:text-[#2997FF]">
+              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#A5E8FF] dark:text-[#2997FF]">
                 Usage Guidelines
               </p>
-              <h2 className="mt-2 text-[30px] sm:text-[42px] font-bold tracking-[-0.03em] leading-[1.12] text-[#1D1D1F] dark:text-white">
+              <h2 className="mt-2 text-[30px] sm:text-[42px] font-bold tracking-[-0.03em] leading-[1.12] text-white">
                 4 simple reminders before you report.
               </h2>
-              <p className="mt-3 text-[16px] leading-relaxed text-[#6E6E73] dark:text-[#A1A1A6] max-w-2xl mx-auto">
+              <p className="mt-3 text-[16px] leading-relaxed text-[#E1EDF8] dark:text-[#A1A1A6] max-w-2xl mx-auto">
                 {isTl
                   ? 'Ginawa ang mga gabay na ito upang mapanatiling ligtas, mabilis, at tapat ang pagtulong ng Guidance Office sa bawat estudyante.'
                   : 'These guidelines keep the portal safe, respectful, and effective for every AICS Montalban student.'}
@@ -1210,16 +1227,16 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
         {/* ===================================================================
             BAND 5 (APPLE #F5F5F7): WIDE SYMMETRICAL FAQ ACCORDION (TITLE ON TOP)
         =================================================================== */}
-        <section id="faq" className="min-h-[calc(100vh-72px)] scroll-mt-[72px] flex flex-col justify-center pt-28 pb-20 px-5 sm:px-8 bg-white dark:bg-[#050914] border-t border-black/[0.06] dark:border-white/[0.06]">
+        <section id="faq" className="min-h-[calc(100dvh-82px)] scroll-mt-[82px] flex flex-col justify-center pt-28 pb-20 px-5 sm:px-8 bg-transparent dark:bg-[#050914] border-t border-white/15 dark:border-white/[0.06]">
           <div className="max-w-[1680px] mx-auto w-full">
             <ScrollReveal direction="zoom" className="text-center max-w-4xl mx-auto mb-12">
-              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#0071E3] dark:text-[#2997FF]">
+              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#A5E8FF] dark:text-[#2997FF]">
                 FAQ
               </p>
-              <h2 className="mt-2 text-[30px] sm:text-[42px] font-bold tracking-[-0.03em] leading-[1.12] text-[#1D1D1F] dark:text-white">
+              <h2 className="mt-2 text-[30px] sm:text-[42px] font-bold tracking-[-0.03em] leading-[1.12] text-white">
                 Frequently Asked Questions
               </h2>
-              <p className="mt-3 text-[16px] leading-relaxed text-[#6E6E73] dark:text-[#A1A1A6] max-w-2xl mx-auto">
+              <p className="mt-3 text-[16px] leading-relaxed text-[#E1EDF8] dark:text-[#A1A1A6] max-w-2xl mx-auto">
                 {isTl
                   ? 'Mga sagot sa karaniwang tanong ng mga estudyante bago gumamit ng portal.'
                   : 'Quick answers to common student questions before getting started.'}

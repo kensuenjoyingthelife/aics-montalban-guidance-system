@@ -2895,3 +2895,72 @@ html:root body.capacitor-mobile, html:root body.capacitor-mobile *, html:root bo
   .sd-canvas .sd-wrap { max-width: max(1366px, 178vh) !important; margin-left: auto !important; margin-right: auto !important; }
   .sd-canvas .sd-rail { right: calc((100vw - max(1366px, 178vh)) / 2 + 32px) !important; }
 }
+
+/* ============================================================================
+   AICS AURORA BLUE — LIGHTWEIGHT VIEWPORT-PINNED MOVING BACKGROUND
+   GPU-composited only (translate3d + scale), zero filter:blur(), low-end safe.
+   ============================================================================ */
+.aics-aurora {
+  background: linear-gradient(135deg, #071B3A 0%, #123B70 50%, #38BDF8 100%);
+  contain: strict;
+}
+.dark .aics-aurora {
+  opacity: 0.6;
+}
+.aics-aurora-blob {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  will-change: transform;
+}
+.aics-aurora-blob-a {
+  width: 60vmax;
+  height: 60vmax;
+  top: -15vmax;
+  right: -12vmax;
+  opacity: 0.45;
+  background: radial-gradient(circle, #38BDF8 0%, transparent 70%);
+  animation: aicsAuroraA 18s ease-in-out infinite alternate;
+}
+.aics-aurora-blob-b {
+  width: 50vmax;
+  height: 50vmax;
+  bottom: -15vmax;
+  left: -10vmax;
+  opacity: 0.30;
+  background: radial-gradient(circle, #A5E8FF 0%, transparent 70%);
+  animation: aicsAuroraB 24s ease-in-out infinite alternate;
+}
+.aics-aurora-blob-c {
+  width: 70vmax;
+  height: 70vmax;
+  top: 20vh;
+  left: 25vw;
+  opacity: 0.50;
+  background: radial-gradient(circle, #123B70 0%, transparent 70%);
+  animation: aicsAuroraC 30s ease-in-out infinite alternate;
+}
+
+@keyframes aicsAuroraA {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-12vw, 10vh, 0) scale(1.12); }
+}
+@keyframes aicsAuroraB {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(14vw, -12vh, 0) scale(1.15); }
+}
+@keyframes aicsAuroraC {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-10vw, -8vh, 0) scale(0.92); }
+}
+
+.aics-aurora.is-paused .aics-aurora-blob,
+.perf-low-tier .aics-aurora-blob {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aics-aurora-blob {
+    animation: none !important;
+  }
+}
