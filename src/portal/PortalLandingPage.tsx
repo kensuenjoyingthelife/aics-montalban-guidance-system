@@ -114,8 +114,8 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
   const [showTopBtn, setShowTopBtn] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Interactive "What You Can Report" selected card
-  const [selectedConcern, setSelectedConcern] = useState<number>(0);
+  // Interactive "What You Can Report" selected card (none pre-selected on load)
+  const [selectedConcern, setSelectedConcern] = useState<number | null>(null);
 
   // Interactive Device Access switcher + active step
   const [deviceTab, setDeviceTab] = useState<'desktop' | 'android' | 'ios'>(() => {
@@ -127,7 +127,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
   });
   const [activeAccessStep, setActiveAccessStep] = useState<number>(0);
 
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [isTabHidden, setIsTabHidden] = useState<boolean>(() =>
     typeof document !== 'undefined' ? document.hidden : false
   );
