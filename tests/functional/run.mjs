@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import { chromium } from 'playwright';
 import staffTests from './staff-tests.mjs';
+import extraTests from './extra-tests.mjs';
 const env = Object.fromEntries(fs.readFileSync('.env.local', 'utf8').split(/\r?\n/).filter((l) => l.includes('=')).map((l) => { const i = l.indexOf('='); return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^"|"$/g, '')]; }));
 const REF = 'mfkudukapnvbmwcfhhzn', BASE = 'http://localhost:5173', OUT = 'tests/functional/results';
 fs.mkdirSync(OUT, { recursive: true });
@@ -57,7 +58,7 @@ const tests = {
     return { actual: blocked ? 'Sign-in was refused with the message “One more step: Wait for the security check … then Sign In again.”' : 'Sign-in was not blocked.', status: blocked ? 'Pass' : 'Fail' };
   },
 };
-Object.assign(tests, staffTests(page, BASE, OUT, fs));
+Object.assign(tests, staffTests(page, BASE, OUT, fs), extraTests(page, BASE, OUT, fs));
 for (const [id, fn] of Object.entries(tests)) {
   if (only.length && !only.includes(id)) continue;
   try { const r = await fn(); results[id] = { ...r, date: new Date().toISOString().slice(0, 10), screenshot: fs.existsSync(`${OUT}/${id}.png`) ? `${id}.png` : '' }; }

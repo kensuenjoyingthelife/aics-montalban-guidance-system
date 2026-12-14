@@ -1821,6 +1821,32 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             appointments={appointments}
             setAppointments={setAppointments}
             onScheduleConference={(caseCode) => openParents('schedule', caseCode)}
+            onConferenceMissed={(apt, reason) => {
+              // same "call the parent" task as the Parents page (one open task per case)
+              if (followUpTasks.some((t) => !t.resolved && t.caseId === apt.caseId && t.category === 'Missed Conferences')) return;
+              const task: FollowUpTaskItem = {
+                id: uid('FUP'),
+                caseId: apt.caseId,
+                studentName: apt.studentName,
+                initials: apt.initials,
+                gradeSection: apt.gradeSection,
+                parentName: apt.parentName,
+                parentPhone: apt.parentPhone,
+                parentEmail: apt.parentEmail,
+                category: 'Missed Conferences',
+                reasonEn: `Did not attend on ${apt.date} (${apt.timeSlot})`,
+                reasonTl: `Hindi dumalo noong ${apt.date} (${apt.timeSlot})`,
+                diagnosticNoteEn: reason,
+                diagnosticNoteTl: reason,
+                attemptsCount: 0,
+                lastContactSummaryEn: 'Not contacted yet',
+                lastContactSummaryTl: 'Hindi pa natatawagan',
+                resolved: false,
+                createdAt: new Date().toISOString(),
+              };
+              setFollowUpTasks((prev) => [task, ...prev]);
+              void insertFollowUpTaskInDb(task);
+            }}
           />
         ) : activeCategory.id === 'parents-hub' ? (
           <ParentsHub
@@ -2000,7 +2026,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
              - shrink-0 on Top Cards & Tab Bar + min-h-[430px] on Tab Panel
              - Ensures 0px vertical/horizontal jump when switching tabs!
              ================================================================== */
-          <main className="p-5 lg:p-6 max-w-[1440px] w-full mx-auto space-y-4 flex-1">
+          <main className="p-4 lg:p-5 w-full space-y-4 flex-1">
             {/* ================================================================
                 1. COMPACT PRIORITY BANNER (LOCKED HEIGHT — NEVER JUMPS)
                 ================================================================ */}

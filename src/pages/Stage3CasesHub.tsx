@@ -131,6 +131,8 @@ interface Stage3CasesHubProps {
   prefill?: CasePrefill | null;
   /** the cases saved from that prefill (so the concern can be linked to them) */
   onPrefillSaved?: (caseCodes: string[]) => void;
+  /** a parent marked "Did not attend" here (Step 5): add the "call the parent" follow-up task, same as the Parents page */
+  onConferenceMissed?: (apt: ParentAppointmentItem, reason: string) => void;
 }
 
 
@@ -152,6 +154,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
   initialOpenCaseCode,
   prefill,
   onPrefillSaved,
+  onConferenceMissed,
 }) => {
   const { locale } = useLanguage();
   const isTl = locale === 'tl';
@@ -1725,6 +1728,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
         const aptStatus = isNoShow ? 'Did Not Attend' : 'Attended';
         setAppointments?.((list) => list.map((x) => (x.id === apt.id ? { ...x, status: aptStatus } : x)));
         void updateAppointmentInDb(apt.id, { status: aptStatus });
+        if (isNoShow) onConferenceMissed?.(apt, a.notes || '');
       }
       msg = isNoShow
         ? isTl

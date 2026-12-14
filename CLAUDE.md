@@ -60,7 +60,9 @@ ng manuscript, bawal na." Do not build it unless the user says to and the manusc
 
 - Hardware: Windows 10/11 64-bit PC (Core i3, 4 GB RAM, 500 MB free), statement station (same PC or a 2nd
   Windows PC/tablet with keyboard), 1366×768 display, keyboard + mouse, printer (A4/short bond), student's
-  Android 7.0+ (API 24) phone with camera (or a browser device with camera), internet.
+  Android 7.0+ (API 24) phone with camera (or a browser device with camera), internet, office mobile phone with a
+  camera/QR scanner (only for the alternative SMS sending when the SMS service is unavailable; added by the user
+  2026-12-11, in the manuscript Ch III Hardware Requirements).
 - Software: Windows 10/11, Tauri 2 + WebView2, React + TypeScript, Vite, Tailwind CSS, Framer Motion + Lucide,
   read-excel-file (CSV = own parser), jsPDF + html2canvas, Supabase (PostgreSQL, Auth, RLS, Storage, Edge Functions),
   PhilSMS API, Gmail SMTP (via Edge Function), Vercel (portal website), Cloudflare Turnstile (portal sign-in

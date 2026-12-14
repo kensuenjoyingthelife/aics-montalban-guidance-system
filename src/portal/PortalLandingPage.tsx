@@ -58,8 +58,9 @@ const ScrollReveal: React.FC<{
     const io = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        if (entry) {
-          setVisible(entry.isIntersecting);
+        if (entry?.isIntersecting) {
+          setVisible(true);
+          io.disconnect();
         }
       },
       { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }
@@ -605,56 +606,6 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
               </div>
             </div>
           </div>
-
-          <div className="max-w-[1680px] w-full mx-auto px-4 sm:px-8 py-10 sm:py-12">
-            {/* TRUST & KEY FACTS BAR */}
-            <ScrollReveal delay={60} className="max-w-[1680px] w-full mx-auto">
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 text-left">
-                {[
-                  {
-                    icon: ShieldCheck,
-                    value: 'RA 10173',
-                    label: isTl ? 'Protektado ang iyong pagkakakilanlan' : 'Data Privacy Protected',
-                  },
-                  {
-                    icon: ClipboardCheck,
-                    value: '3 Steps',
-                    label: isTl ? 'Mabilis at gabay na pag-uulat' : 'Simple Guided Reporting',
-                  },
-                  {
-                    icon: MessageSquareLock,
-                    value: '1-on-1',
-                    label: isTl ? 'Pribadong chat sa Guidance Office' : 'Private Counselor Chat',
-                  },
-                  {
-                    icon: Clock,
-                    value: 'Mon – Thu',
-                    label: isTl ? 'Aktibong tugon ng Guidance Office' : 'Guidance Office Support',
-                  },
-                ].map((stat, idx) => {
-                  const Icon = stat.icon;
-                  return (
-                    <div
-                      key={idx}
-                      className={`rounded-2xl bg-white dark:bg-[#0D1628] border border-black/[0.08] dark:border-white/[0.1] p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 shadow-xs ${INTERACTIVE_CARD}`}
-                    >
-                      <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 ${ICON_TONE}`}>
-                        <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[17px] sm:text-[21px] font-bold tracking-tight text-[#1D1D1F] dark:text-white leading-tight whitespace-nowrap">
-                          {stat.value}
-                        </p>
-                        <p className="text-[12.5px] sm:text-[13.5px] leading-snug text-[#6E6E73] dark:text-[#98989D] mt-1">
-                          {stat.label}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </ScrollReveal>
-          </div>
         </section>
 
         {/* ===================================================================
@@ -680,45 +631,51 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
               {[
                 {
                   icon: ShieldAlert,
+                  tag: isTl ? 'Proteksyon' : 'Child Protection',
                   title: 'Bullying & Cyberbullying',
                   desc: isTl
-                    ? 'Paulit-ulit na panunukso, pamamahiya, o pananakot sa loob ng campus o sa social media.'
-                    : 'Repeated teasing, humiliation, or online harassment affecting your peace of mind.',
-                },
-                {
-                  icon: Flame,
-                  title: 'Vaping & Prohibited Items',
-                  desc: isTl
-                    ? 'Pagdadala o paggamit ng vape, sigarilyo, o iba pang bawal na gamit sa loob ng paaralan.'
-                    : 'Bringing or using vapes, cigarettes, or other prohibited items on school grounds.',
+                    ? 'Paulit-ulit na panunukso, pagbubukod, pananakot, o online harassment na nakakaapekto sa iyong kaligtasan.'
+                    : 'Repeated teasing, social exclusion, intimidation, or online harassment affecting a student’s safety and well-being.',
                 },
                 {
                   icon: AlertTriangle,
-                  title: 'Physical Fight & Threats',
+                  tag: isTl ? 'Kaligtasan' : 'Campus Safety',
+                  title: 'Physical Harm, Threats & Safety',
                   desc: isTl
-                    ? 'Pananakit, panunulak, panghahamon ng away, o pagbabanta sa loob o labas ng gate.'
-                    : 'Physical altercations, shoving, or threats made inside or outside campus.',
+                    ? 'Pananakit, pagbabanta, panghahamon ng away, o anumang delikadong asal sa loob o labas ng paaralan.'
+                    : 'Physical altercations, threats, intimidation, or any unsafe behavior inside or outside school premises.',
+                },
+                {
+                  icon: Flame,
+                  tag: isTl ? 'Polisiya' : 'Substance Policy',
+                  title: 'Prohibited Items & Substance Concerns',
+                  desc: isTl
+                    ? 'Pagdadala o paggamit ng vape, sigarilyo, alak, matutulis na bagay, o iba pang bawal na gamit sa campus.'
+                    : 'Possession or use of vapes, cigarettes, alcohol, sharp objects, or other banned items on campus.',
                 },
                 {
                   icon: Building2,
-                  title: 'Campus Misconduct',
+                  tag: isTl ? 'Asal sa Klase' : 'School Policy',
+                  title: 'School Policy & Behavioral Concerns',
                   desc: isTl
-                    ? 'Pambabastos, panggugulo sa klase, cutting classes, o pagsira ng gamit ng paaralan.'
-                    : 'Disrespectful behavior, class disruption, truancy, or damage to school property.',
+                    ? 'Panggugulo sa klase, madalas na cutting classes, kawalan ng respeto, o pagsira ng gamit ng paaralan.'
+                    : 'Class disruption, habitual truancy, disrespect toward staff or peers, or damage to school property.',
                 },
                 {
                   icon: Users,
-                  title: 'Report for a Friend',
+                  tag: isTl ? 'Para sa Kaklase' : 'Peer Referral',
+                  title: 'Peer Referral (Report for a Classmate)',
                   desc: isTl
-                    ? 'May kaklase o kaibigan kang binubully pero natatakot magsalita? Pwede kang mag-report para sa kanya.'
-                    : 'Know a classmate who is afraid to speak up? You can submit a concern on their behalf.',
+                    ? 'May kaklase ka bang dumaranas ng problema o natatakot magsalita? Magpadala ng kumpidensyal na referral para sa kanya.'
+                    : 'Concerned about a classmate who is experiencing distress or afraid to speak up? Submit a confidential referral for them.',
                 },
                 {
-                  icon: HeartHandshake,
-                  title: 'Guidance & Personal Support',
+                  icon: ShieldCheck,
+                  tag: isTl ? 'Student Handbook' : 'Student Handbook',
+                  title: 'Theft, Extortion & Lost Property',
                   desc: isTl
-                    ? 'Kailangan mo ng makakausap o payo mula sa Guidance Counselor tungkol sa iyong sitwasyon.'
-                    : 'Need someone to talk to or advice from a Guidance Counselor regarding a personal matter.',
+                    ? 'Pagnanakaw, pangongotong (panghihingi ng pera o gamit nang sapilitan), o nawawalang personal na gamit sa campus.'
+                    : 'Stealing, extortion (forcing someone to give money or items), or missing personal belongings inside campus.',
                 },
               ].map((cat, idx) => {
                 const Icon = cat.icon;
@@ -728,32 +685,52 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                     <button
                       type="button"
                       onClick={() => setSelectedConcern(idx)}
-                      className={`w-full text-left h-full rounded-[24px] bg-white dark:bg-[#111827] border p-7 cursor-pointer active:scale-[0.98] ${INTERACTIVE_CARD} ${
+                      onMouseMove={(e) => {
+                        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const x = e.clientX - rect.left;
+                        const y = e.clientY - rect.top;
+                        const rx = ((y / rect.height) - 0.5) * -6;
+                        const ry = ((x / rect.width) - 0.5) * 6;
+                        e.currentTarget.style.setProperty('--mx', `${x}px`);
+                        e.currentTarget.style.setProperty('--my', `${y}px`);
+                        e.currentTarget.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-3px)`;
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.transform = '';
+                      }}
+                      className={`group relative overflow-hidden w-full text-left h-full rounded-[24px] backdrop-blur-md p-7 cursor-pointer active:scale-[0.98] transition-[transform,box-shadow,border-color,background-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
                         isSelected
-                          ? 'border-[#0071E3] dark:border-[#2997FF] ring-2 ring-[#0071E3]/20 shadow-[0_18px_40px_-16px_rgba(0,113,227,0.22)]'
-                          : 'border-black/[0.07] dark:border-white/[0.09]'
+                          ? 'bg-white/95 dark:bg-[#0A1D42]/90 border-2 border-[#0284C7] dark:border-[#38BDF8] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_20px_44px_-14px_rgba(2,132,199,0.45)]'
+                          : 'bg-white/95 dark:bg-[#071633]/85 border border-white/70 dark:border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_12px_32px_-12px_rgba(2,11,31,0.28)] hover:border-sky-300/80 dark:hover:border-sky-400/40'
                       }`}
                     >
-                      <div className="flex items-center justify-between mb-5">
+                      {/* Mouse-tracking radial spotlight */}
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                        style={{
+                          background: 'radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(56, 189, 248, 0.16), transparent 70%)',
+                        }}
+                      />
+                      <div className="relative z-10 flex items-center justify-between mb-5">
                         <div
                           className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 ${
                             isSelected
-                              ? 'bg-[#0071E3] text-white shadow-[0_8px_20px_-6px_rgba(0,113,227,0.55)]'
-                              : ICON_TONE
+                              ? 'bg-gradient-to-br from-[#0284C7] to-[#1D4ED8] text-white shadow-[0_8px_20px_-6px_rgba(2,132,199,0.6),inset_0_1px_0_rgba(255,255,255,0.35)]'
+                              : 'bg-sky-500/12 dark:bg-sky-400/15 text-[#0B1E48] dark:text-sky-300 border border-sky-500/20 dark:border-sky-400/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]'
                           }`}
                         >
                           <Icon className="w-6 h-6" />
                         </div>
-                        {isSelected && (
-                          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#0071E3]/10 text-[#0071E3] dark:bg-[#2997FF]/15 dark:text-[#2997FF] text-[12px] font-bold">
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Selected
-                          </span>
-                        )}
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#0B1E48]/[0.06] dark:bg-white/[0.08] text-[#0B1E48]/75 dark:text-sky-200/80 text-[11px] font-bold tracking-wide">
+                          {cat.tag}
+                        </span>
                       </div>
-                      <h3 className={`text-[20px] sm:text-[21px] font-bold tracking-tight transition-colors duration-200 ${isSelected ? 'text-[#0071E3] dark:text-[#2997FF]' : 'text-[#1D1D1F] dark:text-white group-hover:text-[#0071E3] dark:group-hover:text-[#2997FF]'}`}>
+                      <h3 className={`relative z-10 text-[20px] sm:text-[21px] font-bold tracking-tight transition-colors duration-200 ${isSelected ? 'text-[#0284C7] dark:text-[#38BDF8]' : 'text-[#0B1E48] dark:text-white group-hover:text-[#0284C7] dark:group-hover:text-[#38BDF8]'}`}>
                         {cat.title}
                       </h3>
-                      <p className="mt-2.5 text-[15.5px] leading-relaxed text-[#6E6E73] dark:text-[#A1A1A6]">
+                      <p className="relative z-10 mt-2.5 text-[15.5px] leading-relaxed text-[#424245] dark:text-[#CBD5E1]">
                         {cat.desc}
                       </p>
                     </button>
@@ -1250,7 +1227,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                 return (
                   <ScrollReveal key={idx} delay={idx * 90} direction="up">
                     <div
-                      className={`group rounded-[22px] bg-white dark:bg-[#111827] border transition-all duration-200 overflow-hidden ${
+                      className={`group rounded-[22px] bg-white dark:bg-[#111827] border transition-[border-color,box-shadow,background-color] duration-200 overflow-hidden ${
                         isOpen
                           ? 'border-[#0071E3]/45 dark:border-[#2997FF]/45 shadow-[0_14px_32px_-14px_rgba(0,113,227,0.18)]'
                           : 'border-black/[0.07] dark:border-white/[0.09] hover:border-[#0071E3]/35 dark:hover:bg-[#142038]'
@@ -1267,7 +1244,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                           {item.q}
                         </span>
                         <span
-                          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 ${
+                          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-[transform,background-color,color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
                             isOpen
                               ? 'bg-[#0071E3] text-white rotate-180'
                               : 'bg-[#F5F5F7] dark:bg-white/[0.08] text-[#6E6E73] dark:text-[#A1A1A6] group-hover:bg-[#0071E3] group-hover:text-white'
@@ -1276,24 +1253,20 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                           <ChevronDown className="w-4 h-4" />
                         </span>
                       </button>
-                      <AnimatePresence initial={false}>
-                        {isOpen && (
-                          <motion.div
-                            id={panelId}
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: 'auto', opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.2, ease: EASE_APPLE }}
-                            className="overflow-hidden"
-                          >
+                      <div
+                        id={panelId}
+                        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+                          isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                        }`}
+                      >
+                        <div className="overflow-hidden">
                             <div className="px-7 pb-6 pt-0 text-[15px] sm:text-[16px] leading-relaxed text-[#6E6E73] dark:text-[#A1A1A6]">
                               {item.a}
                             </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  </ScrollReveal>
+                          </div>
+                        </div>
+                      </div>
+                    </ScrollReveal>
                 );
               })}
             </div>

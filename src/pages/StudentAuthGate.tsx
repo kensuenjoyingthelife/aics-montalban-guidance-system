@@ -782,7 +782,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
   // Helper for adaptive border & background styling
   const getFieldBorderClass = (state: 'empty' | 'valid' | 'progress' | 'error', isLocked = false) => {
     if (isLocked) {
-      return 'border-white/10 bg-black/40 text-slate-200 cursor-not-allowed select-none opacity-85';
+      return 'border-white/10 bg-black/40 text-slate-200 cursor-text select-none opacity-85';
     }
     switch (state) {
       case 'valid':
@@ -1097,16 +1097,24 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
       return;
     }
 
+    const cleanEmail = forgotIdentifier.trim().toLowerCase();
+    if (!/^[^\s@]+@gmail\.com$/.test(cleanEmail)) {
+      studentForgotRateLimiter.recordFailedAttempt();
+      soundFX.playError();
+      setForgotError('Please enter a valid registered Gmail address (e.g., yourname@gmail.com).');
+      return;
+    }
+
     setForgotLoading(true);
     setForgotError(null);
 
-    const res = await sendForgotPasswordOtp(idForDb(forgotIdentifier));
+    const res = await sendForgotPasswordOtp(cleanEmail);
     setForgotLoading(false);
 
     if (!res.success) {
       studentForgotRateLimiter.recordFailedAttempt();
       soundFX.playError();
-      setForgotError(res.error || 'Failed to request reset OTP.');
+      setForgotError('This Gmail address does not exist or is not registered in our system. Please double-check the Gmail address you used during registration.');
       return;
     }
 
@@ -1348,7 +1356,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
       <main className={`relative z-20 flex-1 flex flex-col justify-center items-center p-3 sm:p-6 lg:px-8 ${
   mode === 'login' ? 'my-1 sm:my-4 lg:my-0 lg:py-2' : 'my-4 sm:my-8 py-4 sm:py-6'
 }`}>
-        <div className="w-full max-w-5xl mx-auto flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-6 xl:gap-10">
+        <div className={`w-full max-w-5xl mx-auto flex flex-col lg:flex-row ${mode === 'forgot' ? 'items-stretch' : 'items-center'} justify-center lg:justify-between gap-6 xl:gap-10`}>
           {/* Left Wing: Boy and Girl Students Together with 1 Message Bubble (Desktop Only) */}
           {mode === 'login' && (
             <motion.div
@@ -1361,6 +1369,67 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
             </motion.div>
           )}
 
+          {/* Left Wing: Forgot Password Step-by-Step Guide */}
+          {mode === 'forgot' && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+              className="w-full lg:w-1/2 cosmic-glass-card login-glass p-6 sm:p-7 rounded-[28px] space-y-5 order-2 lg:order-none"
+            >
+              <div className="border-b border-slate-200/60 dark:border-white/15 pb-4">
+                <h3 className="text-lg sm:text-xl font-extrabold tracking-tight card-title-text">
+                  How to Reset Your Password
+                </h3>
+                <p className="text-xs font-semibold mt-1 card-subtitle-text">
+                  Follow these 4 simple steps to securely recover your AICS Student Portal account.
+                </p>
+              </div>
+
+              <div className="space-y-3.5">
+                {[
+                  {
+                    step: '1',
+                    title: 'Enter Your Registered Gmail Address',
+                    desc: 'Type the personal Gmail address you used when you created your AICS Student Portal account.',
+                  },
+                  {
+                    step: '2',
+                    title: 'Check Your Gmail Inbox for the 6-Digit OTP',
+                    desc: 'We will send a one-time verification code to your registered Gmail. Check your Spam or Promotions folder if it does not appear within 1 minute.',
+                  },
+                  {
+                    step: '3',
+                    title: 'Verify OTP & Create a New Password',
+                    desc: 'Enter the 6-digit code and set a strong new password (at least 8 characters with letters and numbers).',
+                  },
+                  {
+                    step: '4',
+                    title: 'Sign In to Your Student Portal',
+                    desc: 'Once confirmed, return to the login screen and sign in using your Student ID and new password.',
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.step}
+                    className="flex items-start gap-3.5 p-3.5 rounded-2xl bg-slate-50/80 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/10"
+                  >
+                    <div className="w-7 h-7 rounded-xl bg-blue-600 dark:bg-sky-500 text-white text-xs font-extrabold flex items-center justify-center shrink-0 shadow-sm">
+                      {item.step}
+                    </div>
+                    <div className="space-y-0.5 min-w-0">
+                      <p className="text-xs sm:text-sm font-extrabold card-title-text leading-snug">
+                        {item.title}
+                      </p>
+                      <p className="text-[11px] sm:text-xs font-medium card-subtitle-text leading-relaxed">
+                        {item.desc}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          )}
+
           {/* Right Column: Form Area */}
           <motion.div
             initial={{ opacity: 0, y: 16 }}
@@ -1370,9 +1439,9 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
               mode === 'register'
                 ? 'max-w-5xl xl:max-w-6xl max-md:!bg-transparent max-md:!border-0 max-md:!shadow-none max-md:!p-0 md:bg-gradient-to-b md:from-[#081838]/95 md:via-[#071F48]/90 md:to-[#040F26]/95 md:border md:border-sky-400/25 md:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.7),0_0_40px_-10px_rgba(14,165,233,0.15)] p-6 sm:p-8 space-y-5 rounded-[28px]'
                 : mode === 'forgot'
-                ? 'max-w-[540px] cosmic-glass-card login-glass p-4 sm:p-6 sm:py-6 space-y-4 sm:space-y-5 rounded-[28px]'
+                ? 'lg:w-1/2 cosmic-glass-card login-glass p-5 sm:p-7 space-y-4 sm:space-y-5 rounded-[28px]'
                 : 'max-w-[430px] cosmic-glass-card login-glass p-4 sm:p-6 sm:py-6 space-y-4 sm:space-y-5 rounded-[28px]'
-            } relative z-10 order-2 lg:order-none`}
+            } relative z-10 order-1 lg:order-none`}
           >
           {mode !== 'register' && (
             <ChristmasLights className="lg:hidden absolute z-[2] -top-1 left-5 right-5 h-8 w-[calc(100%-2.5rem)]" />
@@ -1728,74 +1797,43 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                         {isTl ? 'Pangalan at Strand' : 'Student Identity'}
                       </span>
                     </div>
-                    {regStudentNumber ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-400/30">
-                        <Lock className="w-3 h-3 text-sky-300" />
-                        {isTl ? 'Naka-lock (Mula sa Opisyal na Masterlist)' : 'Locked (Official Masterlist)'}
-                      </span>
-                    ) : (
-                      <span className="text-[11px] font-medium text-slate-400">
-                        {isTl ? 'Pumili muna ng Student ID sa itaas' : 'Select a Student ID above'}
-                      </span>
-                    )}
+                    <span className="text-[11px] font-medium text-slate-400">
+                      {isTl ? 'Step 1: Ilagay ang iyong buong impormasyon' : 'Step 1: Enter your personal details'}
+                    </span>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
                     <div className="md:col-span-5 space-y-1.5">
                       <div className="flex items-center justify-between">
                         <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                          {regStudentNumber && <Lock className="w-3 h-3 text-slate-400" />}
                           <span>{isTl ? 'Apelyido (Last Name)' : 'Last Name'}</span>
                         </label>
-                        {regLastName && (
-                          <span className="text-[10px] text-sky-300 font-semibold">
-                            {isTl ? 'Masterlist' : 'Auto-filled'}
-                          </span>
-                        )}
                       </div>
                       <input
                         type="text"
-                        readOnly={!!regStudentNumber}
-                        tabIndex={regStudentNumber ? -1 : 0}
                         required
                         placeholder="DELA CRUZ"
                         value={regLastName}
-                        onChange={(e) => {
-                          if (!regStudentNumber) setRegLastName(e.target.value.toUpperCase());
-                        }}
-                        className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition-all duration-200 focus:outline-none ${
-                          regStudentNumber
-                            ? 'border-white/10 bg-black/40 text-slate-200 cursor-not-allowed select-none opacity-85'
-                            : 'border-white/15 bg-black/30 text-white focus:border-sky-400'
-                        }`}
+                        onChange={(e) => setRegLastName(e.target.value.toUpperCase())}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-white/15 bg-black/30 text-white text-xs font-semibold transition-all duration-200 focus:outline-none focus:border-sky-400"
                       />
                     </div>
 
                     <div className="md:col-span-5 space-y-1.5">
                       <div className="flex items-center justify-between">
                         <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                          {regStudentNumber && <Lock className="w-3 h-3 text-slate-400" />}
                           <span>{isTl ? 'Pangalan (First Name)' : 'First Name'}</span>
                         </label>
-                        {regFirstName && (
-                          <span className="text-[10px] text-sky-300 font-semibold">
-                            {isTl ? 'Masterlist' : 'Auto-filled'}
-                          </span>
-                        )}
                       </div>
                       <input
                         type="text"
-                        readOnly={!!regStudentNumber}
-                        tabIndex={regStudentNumber ? -1 : 0}
                         required
                         placeholder="JANSEN"
                         value={regFirstName}
-                        onChange={(e) => {
-                          if (!regStudentNumber) setRegFirstName(e.target.value.toUpperCase());
-                        }}
+                        onChange={(e) => setRegFirstName(e.target.value.toUpperCase())}
                         className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition-all duration-200 focus:outline-none ${
                           regStudentNumber
-                            ? 'border-white/10 bg-black/40 text-slate-200 cursor-not-allowed select-none opacity-85'
+                            ? 'border-white/10 bg-black/40 text-slate-200 cursor-text select-none opacity-85'
                             : 'border-white/15 bg-black/30 text-white focus:border-sky-400'
                         }`}
                       />
@@ -1804,23 +1842,14 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                     <div className="md:col-span-2 space-y-1.5">
                       <div className="flex items-center justify-between">
                         <label className="text-xs font-semibold text-slate-300">M.I.</label>
-                        {regStudentNumber && <Lock className="w-3 h-3 text-slate-400" />}
                       </div>
                       <input
                         type="text"
                         maxLength={2}
-                        readOnly={!!regStudentNumber}
-                        tabIndex={regStudentNumber ? -1 : 0}
                         placeholder="K."
                         value={regMiddleInitial}
-                        onChange={(e) => {
-                          if (!regStudentNumber) setRegMiddleInitial(e.target.value.toUpperCase());
-                        }}
-                        className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-semibold text-center transition-all duration-200 focus:outline-none ${
-                          regStudentNumber
-                            ? 'border-white/10 bg-black/40 text-slate-200 cursor-not-allowed select-none opacity-85'
-                            : 'border-white/15 bg-black/30 text-white focus:border-sky-400'
-                        }`}
+                        onChange={(e) => setRegMiddleInitial(e.target.value.toUpperCase())}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-white/15 bg-black/30 text-white text-xs font-semibold text-center transition-all duration-200 focus:outline-none focus:border-sky-400"
                       />
                     </div>
                   </div>
@@ -1888,7 +1917,25 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                 </div>
 
                 {/* SECTION 2: GRADE LEVEL & STUDENT NUMBER */}
-                <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-5 space-y-4">
+                {(() => {
+                  const isStep1Done =
+                    regLastName.trim().length > 0 &&
+                    regFirstName.trim().length > 0 &&
+                    regStrand.trim().length > 0 &&
+                    regContactNumber.replace(/\D/g, '').length >= 11;
+                  return (
+                    <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-5 space-y-4">
+                      {!isStep1Done && (
+                        <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-amber-500/10 border border-amber-400/25 text-amber-200 text-xs font-semibold">
+                          <Lock className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                          <span>
+                            {isTl
+                              ? 'Sagutan muna ang Step 1 (Student Identity) bago pumili ng Grade Level at Student Number.'
+                              : 'Please complete Step 1 (Student Identity) first before entering Grade Level & Student Number.'}
+                          </span>
+                        </div>
+                      )}
+                      <div className={!isStep1Done ? 'opacity-45 pointer-events-none select-none space-y-4' : 'space-y-4'}>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <GraduationCap className="w-4 h-4 text-sky-400" />
@@ -1905,11 +1952,10 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                       onClick={() => {
                         soundFX.playToggleSwitch(true);
                         setRegGradeLevel('11');
-                        setRegStudentNumber('');
-                        setRegLastName('');
-                        setRegFirstName('');
-                        setRegMiddleInitial('');
-                        setRegContactNumber('');
+                        setRegStudentNumber((prev) => {
+                          const suffix = prev.replace(/^2[56]-?/, '').replace(/[^0-9]/g, '').slice(0, 4);
+                          return `26-${suffix}`;
+                        });
                       }}
                       className={`py-2.5 px-4 rounded-lg font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
                         regGradeLevel === '11'
@@ -1926,11 +1972,10 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                       onClick={() => {
                         soundFX.playToggleSwitch(true);
                         setRegGradeLevel('12');
-                        setRegStudentNumber('');
-                        setRegLastName('');
-                        setRegFirstName('');
-                        setRegMiddleInitial('');
-                        setRegContactNumber('');
+                        setRegStudentNumber((prev) => {
+                          const suffix = prev.replace(/^2[56]-?/, '').replace(/[^0-9]/g, '').slice(0, 4);
+                          return `25-${suffix}`;
+                        });
                       }}
                       className={`py-2.5 px-4 rounded-lg font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
                         regGradeLevel === '12'
@@ -1959,6 +2004,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                     <input
                       type="text"
                       inputMode="numeric"
+                      maxLength={7}
                       value={regStudentNumber}
                       onChange={(e) => {
                         const raw = e.target.value;
@@ -1967,7 +2013,17 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                         } else {
                           setStudentIdLettersWarn(false);
                         }
-                        setRegStudentNumber(raw.replace(/[^0-9-]/g, ''));
+                        const cleaned = raw.replace(/[^0-9-]/g, '');
+                        let digitCount = 0;
+                        let limited = '';
+                        for (const ch of cleaned) {
+                          if (ch >= '0' && ch <= '9') {
+                            if (digitCount >= 6) break;
+                            digitCount++;
+                          }
+                          limited += ch;
+                        }
+                        setRegStudentNumber(limited);
                       }}
                       placeholder={isTl ? 'Ilagay ang iyong Student ID (hal. 25-0001)' : 'Enter your Student ID Number (e.g. 25-0001)'}
                       className="w-full px-4 py-3 rounded-xl border border-white/15 bg-black/30 text-sm font-mono font-bold text-white placeholder:text-slate-400 placeholder:font-sans placeholder:font-normal placeholder:text-xs focus:outline-none focus:border-sky-400 transition-colors"
@@ -1978,10 +2034,35 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                       </p>
                     )}
                   </div>
-                </div>
+                    </div>
+                    </div>
+                  );
+                })()}
 
                 {/* SECTION 3: CREDENTIALS (GMAIL & PASSWORD) */}
-                <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-5 space-y-4">
+                {(() => {
+                  const isStep1Done =
+                    regLastName.trim().length > 0 &&
+                    regFirstName.trim().length > 0 &&
+                    regStrand.trim().length > 0 &&
+                    regContactNumber.replace(/\D/g, '').length >= 11;
+                  const isStep2Done =
+                    isStep1Done &&
+                    (regGradeLevel === '11' || regGradeLevel === '12') &&
+                    regStudentNumber.replace(/\D/g, '').length === 6;
+                  return (
+                    <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-5 space-y-4">
+                      {!isStep2Done && (
+                        <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-amber-500/10 border border-amber-400/25 text-amber-200 text-xs font-semibold">
+                          <Lock className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                          <span>
+                            {isTl
+                              ? 'Sagutan muna ang Step 1 at Step 2 bago gumawa ng Login Credentials.'
+                              : 'Please complete Step 1 & Step 2 first before setting your Login Credentials.'}
+                          </span>
+                        </div>
+                      )}
+                      <div className={!isStep2Done ? 'opacity-45 pointer-events-none select-none space-y-4' : 'space-y-4'}>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Lock className="w-4 h-4 text-sky-400" />
@@ -2097,7 +2178,10 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                       <span>{isTl ? '1+ simbolo' : '1+ special symbol'}</span>
                     </div>
                   </div>
-                </div>
+                    </div>
+                  </div>
+                  );
+                })()}
 
                 {/* Big Submit Button & Legal Policy Line */}
                 <div className="space-y-3 pt-2">
@@ -2210,7 +2294,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                   <div className="space-y-2">
                     <label className="text-xs sm:text-sm font-extrabold register-label flex items-center gap-1.5">
                       <User className="w-4 h-4 text-blue-600 dark:text-sky-400" />
-                      <span>Enter Student ID Number or Registered Email</span>
+                      <span>Enter Registered Gmail Address</span>
                     </label>
                     <input
                       type="text"
@@ -2423,20 +2507,60 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                soundFX.playBackspace();
-                setRegStatusModal(null);
-              }}
-              className={`btn-press w-full py-3.5 rounded-xl font-extrabold text-sm transition-all cursor-pointer shadow-md ${
-                regStatusModal.type === 'error'
-                  ? 'bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 text-white active:scale-[0.98]'
-                  : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white active:scale-[0.98]'
-              }`}
-            >
-              {isTl ? 'Naiintindihan Ko (Ayusin ang Form)' : 'Got It (Review & Fix)'}
-            </button>
+            {regStatusModal.type === 'error' &&
+            /already registered|nakarehistro na|sign in|forgot password/i.test(regStatusModal.message) ? (
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundFX.playSuccessCheck();
+                    setRegStatusModal(null);
+                    setMode('login');
+                  }}
+                  className="btn-press w-full py-3.5 rounded-xl font-extrabold text-sm transition-all cursor-pointer shadow-md bg-gradient-to-r from-[#0284C7] to-[#1D4ED8] hover:from-sky-500 hover:to-blue-600 text-white active:scale-[0.98]"
+                >
+                  {isTl ? 'Mag-Sign In Na Lang →' : 'Sign In Instead →'}
+                </button>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.playBackspace();
+                      setRegStatusModal(null);
+                      setMode('forgot');
+                    }}
+                    className="btn-press py-2.5 rounded-xl font-bold text-xs bg-white/10 hover:bg-white/15 border border-white/15 text-slate-200 transition-all cursor-pointer active:scale-[0.98]"
+                  >
+                    {isTl ? 'Nakalimutan ang Password?' : 'Forgot Password?'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.playBackspace();
+                      setRegStatusModal(null);
+                    }}
+                    className="btn-press py-2.5 rounded-xl font-bold text-xs bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 transition-all cursor-pointer active:scale-[0.98]"
+                  >
+                    {isTl ? 'Ayusin ang Form' : 'Edit Details'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.playBackspace();
+                  setRegStatusModal(null);
+                }}
+                className={`btn-press w-full py-3.5 rounded-xl font-extrabold text-sm transition-all cursor-pointer shadow-md ${
+                  regStatusModal.type === 'error'
+                    ? 'bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 text-white active:scale-[0.98]'
+                    : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white active:scale-[0.98]'
+                }`}
+              >
+                {isTl ? 'Naiintindihan Ko (Ayusin ang Form)' : 'Got It (Review & Fix)'}
+              </button>
+            )}
           </motion.div>
         </div>
       )}
@@ -2518,34 +2642,6 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                   <span>{showBackupPassword ? 'Hide' : 'Show'}</span>
                 </button>
               </div>
-            </div>
-
-            {/* Prominent PDF Backup Download Banner */}
-            <div className="p-4 rounded-2xl bg-gradient-to-r from-sky-600/20 via-blue-600/30 to-sky-600/20 border border-sky-400/40 space-y-3">
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-xl bg-sky-500 text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5">
-                  <FileText className="w-4 h-4" />
-                </div>
-                <div className="text-xs leading-relaxed text-slate-200">
-                  <p className="font-bold text-white text-sm">
-                    {isTl ? 'I-download ang PDF Backup Form' : 'Download Credential Backup PDF'}
-                  </p>
-                  <p className="text-sky-200/90 text-[11px] mt-0.5">
-                    {isTl
-                      ? 'Kung sakaling makalimutan mo ang iyong password o student number, i-download itong opisyal na PDF file para may kopya ka anumang oras.'
-                      : 'Save this official AICS credential slip to your phone or computer so you never lose access to your account.'}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={downloadCredentialBackupPdf}
-                className="btn-press w-full py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-extrabold text-xs shadow-lg shadow-sky-950/50 flex items-center justify-center gap-2 cursor-pointer transition-all border border-white/20"
-              >
-                <Download className="w-4 h-4" />
-                <span>{isTl ? 'I-DOWNLOAD ANG PDF BACKUP FORM' : 'DOWNLOAD PDF BACKUP CARD'}</span>
-              </button>
             </div>
 
             {/* Proceed to Dashboard Button */}
