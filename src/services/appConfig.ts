@@ -168,11 +168,11 @@ export const DEFAULTS: AppConfig = {
     schoolYear: 'S.Y. 2026 - 2027',
   },
   signatories: {
-    guidanceAssociate: 'Maurice Enriquez',
+    guidanceAssociate: '',
     guidanceAssociateTitle: 'Guidance Associate & Student Affairs',
-    guidanceCounselor: 'Registered Guidance Counselor (RGC)',
+    guidanceCounselor: '',
     guidanceCounselorTitle: 'Guidance Counselor & Hearing Officer',
-    principal: 'School Principal',
+    principal: '',
     principalTitle: 'School Principal & Administrative Head',
   },
   people: [

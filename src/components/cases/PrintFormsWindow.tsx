@@ -328,7 +328,7 @@ export const PrintFormsWindow: React.FC<{
                           data-sig-name={i}
                           value={r.name}
                           onChange={(e) => setRow(i, { name: e.target.value.slice(0, 80) })}
-                          placeholder={isTl ? 'Pangalan ng Pipirma (o blangko)' : 'Full Name (or leave blank)'}
+                          placeholder={isTl ? 'Ilagay ang pangalan dito' : 'Enter name here'}
                           aria-label={isTl ? 'Pangalan' : 'Name'}
                           className={input}
                         />

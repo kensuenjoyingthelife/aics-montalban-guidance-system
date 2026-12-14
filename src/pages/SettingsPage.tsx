@@ -603,36 +603,36 @@ const PeopleSection: React.FC<{ isTl: boolean; toast: Props['onTriggerToast'] }>
   };
 
   // Dedicated Official Signatories State (Customizable for letters, call slips, & DepEd reports)
-  const [sigGuidance, setSigGuidance] = useState(cfg.signatories?.guidanceAssociate || 'Maurice Enriquez');
-  const [sigCounselor, setSigCounselor] = useState(cfg.signatories?.guidanceCounselor || 'Registered Guidance Counselor (RGC)');
-  const [sigPrincipal, setSigPrincipal] = useState(cfg.signatories?.principal || 'School Principal');
+  const [sigGuidance, setSigGuidance] = useState(cfg.signatories?.guidanceAssociate || '');
+  const [sigCounselor, setSigCounselor] = useState(cfg.signatories?.guidanceCounselor || '');
+  const [sigPrincipal, setSigPrincipal] = useState(cfg.signatories?.principal || '');
   const [sigGuidanceTitle, setSigGuidanceTitle] = useState(cfg.signatories?.guidanceAssociateTitle || 'Guidance Associate');
   const [sigPrincipalTitle, setSigPrincipalTitle] = useState(cfg.signatories?.principalTitle || 'School Principal');
   const [savingSignatories, setSavingSignatories] = useState(false);
 
   useEffect(() => {
-    setSigGuidance(cfg.signatories?.guidanceAssociate || 'Maurice Enriquez');
-    setSigCounselor(cfg.signatories?.guidanceCounselor || 'Registered Guidance Counselor (RGC)');
-    setSigPrincipal(cfg.signatories?.principal || 'School Principal');
+    setSigGuidance(cfg.signatories?.guidanceAssociate || '');
+    setSigCounselor(cfg.signatories?.guidanceCounselor || '');
+    setSigPrincipal(cfg.signatories?.principal || '');
     setSigGuidanceTitle(cfg.signatories?.guidanceAssociateTitle || 'Guidance Associate');
     setSigPrincipalTitle(cfg.signatories?.principalTitle || 'School Principal');
   }, [cfg.signatories]);
 
   const signatoriesChanged =
-    sigGuidance !== (cfg.signatories?.guidanceAssociate || 'Maurice Enriquez') ||
-    sigCounselor !== (cfg.signatories?.guidanceCounselor || 'Registered Guidance Counselor (RGC)') ||
-    sigPrincipal !== (cfg.signatories?.principal || 'School Principal') ||
+    sigGuidance !== (cfg.signatories?.guidanceAssociate || '') ||
+    sigCounselor !== (cfg.signatories?.guidanceCounselor || '') ||
+    sigPrincipal !== (cfg.signatories?.principal || '') ||
     sigGuidanceTitle !== (cfg.signatories?.guidanceAssociateTitle || 'Guidance Associate') ||
     sigPrincipalTitle !== (cfg.signatories?.principalTitle || 'School Principal');
 
   const saveSignatories = async () => {
     setSavingSignatories(true);
     const newSignatories = {
-      guidanceAssociate: sigGuidance.trim() || 'Maurice Enriquez',
+      guidanceAssociate: sigGuidance.trim(),
       guidanceAssociateTitle: sigGuidanceTitle.trim() || 'Guidance Associate',
-      guidanceCounselor: sigCounselor.trim() || 'Registered Guidance Counselor (RGC)',
+      guidanceCounselor: sigCounselor.trim(),
       guidanceCounselorTitle: 'Guidance Counselor & Hearing Officer',
-      principal: sigPrincipal.trim() || 'School Principal',
+      principal: sigPrincipal.trim(),
       principalTitle: sigPrincipalTitle.trim() || 'School Principal',
     };
     const prev = cfg.signatories;

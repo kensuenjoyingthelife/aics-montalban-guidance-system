@@ -182,7 +182,7 @@ export function buildFormHtml(f: FormInput, origin = ''): string {
     campusAddress: 'Rodriguez, Rizal',
   };
   const assoc = {
-    name: f.signers?.associate?.name?.trim() || f.signer || config.signatories?.guidanceAssociate || 'Guidance Associate',
+    name: f.signers?.associate?.name?.trim() || f.signer || config.signatories?.guidanceAssociate || '',
     title: f.signers?.associate?.title?.trim() || config.signatories?.guidanceAssociateTitle || 'Guidance Associate',
   };
   const principalSig = {
@@ -234,7 +234,7 @@ export function buildFormHtml(f: FormInput, origin = ''): string {
     </table>
       <h3>What I saw or experienced</h3>${lines(15)}
       <p class="small"><b>Confidential.</b> Kept only at the Guidance Office. It is not shown to the reported student or to other parents.</p>
-      ${sign(['Signature of the one giving the statement', signer])}`;
+      ${sign(['', signer])}`;
   } else if (f.kind === 'parentLetter') {
     title = 'SULAT SA MAGULANG';
     // after a no-show the letter is for the NEXT summons; otherwise it backs up the one already set
@@ -550,7 +550,7 @@ export function buildBatchCallSlipsHtml(
     campusName: 'Montalban Campus',
     campusAddress: 'Rodriguez, Rizal',
   };
-  const signer = config.signatories?.guidanceAssociate || 'Maurice Enriquez';
+  const signer = config.signatories?.guidanceAssociate || '';
 
   const slipsHtml = items.slice(0, 4).map((it) => `
     <div class="slip">
