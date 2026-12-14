@@ -306,7 +306,7 @@ const ReferralQueue: React.FC<Props> = ({ students, cases, appointments, onTrigg
   );
 
   return (
-    <main className="p-5 lg:p-6 max-w-[1440px] w-full mx-auto space-y-4 flex-1">
+    <main className="p-4 lg:p-5 max-w-[1920px] w-full mx-auto space-y-4 flex-1">
       <div className="shrink-0 min-h-[54px] flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E5EA] dark:border-[#38383A] pb-2">
         <div className="inline-flex flex-wrap p-1 rounded-xl saas-card-subtle gap-1" role="tablist">
           {(

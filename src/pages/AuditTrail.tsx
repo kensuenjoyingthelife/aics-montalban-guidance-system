@@ -136,7 +136,7 @@ const AuditTrail: React.FC = () => {
   };
 
   return (
-    <main className="p-5 lg:p-6 max-w-[1440px] w-full mx-auto space-y-5 flex-1">
+    <main className="p-4 lg:p-5 max-w-[1920px] w-full mx-auto space-y-5 flex-1">
       {/* CLEAN EXECUTIVE AUDIT TRAIL HEADER (NO ALL-CAPS EYEBROW) */}
       <div className="px-1 flex flex-wrap items-center justify-between gap-4">
         <div>

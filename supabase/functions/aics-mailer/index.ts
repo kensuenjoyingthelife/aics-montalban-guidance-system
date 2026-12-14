@@ -279,6 +279,37 @@ async function smsSentToday(): Promise<number> {
   return Number(range.split('/')[1] || 0) || 0;
 }
 
+async function sendIprogSms(to09: string, message: string) {
+  const token = Deno.env.get('IPROGSMS_API_TOKEN') || '';
+  if (!token) return { ok: false, code: 'not_configured', error: 'No SMS service is set up yet.' };
+  const phone = '63' + to09.slice(1);
+  const res = await fetch('https://www.iprogsms.com/api/v1/sms_messages', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      api_token: token,
+      phone_number: phone,
+      message,
+    }),
+  });
+  const raw = await res.text();
+  let d: Record<string, unknown> = {};
+  try { d = JSON.parse(raw); } catch { d = { message: raw.slice(0, 200) }; }
+  const statusNum = Number(d?.status);
+  if (res.ok && (statusNum === 200 || d?.status === 'success' || Boolean(d?.message_id))) {
+    return { ok: true, code: 'sent' };
+  }
+  return {
+    ok: false,
+    code: res.status === 401 || res.status === 403 ? 'auth' : 'gateway_error',
+    error: `iProgSMS: ${d?.message || 'HTTP ' + res.status}`,
+  };
+}
+
 async function sendPhilSms(to09: string, message: string) {
   const token = Deno.env.get('PHILSMS_API_TOKEN') || '';
   if (!token) return { ok: false, code: 'not_configured', error: 'No SMS service is set up yet.' };
@@ -444,7 +475,9 @@ Deno.serve(async (req) => {
   }
   // ---- SMS (installed app). Same honest codes as the dev server.
   if (p.type === 'sms-status') {
-    return json({ configured: Boolean(Deno.env.get('PHILSMS_API_TOKEN')), provider: Deno.env.get('PHILSMS_API_TOKEN') ? 'PhilSMS' : null });
+    const hasIprog = Boolean(Deno.env.get('IPROGSMS_API_TOKEN'));
+    const hasPhil = Boolean(Deno.env.get('PHILSMS_API_TOKEN'));
+    return json({ configured: hasIprog || hasPhil, provider: hasIprog ? 'iProgSMS' : hasPhil ? 'PhilSMS' : null });
   }
   if (p.type === 'sms') {
     if (!(await isStaffRequest(req))) return json({ ok: false, code: 'staff_only', error: 'Only a signed-in Guidance staff member can send SMS.' }, 403);
@@ -454,7 +487,12 @@ Deno.serve(async (req) => {
     if (!message) return json({ ok: false, code: 'empty', error: 'Empty message.' });
     if (!(await knownParentPhone(to))) return json({ ok: false, code: 'unknown_number', error: 'This number is not a parent number in the records.' });
     if ((await smsSentToday()) >= MAX_SMS_PER_DAY) return json({ ok: false, code: 'daily_limit', error: `Daily SMS limit reached (${MAX_SMS_PER_DAY}).` });
-    try { return json(await sendPhilSms(to, message)); } catch (e) { return json({ ok: false, code: 'network', error: e instanceof Error ? e.message : 'Network error' }); }
+    try {
+      const useIprog = Boolean(Deno.env.get('IPROGSMS_API_TOKEN'));
+      return json(useIprog ? await sendIprogSms(to, message) : await sendPhilSms(to, message));
+    } catch (e) {
+      return json({ ok: false, code: 'network', error: e instanceof Error ? e.message : 'Network error' });
+    }
   }
 
   const user = Deno.env.get('GMAIL_SMTP_USER') || '';

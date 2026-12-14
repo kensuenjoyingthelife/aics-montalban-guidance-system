@@ -22,6 +22,7 @@ import {
   fetchMessages,
   fetchMessagesAfter,
   fetchLastMessages,
+  fetchStudentMessageIds,
   ChatState,
   fetchChatState,
   markChatSeen,
@@ -189,6 +190,7 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
   const [concerns, setConcerns] = useState<ConcernItem[] | null>(null);
   const [accounts, setAccounts] = useState<PortalAccount[]>([]);
   const [lastMsg, setLastMsg] = useState<Map<number, ConcernMessage>>(new Map());
+  const [studentMsgIds, setStudentMsgIds] = useState<Map<number, number[]>>(new Map());
   const [seen, setSeen] = useState<Record<string, number>>(readSeen);
   const [filter, setFilter] = useState<'waiting' | 'approved' | 'rejected' | 'all'>('waiting');
   const [limit, setLimit] = useState(PAGE);
@@ -206,13 +208,14 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
   const when = useCallback((iso: string) => (iso ? dateFmt.format(new Date(iso)) : ''), [dateFmt]);
 
   const reload = useCallback(async () => {
-    const [c, a, l] = await Promise.all([fetchConcerns(), fetchAccounts(), fetchLastMessages()]);
+    const [c, a, l, sIds] = await Promise.all([fetchConcerns(), fetchAccounts(), fetchLastMessages(), fetchStudentMessageIds()]);
     if (c) {
       setConcerns(c);
       setLoadError(false);
     } else setLoadError(true);
     if (a) setAccounts(a);
     setLastMsg(l);
+    setStudentMsgIds(sIds);
   }, []);
 
   useEffect(() => {
@@ -272,15 +275,25 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
         }),
     [list, lastMsg]
   );
-  const unread = useCallback(
-    (c: ConcernItem) => {
-      const m = lastMsg.get(c.id);
-      return !!m && m.sender === 'student' && m.id > (seen[String(c.id)] ?? 0);
+  const unreadMsgCount = useCallback(
+    (c: ConcernItem): number => {
+      const seenId = seen[String(c.id)] ?? 0;
+      const ids = studentMsgIds.get(c.id) ?? [];
+      let count = 0;
+      for (const id of ids) {
+        if (id > seenId) count++;
+      }
+      if (count === 0) {
+        const m = lastMsg.get(c.id);
+        if (m && m.sender === 'student' && m.id > seenId) return 1;
+      }
+      return count;
     },
-    [lastMsg, seen]
+    [studentMsgIds, lastMsg, seen]
   );
+  const unread = useCallback((c: ConcernItem) => unreadMsgCount(c) > 0, [unreadMsgCount]);
   const openChats = chats.filter((c) => c.chatStatus === 'Open');
-  const unreadCount = chats.filter(unread).length;
+  const totalUnreadMessages = chats.reduce((sum, c) => sum + unreadMsgCount(c), 0);
   const blocked = accounts.filter((a) => a.status === 'Deactivated');
 
   const selected = list.find((c) => c.id === selectedId) ?? null;
@@ -460,34 +473,54 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
 
   const tabs: [ConcernsTab, string, string][] = [
     ['reports', isTl ? `Mga concern · ${waiting.length} naghihintay` : `Submitted concerns · ${waiting.length} waiting`, isTl ? 'Mga concern mula sa website o Android app ng estudyante' : 'Concerns sent from the student website or Android app'],
-    ['chats', `${isTl ? 'Mga chat' : 'Chats'} · ${openChats.length} ${isTl ? 'bukas' : 'open'}${unreadCount ? ` · ${unreadCount} ${isTl ? 'bagong reply' : 'new'}` : ''}`, isTl ? 'Usapan sa estudyante pagka-approve ng concern' : 'Talk with the student after a concern is approved'],
-    ['visits', `${isTl ? 'Pagbisita sa office' : 'Student visits'}${visitsNeedingAction ? ` · ${visitsNeedingAction} ${isTl ? 'kailangan ng aksyon' : 'need action'}` : ''}`, isTl ? 'Mga estudyanteng pinapapunta sa office' : 'Students asked to visit the office'],
+    ['chats', isTl ? 'Mga chat' : 'Chats', isTl ? 'Usapan sa estudyante pagka-approve ng concern' : 'Talk with the student after a concern is approved'],
+    ['visits', `${isTl ? 'Pagbisita sa office' : 'Student visits'}${visitsNeedingAction ? ` · ${visitsNeedingAction}` : ''}`, isTl ? 'Mga estudyanteng pinapapunta sa office' : 'Students asked to visit the office'],
     ['accounts', `${isTl ? 'Naka-block na account' : 'Blocked accounts'} · ${blocked.length}`, isTl ? 'Mga account na hindi totoong estudyante' : 'Accounts that are not real students'],
   ];
 
   return (
-    <main className="p-5 lg:p-6 max-w-[1440px] w-full mx-auto space-y-4 flex-1">
+    <main className="p-4 lg:p-5 max-w-[1920px] w-full mx-auto space-y-4 flex-1">
       <div className="shrink-0 min-h-[54px] flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E5EA] dark:border-[#38383A] pb-2">
         <div className="seg-track flex-wrap" role="tablist">
-          {tabs.map(([id, label, tip]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              title={tip}
-              data-concerns-tab={id}
-              onClick={() => {
-                soundFX.playToggleSwitch(true);
-                setTab(id);
-              }}
-              className={`px-4 py-2 rounded-lg text-xs sm:text-[13px] font-bold whitespace-nowrap transition-colors ${
-                tab === id ? 'seg-on' : 'seg-off'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+          {tabs.map(([id, label, tip]) => {
+            const hasChatUnread = id === 'chats' && totalUnreadMessages > 0;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                title={tip}
+                data-concerns-tab={id}
+                onClick={() => {
+                  soundFX.playToggleSwitch(true);
+                  setTab(id);
+                }}
+                className={`px-4 py-2 rounded-lg text-xs sm:text-[13px] font-bold whitespace-nowrap transition-colors inline-flex items-center gap-2 ${
+                  tab === id
+                    ? hasChatUnread
+                      ? 'seg-on ring-1 ring-orange-400/70 dark:ring-orange-400/50'
+                      : 'seg-on'
+                    : hasChatUnread
+                      ? 'bg-orange-50 dark:bg-orange-500/15 text-orange-800 dark:text-orange-200 border border-orange-300/80 dark:border-orange-400/40 hover:bg-orange-100/80 dark:hover:bg-orange-500/25'
+                      : 'seg-off'
+                }`}
+              >
+                {hasChatUnread && (
+                  <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" aria-hidden />
+                )}
+                <span>{label}</span>
+                {hasChatUnread && (
+                  <span
+                    className="px-1.5 py-0.5 min-w-[20px] rounded-full text-[11px] font-extrabold leading-none text-center tabular-nums bg-orange-500 text-white"
+                    title={isTl ? `${totalUnreadMessages} hindi pa nababasang mensahe` : `${totalUnreadMessages} unread messages`}
+                  >
+                    {totalUnreadMessages}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
         {import.meta.env.DEV && (
           <PracticeButton
@@ -548,10 +581,13 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                     setFilter('waiting');
                     setSelectedId(urgentWaiting[0].id);
                   }}
-                  className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/30 text-left"
+                  className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 hover:border-rose-300 dark:hover:border-rose-500/40 text-left transition-colors"
                 >
-                  <span className="urgent-pill">{isTl ? `${urgentWaiting.length} urgent` : `${urgentWaiting.length} urgent`}</span>
-                  <span className="text-[12px] text-rose-800 dark:text-rose-200">{isTl ? 'Basahin muna ang mga ito →' : 'Read these first →'}</span>
+                  <span className="inline-flex items-center gap-1.5 text-[12px] font-bold text-rose-700 dark:text-rose-300">
+                    <span className="w-2 h-2 rounded-full bg-rose-500" aria-hidden />
+                    {isTl ? `${urgentWaiting.length} urgent` : `${urgentWaiting.length} urgent`}
+                  </span>
+                  <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#A1A1A6]">{isTl ? 'Basahin muna →' : 'Read first →'}</span>
                 </button>
               )}
             </div>
@@ -570,14 +606,12 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                 </div>
               )}
               {shown.slice(0, limit).map((c, idx, arr) => {
-                const th = typeTheme(c.type);
-                const Icon = th.Icon;
                 const on = selectedId === c.id;
-                // Date group header (Today / Yesterday / This week / Earlier) when the group changes.
-                // urgent ones are listed first, so their header says so (no two "This week" headers)
                 const groupOf = (x: typeof c) => (x.urgent && x.status === 'Pending' ? 'Urgent · ' : '') + dayGroup(x.createdAt, isTl);
                 const group = groupOf(c);
                 const showHeader = idx === 0 || groupOf(arr[idx - 1]) !== group;
+                const isUrg = c.urgent && c.status === 'Pending';
+                const hasMismatch = nameMismatch(c);
                 return (
                   <React.Fragment key={c.id}>
                   {showHeader && (
@@ -588,30 +622,35 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                     data-concern-row={c.code}
                     onClick={() => setSelectedId(c.id)}
                     aria-current={on ? 'true' : undefined}
-                    className={`w-full text-left rounded-2xl px-3 py-2.5 flex gap-3 transition-colors ${
-                      on ? 'bg-[#007AFF]/[0.08] dark:bg-[#5B8DEF]/[0.14] ring-1 ring-[#007AFF]/30 dark:ring-[#5B8DEF]/40' : 'hover:bg-black/[0.035] dark:hover:bg-white/[0.05]'
+                    className={`w-full text-left rounded-xl px-3 py-2.5 border transition-[background-color,border-color] duration-150 ${
+                      on
+                        ? 'bg-[#007AFF]/[0.07] dark:bg-[#5B8DEF]/[0.14] border-[#007AFF]/40 dark:border-[#5B8DEF]/45'
+                        : 'bg-transparent border-transparent hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
                     }`}
                   >
-                    <span className="relative shrink-0 mt-0.5">
-                      <span className={`tile-grad tile-${th.tone} w-10 h-10`}><Icon className="w-5 h-5 relative z-[1]" aria-hidden /></span>
-                      {c.status === 'Pending' && <span className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-[#2563EB]" title={isTl ? 'Hindi pa nade-desisyunan' : 'Not decided yet'} />}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      {/* Title first (the kind of report), then who + when. The story shows only in the detail pane. */}
-                      <span className="text-[14px] leading-snug font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] line-clamp-2" title={c.type || undefined}>{c.type || (isTl ? 'Walang uri' : 'No type')}</span>
-                      <span className="mt-0.5 flex items-baseline gap-1.5 text-[12px] text-[#6E6E73] dark:text-[#A1A1A6]">
-                        <span className="truncate">{c.studentName}</span>
-                        <span aria-hidden>·</span>
-                        <span className="whitespace-nowrap">{when(c.createdAt)}</span>
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-[13.5px] leading-snug font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] line-clamp-1" title={c.type || undefined}>
+                        {c.type || (isTl ? 'Walang uri' : 'No type')}
                       </span>
-                      {(c.urgent && c.status === 'Pending') || nameMismatch(c) || c.status !== 'Pending' ? (
-                        <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                          {c.urgent && c.status === 'Pending' && <span className="urgent-pill">{isTl ? 'Urgent' : 'Urgent'}</span>}
-                          {nameMismatch(c) && <span className="px-2 py-px rounded-full text-[10.5px] font-semibold bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">{isTl ? 'Iba ang pangalan' : 'Name differs'}</span>}
-                          {c.status !== 'Pending' && statusPill(c)}
-                        </span>
-                      ) : null}
-                    </span>
+                      <span className="text-[11px] tabular-nums text-[#8E8E93] whitespace-nowrap shrink-0 mt-0.5">{when(c.createdAt)}</span>
+                    </div>
+                    <div className="mt-1 flex items-center justify-between gap-2 text-[12px]">
+                      <span className="truncate text-[#52525B] dark:text-[#A1A1A6]">{c.studentName}</span>
+                      <span className="flex items-center gap-2 shrink-0">
+                        {isUrg && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 dark:text-rose-400">
+                            <span className="w-1.5 h-1.5 rounded-full bg-rose-500" aria-hidden />
+                            Urgent
+                          </span>
+                        )}
+                        {hasMismatch && (
+                          <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                            {isTl ? 'Check ID' : 'Check ID'}
+                          </span>
+                        )}
+                        {c.status !== 'Pending' && statusPill(c)}
+                      </span>
+                    </div>
                   </button>
                   </React.Fragment>
                 );
@@ -785,6 +824,7 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
           onAskVisit={(c) => setVisitFor({ concernId: c.id, studentName: c.studentName })}
           chats={chats}
           unread={unread}
+          unreadMsgCount={unreadMsgCount}
           lastMsg={lastMsg}
           chatId={chatId}
           setChatId={setChatId}
@@ -1061,34 +1101,34 @@ const ConcernDetail: React.FC<{
         const val = 'text-[14px] text-[#1D1D1F] dark:text-[#F5F5F7] text-right break-words min-w-0';
         return (
           <>
-            {/* header with a whisper of the category color */}
-            <div className={`hero-tint hero-${th.tone} px-6 pt-5 pb-4 border-b border-black/[0.06] dark:border-white/[0.08]`}>
+            {/* Calm, clean white header — easy on the eyes */}
+            <div className="bg-white dark:bg-[#1C1C1E] px-6 py-4 border-b border-slate-200/80 dark:border-white/[0.08]">
               <div className="flex items-start justify-between gap-4">
-                <div className="flex items-start gap-3.5 min-w-0">
-                  <span className={`tile-grad tile-${th.tone} w-12 h-12 shrink-0`}><Icon className="w-6 h-6 relative z-[1]" aria-hidden /></span>
-                  <div className="min-w-0">
-                    <h2 className="text-[22px] leading-tight font-semibold tracking-[-0.02em] text-[#1D1D1F] dark:text-[#F5F5F7] break-words">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-[20px] leading-snug font-bold tracking-[-0.02em] text-[#1D1D1F] dark:text-[#F5F5F7] break-words">
                       {c.type || (isTl ? 'Concern' : 'Concern')}
                     </h2>
-                    <p className="mt-1 text-[13px] text-[#6E6E73] dark:text-[#A1A1A6] flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="font-mono">{c.code}</span>
-                      <span>·</span>
-                      <span>{isTl ? 'Ipinadala' : 'Sent'} {when(c.createdAt)}</span>
-                      {c.confidential && (
-                        <span className="px-2 py-px rounded-full text-[11px] font-medium bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-200" title={isTl ? 'Gustong ilihim ng estudyante' : 'The student asked to keep this private'}>
-                          {isTl ? 'Confidential' : 'Confidential'}
-                        </span>
-                      )}
-                      {c.urgent && c.status === 'Pending' && <span className="urgent-pill">{isTl ? 'Urgent (sabi ng estudyante: nangyayari ngayon)' : 'Urgent (student said: happening now)'}</span>}
-                    </p>
+                    {c.urgent && c.status === 'Pending' && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30">
+                        <span className="w-1.5 h-1.5 rounded-full bg-rose-500" aria-hidden />
+                        {isTl ? 'Urgent' : 'Urgent'}
+                      </span>
+                    )}
+                    {c.status !== 'Pending' && statusPill}
                   </div>
+                  <p className="mt-1 text-[12.5px] text-[#6E6E73] dark:text-[#A1A1A6] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span className="font-mono">{c.code}</span>
+                    <span>·</span>
+                    <span>{isTl ? 'Ipinadala' : 'Sent'} {when(c.createdAt)}</span>
+                  </p>
                 </div>
                 {/* rare actions live in ••• */}
                 <details className="relative shrink-0">
                   <summary
                     aria-label={isTl ? 'Iba pa' : 'More'}
                     title={isTl ? 'Iba pa' : 'More'}
-                    className="list-none [&::-webkit-details-marker]:hidden cursor-pointer w-9 h-9 rounded-full bg-white/80 dark:bg-white/[0.08] shadow-[0_0_0_0.5px_rgb(15_23_42/0.12)] flex items-center justify-center text-[#6E6E73] dark:text-[#A1A1A6] hover:bg-white dark:hover:bg-white/[0.14]"
+                    className="list-none [&::-webkit-details-marker]:hidden cursor-pointer w-9 h-9 rounded-full bg-slate-100 dark:bg-white/[0.08] flex items-center justify-center text-[#6E6E73] dark:text-[#A1A1A6] hover:bg-slate-200/80 dark:hover:bg-white/[0.14]"
                   >
                     <MoreHorizontal className="w-4 h-4" aria-hidden />
                   </summary>
@@ -1112,41 +1152,32 @@ const ConcernDetail: React.FC<{
                   </div>
                 </details>
               </div>
-
-              {/* timeline: where this report is */}
-              <div className="mt-4 grid grid-cols-4 gap-1.5" aria-label={isTl ? 'Nasaan na ang report' : 'Where this report is'}>
-                {steps.map((s, i) => (
-                  <div key={s} className="space-y-1">
-                    <div className={`h-1 rounded-full ${i < stage ? (c.status === 'Rejected' && i === 2 ? 'bg-rose-500' : c.status === 'Pending' && i === 1 ? 'tl-done opacity-40 animate-pulse' : 'tl-done') : 'bg-black/[0.08] dark:bg-white/[0.1]'}`} />
-                    <p className={`text-[11px] ${i < stage ? 'text-[#1D1D1F] dark:text-[#F5F5F7] font-medium' : 'text-[#8E8E93]'}`}>{s}</p>
-                  </div>
-                ))}
-              </div>
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto clean-scroll px-6 py-5 space-y-5 bg-[#F5F5F7] dark:bg-[#1C1C1E]">
-              {/* WHO SENT THIS: photo + name once + only what does not match + folded account details */}
+            <div className="flex-1 min-h-0 overflow-y-auto clean-scroll px-6 py-4 space-y-4 bg-[#F8FAFC] dark:bg-[#141416]">
+              {/* WHO SENT THIS: calm white card + compact inline mismatch notice only if needed */}
               {(() => {
                 const shownName = account?.fullName || reporterNameOf(c);
                 const norm = (x: string) => x.replace(/[^a-z]/gi, '').toLowerCase();
                 const owner = match ?? byNumber;
                 const nameDiffers = !!byNumber && !match && norm(shownName) !== norm(byNumber.fullName);
                 const problems: { en: string; tl: string; acc?: string; list?: string }[] = [];
-                if (!numberFound) problems.push({ en: 'Student no. is not in the masterlist', tl: 'Wala sa masterlist ang student no.', acc: `#${account?.studentNumber || c.studentNumber || '—'}` });
-                if (nameDiffers) problems.push({ en: 'Name does not match the masterlist', tl: 'Hindi tugma ang pangalan sa masterlist', acc: shownName, list: byNumber?.fullName });
-                if (!account?.email) problems.push({ en: 'No email on the account', tl: 'Walang email ang account' });
+                if (!numberFound) problems.push({ en: 'Student no. not in masterlist', tl: 'Wala sa masterlist ang student no.', acc: `#${account?.studentNumber || c.studentNumber || '—'}` });
+                if (nameDiffers) problems.push({ en: 'Name does not match masterlist', tl: 'Hindi tugma ang pangalan sa masterlist', acc: shownName, list: byNumber?.fullName });
+                if (!account?.email) problems.push({ en: 'No email on account', tl: 'Walang email ang account' });
                 const ok = problems.length === 0;
                 return (
                   <section
                     data-concern-student
-                    className={`rounded-2xl border p-5 ${ok ? 'bg-emerald-50/70 border-emerald-200 dark:bg-emerald-950/20 dark:border-emerald-900/50' : 'bg-amber-50/80 border-amber-200 dark:bg-amber-950/20 dark:border-amber-900/50'}`}
+                    className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#1C1C1E] p-4"
                   >
-                    <p className="text-[12px] font-semibold uppercase tracking-wide text-[#6E6E73] dark:text-[#A1A1A6] mb-3">{isTl ? 'Sino ang nagpadala ng concern' : 'Who sent this concern'}</p>
-                    <div className="flex items-start gap-4">
+                    <div className="flex items-start gap-3">
+                      <StudentGenderAvatar fullName={shownName} size="md" />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="text-[18px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] leading-tight break-words">{shownName}</p>
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#8E8E93]">{isTl ? 'Nagpadala ng concern' : 'Sent by'}</p>
+                            <p className="text-[16px] font-bold text-[#1D1D1F] dark:text-[#F5F5F7] leading-tight break-words">{shownName}</p>
                             <p className="text-[13px] text-[#6E6E73] dark:text-[#A1A1A6] mt-0.5">
                               #{account?.studentNumber || c.studentNumber || '—'} · {owner?.gradeSection || c.gradeSection || '—'}
                             </p>
@@ -1158,49 +1189,29 @@ const ConcernDetail: React.FC<{
                             )}
                           </div>
                           {ok ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-[12px] font-semibold text-emerald-800 dark:text-emerald-200">
-                              <BadgeCheck className="w-4 h-4" aria-hidden />
-                              {isTl ? 'Tugma sa masterlist' : 'Matches the masterlist'}
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-[11.5px] font-semibold text-emerald-700 dark:text-emerald-300">
+                              <BadgeCheck className="w-3.5 h-3.5" aria-hidden />
+                              {isTl ? 'Verified' : 'Verified'}
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-900/40 text-[12px] font-semibold text-amber-900 dark:text-amber-200">
-                              <AlertTriangle className="w-4 h-4" aria-hidden />
-                              {isTl ? 'I-check muna' : 'Check first'}
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-[11.5px] font-semibold text-amber-800 dark:text-amber-300">
+                              <AlertTriangle className="w-3.5 h-3.5" aria-hidden />
+                              {isTl ? 'I-check ang ID' : 'Verify ID'}
                             </span>
                           )}
                         </div>
 
-                        {/* only what does NOT match, side by side */}
                         {problems.length > 0 && (
-                          <ul className="mt-3 space-y-2">
+                          <div className="mt-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/25 px-3 py-2 space-y-1">
                             {problems.map((pb) => (
-                              <li key={pb.en} className="rounded-xl bg-white/70 dark:bg-black/20 border border-amber-200 dark:border-amber-900/50 px-3 py-2">
-                                <p className="flex items-center gap-1.5 text-[13px] font-semibold text-amber-900 dark:text-amber-200">
-                                  <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden />
-                                  {isTl ? pb.tl : pb.en}
-                                </p>
-                                {(pb.acc || pb.list) && (
-                                  <div className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[13px]">
-                                    {pb.acc && (
-                                      <>
-                                        <span className="text-[#6E6E73] dark:text-[#A1A1A6]">{isTl ? 'Nasa account:' : 'On the account:'}</span>
-                                        <span className="font-semibold text-[#1D1D1F] dark:text-white break-words">{pb.acc}</span>
-                                      </>
-                                    )}
-                                    {pb.list && (
-                                      <>
-                                        <span className="text-[#6E6E73] dark:text-[#A1A1A6]">{`Masterlist #${byNumber?.studentNumber ?? ''}:`}</span>
-                                        <span className="font-semibold text-[#1D1D1F] dark:text-white break-words">{pb.list}</span>
-                                      </>
-                                    )}
-                                  </div>
-                                )}
-                              </li>
+                              <p key={pb.en} className="text-[12.5px] text-amber-950 dark:text-amber-100 leading-snug">
+                                <span className="font-semibold">{isTl ? pb.tl : pb.en}:</span>{' '}
+                                {pb.list
+                                  ? `${pb.acc} (Masterlist #${byNumber?.studentNumber ?? ''}: ${pb.list})`
+                                  : pb.acc || ''}
+                              </p>
                             ))}
-                            <li className="text-[13px] text-amber-900 dark:text-amber-200 px-1">
-                              {isTl ? '→ Kausapin muna ang estudyante at i-check ang student number niya bago i-approve.' : '→ Talk to the student and check their student number before approving.'}
-                            </li>
-                          </ul>
+                          </div>
                         )}
 
                         {/* account details, folded */}
@@ -1237,13 +1248,10 @@ const ConcernDetail: React.FC<{
                 );
               })()}
 
-              {/* the story is the hero */}
-              <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-white/10 p-5">
-                <p className="text-[12px] font-medium text-[#6E6E73] dark:text-[#A1A1A6] mb-2">{isTl ? 'Ano ang nangyari' : 'What happened'}</p>
-                <div className="flex gap-3">
-                  <Quote className="w-6 h-6 text-[#007AFF]/30 dark:text-[#409CFF]/40 shrink-0 -scale-x-100" aria-hidden />
-                  <p className="text-[17px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7] whitespace-pre-wrap break-words">{parsed.cleanNarrative || (isTl ? 'Walang naisulat.' : 'Nothing written.')}</p>
-                </div>
+              {/* the story is the hero — clean, high-contrast, easy to read */}
+              <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-white/10 p-4">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#8E8E93] mb-1.5">{isTl ? 'Ano ang nangyari' : 'What happened'}</p>
+                <p className="text-[15.5px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7] whitespace-pre-wrap break-words">{parsed.cleanNarrative || (isTl ? 'Walang naisulat.' : 'Nothing written.')}</p>
                 {parsed.evidencePhotos.length > 0 && (
                   <div className="mt-4 flex flex-wrap gap-2.5">
                     {parsed.evidencePhotos.map((imgSrc, pIdx) => (
@@ -1560,6 +1568,7 @@ const ChatsView: React.FC<{
   onAskVisit: (c: ConcernItem) => void;
   chats: ConcernItem[];
   unread: (c: ConcernItem) => boolean;
+  unreadMsgCount: (c: ConcernItem) => number;
   lastMsg: Map<number, ConcernMessage>;
   chatId: number | null;
   setChatId: (id: number) => void;
@@ -1568,7 +1577,7 @@ const ChatsView: React.FC<{
   onSeen: (concernId: number, msgId: number) => void;
   onClose: (c: ConcernItem) => void;
   onFailed: () => void;
-}> = ({ isTl, visitsById, onAskVisit, chats, unread, lastMsg, chatId, setChatId, when, onSent, onSeen, onClose, onFailed }) => {
+}> = ({ isTl, visitsById, onAskVisit, chats, unread, unreadMsgCount, lastMsg, chatId, setChatId, when, onSent, onSeen, onClose, onFailed }) => {
   const active = chats.find((c) => c.id === chatId) ?? chats[0] ?? null;
   const [msgs, setMsgs] = useState<ConcernMessage[] | null>(null);
   const [text, setText] = useState('');
@@ -1651,27 +1660,45 @@ const ChatsView: React.FC<{
         <div className="max-h-[calc(100vh-240px)] min-h-[300px] overflow-y-auto p-2 space-y-1.5 bg-[#F5F5F7] dark:bg-[#1C1C1E]">
           {(active && chats.indexOf(active) >= chatLimit ? [...chats.slice(0, chatLimit), active] : chats.slice(0, chatLimit)).map((c) => {
             const lm = lastMsg.get(c.id);
+            const msgCount = unreadMsgCount(c);
             const isNew = unread(c);
+            const isActive = active?.id === c.id;
             return (
               <button
                 key={c.id}
                 type="button"
                 data-chat-row={c.code}
                 onClick={() => setChatId(c.id)}
-                className={`w-full text-left rounded-xl px-3 py-2.5 border ${
-                  active?.id === c.id ? 'bg-white dark:bg-[#2C2C2E] border-[#007AFF] dark:border-[#0A84FF]' : 'bg-white dark:bg-[#1C1C1E] border-[#E5E5EA] dark:border-[#38383A]'
+                className={`w-full text-left rounded-xl px-3 py-2.5 border transition-[background-color,border-color,transform] duration-150 active:scale-[0.985] ${
+                  isNew
+                    ? isActive
+                      ? 'bg-orange-50 dark:bg-orange-500/20 border-orange-500 dark:border-orange-400 ring-1 ring-orange-400/50'
+                      : 'bg-orange-50/95 dark:bg-orange-500/15 border-orange-300 dark:border-orange-400/50 hover:bg-orange-100/80 dark:hover:bg-orange-500/25'
+                    : isActive
+                      ? 'bg-white dark:bg-[#2C2C2E] border-[#007AFF] dark:border-[#0A84FF]'
+                      : 'bg-white dark:bg-[#1C1C1E] border-[#E5E5EA] dark:border-[#38383A] hover:border-slate-300 dark:hover:border-white/15'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-extrabold text-[#1D1D1F] dark:text-white truncate">
-                    {isNew && <span className="inline-block w-2 h-2 rounded-full bg-rose-500 mr-1.5 align-middle" title={isTl ? 'Bagong reply' : 'New reply'} />}
-                    {c.studentName}
+                  <p className={`text-sm font-extrabold truncate flex items-center gap-1.5 ${isNew ? 'text-orange-950 dark:text-orange-50' : 'text-[#1D1D1F] dark:text-white'}`}>
+                    {isNew && <span className="inline-block w-2 h-2 rounded-full bg-orange-500 shrink-0" title={isTl ? 'Hindi pa nababasa' : 'Unread reply'} />}
+                    <span className="truncate">{c.studentName}</span>
                   </p>
-                  <span className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold ${c.chatStatus === 'Open' ? 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200' : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'}`}>
-                    {c.chatStatus === 'Open' ? (isTl ? 'Bukas' : 'Open') : isTl ? 'Sarado' : 'Closed'}
-                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {isNew && (
+                      <span
+                        className="px-1.5 py-0.5 min-w-[20px] rounded-full text-[11px] font-extrabold leading-none text-center tabular-nums bg-orange-500 text-white"
+                        title={isTl ? `${msgCount} bagong mensahe` : `${msgCount} unread message${msgCount === 1 ? '' : 's'}`}
+                      >
+                        {msgCount}
+                      </span>
+                    )}
+                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold ${c.chatStatus === 'Open' ? 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200' : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'}`}>
+                      {c.chatStatus === 'Open' ? (isTl ? 'Bukas' : 'Open') : isTl ? 'Sarado' : 'Closed'}
+                    </span>
+                  </div>
                 </div>
-                <p className="text-xs text-[#6E6E73] dark:text-[#A1A1A6] truncate">
+                <p className={`mt-0.5 text-xs truncate ${isNew ? 'text-orange-900/85 dark:text-orange-200 font-semibold' : 'text-[#6E6E73] dark:text-[#A1A1A6]'}`}>
                   {lm ? `${lm.sender === 'office' ? (isTl ? 'Ikaw: ' : 'You: ') : ''}${chatPreview(lm.body, isTl)}` : c.type}
                 </p>
               </button>

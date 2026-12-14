@@ -92,25 +92,25 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
   return (
     <aside
       className={`relative z-30 shrink-0 h-screen sticky top-0 flex flex-col justify-between transition-[width] duration-200 select-none ${
-        collapsed ? 'w-[76px]' : 'w-[264px]'
+        collapsed ? 'w-[66px]' : 'w-[208px]'
       } bg-[#F5F5F7] dark:bg-[#1C1C1E] border-r border-[#E5E5EA] dark:border-[#38383A] text-[#1D1D1F] dark:text-white`}
     >
       {/* 1. Official Institutional Brand Header */}
-      <div className={`h-16 border-b border-[#E5E5EA] dark:border-[#38383A] flex items-center shrink-0 ${
-        collapsed ? 'justify-center px-2' : 'justify-between px-4 gap-3'
+      <div className={`h-14 border-b border-[#E5E5EA] dark:border-[#38383A] flex items-center shrink-0 ${
+        collapsed ? 'justify-center px-2' : 'justify-between px-3 gap-2'
       }`}>
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0">
           <img
             src="/aics-logo.jpg"
             alt="AICS Montalban Seal"
-            className="w-10 h-10 rounded-full object-cover bg-white p-0.5 ring-1 ring-black/10 shrink-0 shadow-sm"
+            className="w-8 h-8 rounded-full object-cover bg-white p-0.5 ring-1 ring-black/10 shrink-0 shadow-sm"
           />
           {!collapsed && (
             <div className="min-w-0">
-              <h2 className="text-[15px] font-semibold tracking-tight text-[#1D1D1F] dark:text-white truncate leading-tight">
+              <h2 className="text-[13.5px] font-semibold tracking-tight text-[#1D1D1F] dark:text-white truncate leading-tight">
                 AICS Montalban
               </h2>
-              <p className="text-[12px] font-medium text-[#6E6E73] dark:text-[#A1A1A6] truncate">
+              <p className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1A6] truncate">
                 Guidance Office
               </p>
             </div>
@@ -170,11 +170,11 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
       )}
 
       {/* 2. Primary Navigation Menu (Organized into Daily Operations vs Management) */}
-      <nav className="flex-1 px-3 py-3 space-y-3 overflow-y-auto clean-scroll">
+      <nav className="flex-1 px-2.5 py-2.5 space-y-2.5 overflow-y-auto clean-scroll">
         {/* GROUP 1: DAILY CORE OPERATIONS */}
         <div>
           {!collapsed && (
-            <div className="px-3 pt-1 pb-1.5 text-[12px] font-semibold text-[#8E8E93] flex items-center justify-between">
+            <div className="px-2.5 pt-1 pb-1 text-[11px] font-semibold text-[#8E8E93] flex items-center justify-between">
               <span>{isTl ? 'Araw-araw na gawain' : 'Daily operations'}</span>
             </div>
           )}
@@ -197,24 +197,24 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
                   }}
                   title={label}
                   className={`w-full flex items-center ${
-                    collapsed ? 'justify-center p-2.5' : 'justify-between px-3 py-2'
+                    collapsed ? 'justify-center p-2' : 'justify-between px-2.5 py-2'
                   } rounded-[10px] text-left transition-[transform,background-color,color] duration-150 active:scale-[0.98] ${
                     isActive
                       ? 'bg-[#007AFF] text-white font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.12)]'
                       : 'text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] font-medium'
                   }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <span
                       className={`w-5 h-5 flex items-center justify-center shrink-0 transition-colors ${
                         isActive ? 'text-white' : 'text-[#007AFF] dark:text-[#409CFF]'
                       }`}
                     >
-                      <DuotoneIcon name={item.icon} size={18} />
+                      <DuotoneIcon name={item.icon} size={17} />
                     </span>
 
                     {!collapsed && (
-                      <span className="text-[14px] tracking-tight truncate">
+                      <span className="text-[13px] tracking-tight truncate">
                         {label}
                       </span>
                     )}
@@ -224,7 +224,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
                     <span
                       title={badgeHint(item.badgeKey, badgeVal)}
                       aria-label={badgeHint(item.badgeKey, badgeVal)}
-                      className={`ml-2 px-2 py-0.5 rounded-md text-xs font-semibold shrink-0 transition-colors ${getBadgeStyle(
+                      className={`ml-1.5 px-1.5 py-0.5 min-w-[20px] text-center rounded-md text-[11px] leading-none font-bold tabular-nums shrink-0 transition-colors ${getBadgeStyle(
                         badgeVal, isActive
                       )}`}
                     >
@@ -240,7 +240,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
         {/* GROUP 2: RECORDS & SETTINGS */}
         <div className="pt-2 border-t border-[#E5E5EA] dark:border-[#38383A]">
           {!collapsed && (
-            <div className="px-3 pt-1 pb-1.5 text-[12px] font-semibold text-[#8E8E93]">
+            <div className="px-2.5 pt-1 pb-1 text-[11px] font-semibold text-[#8E8E93]">
               {isTl ? 'Rekord at pamamahala' : 'Management & records'}
             </div>
           )}
@@ -264,24 +264,24 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
                   }}
                   title={label}
                   className={`w-full flex items-center ${
-                    collapsed ? 'justify-center p-2.5' : 'justify-between px-3 py-2'
+                    collapsed ? 'justify-center p-2' : 'justify-between px-2.5 py-2'
                   } rounded-[10px] text-left transition-all duration-150 ${
                     isActive
                       ? 'bg-[#007AFF] text-white font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.12)]'
                       : 'text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] font-medium'
                   }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <span
                       className={`w-5 h-5 flex items-center justify-center shrink-0 transition-colors ${
                         isActive ? 'text-white' : 'text-[#007AFF] dark:text-[#409CFF]'
                       }`}
                     >
-                      <DuotoneIcon name={item.icon} size={18} />
+                      <DuotoneIcon name={item.icon} size={17} />
                     </span>
 
                     {!collapsed && (
-                      <span className="text-[14px] tracking-tight truncate">
+                      <span className="text-[13px] tracking-tight truncate">
                         {label}
                       </span>
                     )}
@@ -291,7 +291,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
                     <span
                       title={badgeHint(item.badgeKey, badgeVal)}
                       aria-label={badgeHint(item.badgeKey, badgeVal)}
-                      className={`ml-2 px-2 py-0.5 rounded-full text-[11px] font-black shrink-0 transition-colors ${getBadgeStyle(
+                      className={`ml-1.5 px-1.5 py-0.5 min-w-[20px] text-center rounded-full text-[11px] leading-none font-bold tabular-nums shrink-0 transition-colors ${getBadgeStyle(
                         badgeVal, isActive
                       )}`}
                     >
@@ -306,7 +306,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
       </nav>
 
       {/* 3. Bottom Controls Section */}
-      <div className="p-3 border-t border-[#E5E5EA] dark:border-[#38383A] space-y-1 shrink-0">
+      <div className="p-2.5 border-t border-[#E5E5EA] dark:border-[#38383A] space-y-0.5 shrink-0">
         {/* Language Switcher (TL / EN) */}
         <button
           type="button"
@@ -317,10 +317,10 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
           }}
           title={isTl ? 'Lumipat sa English' : 'Switch to Tagalog'}
           className={`w-full flex items-center ${
-            collapsed ? 'justify-center p-2' : 'px-3 py-2'
-          } rounded-[10px] text-[13px] font-medium text-[#3A3A3C] dark:text-[#D1D1D6] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors`}
+            collapsed ? 'justify-center p-2' : 'px-2.5 py-1.5'
+          } rounded-[10px] text-[12px] font-medium text-[#3A3A3C] dark:text-[#D1D1D6] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors`}
         >
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-5 h-5 rounded-[6px] bg-black/[0.06] dark:bg-white/10 flex items-center justify-center text-[10px] font-bold text-[#007AFF] dark:text-[#409CFF] shrink-0">
               {isTl ? 'TL' : 'EN'}
             </span>
@@ -338,17 +338,17 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
           onClick={cycleTextSize}
           title={isTl ? 'Baguhin ang laki ng letra (5 antas)' : 'Adjust Font Size (5 levels)'}
           className={`w-full flex items-center ${
-            collapsed ? 'justify-center p-2' : 'px-3 py-2'
-          } rounded-[10px] text-[13px] font-medium text-[#3A3A3C] dark:text-[#D1D1D6] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors`}
+            collapsed ? 'justify-center p-2' : 'px-2.5 py-1.5'
+          } rounded-[10px] text-[12px] font-medium text-[#3A3A3C] dark:text-[#D1D1D6] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors`}
         >
-          <div className="flex items-center gap-3 min-w-0 flex-1">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <span className="w-5 h-5 rounded-[6px] bg-black/[0.06] dark:bg-white/10 flex items-center justify-center text-[10px] font-bold text-[#007AFF] dark:text-[#409CFF] shrink-0">
               {TEXT_SIZES.find((s) => s.id === currentSize)?.short ?? 'S'}
             </span>
             {!collapsed && (
-              <span className="truncate flex items-center justify-between gap-2 flex-1">
-                <span>{isTl ? 'Sukat ng Letra' : 'Font Size'}</span>
-                <span className="text-[12px] text-[#8E8E93] font-semibold">
+              <span className="truncate flex items-center justify-between gap-1.5 flex-1">
+                <span className="truncate">{isTl ? 'Sukat ng Letra' : 'Font Size'}</span>
+                <span className="text-[11px] text-[#8E8E93] font-semibold shrink-0">
                   {isTl
                     ? TEXT_SIZES.find((s) => s.id === currentSize)?.tl
                     : TEXT_SIZES.find((s) => s.id === currentSize)?.en}
@@ -364,10 +364,10 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
           onClick={(e) => toggleThemeWithAura(e)}
           title={isTl ? 'Palitan ang dark / light mode' : 'Switch dark / light mode'}
           className={`w-full flex items-center ${
-            collapsed ? 'justify-center p-2' : 'px-3 py-2'
-          } rounded-[10px] text-[13px] font-medium text-[#3A3A3C] dark:text-[#D1D1D6] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors`}
+            collapsed ? 'justify-center p-2' : 'px-2.5 py-1.5'
+          } rounded-[10px] text-[12px] font-medium text-[#3A3A3C] dark:text-[#D1D1D6] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors`}
         >
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <svg
               className="w-4 h-4 text-[#8E8E93] shrink-0"
               viewBox="0 0 24 24"
@@ -381,7 +381,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
             </svg>
             {!collapsed && (
               <span className="truncate">
-                {isDark ? (isTl ? 'Gawing light mode' : 'Switch to Light Mode') : (isTl ? 'Gawing dark mode' : 'Switch to Dark Mode')}
+                {isDark ? (isTl ? 'Light Mode' : 'Light Mode') : (isTl ? 'Dark Mode' : 'Dark Mode')}
               </span>
             )}
           </div>
@@ -396,10 +396,10 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
           }}
           title={isTl ? 'I-lock ang Session' : 'Lock Session'}
           className={`w-full flex items-center ${
-            collapsed ? 'justify-center p-2' : 'px-3 py-2'
-          } rounded-[10px] text-[13px] font-medium text-[#3A3A3C] dark:text-[#D1D1D6] hover:bg-[#FF3B30]/10 hover:text-[#FF3B30] transition-colors`}
+            collapsed ? 'justify-center p-2' : 'px-2.5 py-1.5'
+          } rounded-[10px] text-[12px] font-medium text-[#3A3A3C] dark:text-[#D1D1D6] hover:bg-[#FF3B30]/10 hover:text-[#FF3B30] transition-colors`}
         >
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <svg
               className="w-4 h-4 text-[#8E8E93] shrink-0"
               viewBox="0 0 24 24"

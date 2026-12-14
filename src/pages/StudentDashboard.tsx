@@ -34,7 +34,6 @@ import {
   Home as HomeIcon,
   Plus,
   UserCircle2,
-  Sparkles,
   UserCheck,
   UserX,
   Hand,
@@ -579,45 +578,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
     soundFX.playBackspace();
     setInvolvedRespondents((prev) => prev.filter((_, i) => i !== idx));
   };
-
-  const quickSentenceStarters = React.useMemo(() => {
-    const t = (reportType || '').toLowerCase();
-    if (/vap|smok|sigarilyo/.test(t)) {
-      return [
-        { tl: 'Nakita ko siyang humihipak ng vape sa loob ng campus/CR.', en: 'I saw them vaping inside the campus / restroom.' },
-        { tl: 'Nag-aaya siya ng iba pang kaklase na mag-vape tuwing recess o break.', en: 'They encourage other classmates to vape during break.' },
-        { tl: 'May hawak at nagtatago siya ng vape at e-juice sa bag.', en: 'They were hiding a vape and e-juice in their bag.' },
-      ];
-    }
-    if (/bully|harass|asar|tease/.test(t)) {
-      return [
-        { tl: 'Binully niya / nila ako sa harap ng mga kaklase.', en: 'They bullied me in front of classmates.' },
-        { tl: 'Paulit-ulit niya akong tinutukso at pinapahiya sa klase.', en: 'They repeatedly tease and humiliate me in class.' },
-        { tl: 'Sinabihan niya ako ng masasakit na salita at pinagbantaan ako online o sa chat.', en: 'They said hurtful words and threatened me online / in chat.' },
-        { tl: 'Kinuha o itinago niya ang gamit ko nang walang paalam.', en: 'They took or hid my things without permission.' },
-        { tl: 'Pinipilit niya akong magbigay ng pera o pagkain.', en: 'They forced me to give money or food.' },
-      ];
-    }
-    if (/fight|away|suntok|nanulak|physical/.test(t)) {
-      return [
-        { tl: 'Nagsimula siyang manghamon ng away at nanulak nang walang dahilan.', en: 'They started provoking a fight and shoved without reason.' },
-        { tl: 'Nanigaw siya at nagbanta na aabangan ako sa labas ng gate.', en: 'They yelled and threatened to wait for me outside the gate.' },
-        { tl: 'Sinaktan niya ako pisikal habang walang guro sa silid.', en: 'They physically hurt me while no teacher was in the room.' },
-      ];
-    }
-    if (/cut|truan|late|takas/.test(t)) {
-      return [
-        { tl: 'Umalis siya ng classroom habang ongoing ang klase at hindi na bumalik.', en: 'They left the classroom during ongoing class and did not return.' },
-        { tl: 'Tumambay sa labas ng campus imbes na pumasok sa susunod na subject.', en: 'They loitered outside campus instead of attending the next subject.' },
-      ];
-    }
-    return [
-      { tl: 'Binully at pinahiya niya ako sa harap ng ibang mga estudyante.', en: 'They bullied and humiliated me in front of other students.' },
-      { tl: 'Kinausap niya ako nang pabalang at nambastos sa harap ng iba.', en: 'They spoke rudely and were disrespectful in front of others.' },
-      { tl: 'May ginawa siyang hindi maganda na nakasagabal sa klase.', en: 'They caused a disturbance that disrupted the class.' },
-      { tl: 'Paulit-ulit niya akong ginugulo kahit sinabihan ko nang tumigil.', en: 'They repeatedly bother me even after being asked to stop.' },
-    ];
-  }, [reportType]);
 
   // History State
   const [history, setHistory] = useState<StudentConcernHistory[]>([]);
@@ -2850,40 +2810,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
               {formStep === 3 && (
                 <div className="space-y-6">
                   <div>
-                    <label className="block mb-2">
+                    <label className="block">
                       <span className="block mb-1.5 text-[15px] font-semibold lg-ink">{isTl ? 'Ikuwento ang nangyari' : 'Tell us what happened'} *</span>
+                      <textarea rows={6} required placeholder={isTl ? 'Ano ang ginawa o sinabi? Sino-sino ang kasama?' : 'What was done or said? Who was there?'} value={whatHappened} onChange={(e) => setWhatHappened(e.target.value)} className={`${fieldCls} h-auto py-4 leading-relaxed`} />
                     </label>
-
-                    {/* Quick Starter Sentences (suggested clickable phrases for faster dummy or student reporting) */}
-                    <div className="mb-3 space-y-1.5">
-                      <p className="text-[12px] font-bold text-[#0A84FF] dark:text-[#5B8DEF] flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5" />
-                        {isTl ? 'Mabilisang Salaysay (I-click para maidagdag sa kahon):' : 'Quick Starter Sentences (Click to append):'}
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        {quickSentenceStarters.map((starter, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={() => {
-                              soundFX.playToggleSwitch(true);
-                              const phrase = isTl ? starter.tl : starter.en;
-                              setWhatHappened((prev) => {
-                                const clean = prev.trim();
-                                if (!clean) return phrase;
-                                if (clean.includes(phrase)) return clean;
-                                return `${clean} ${phrase}`;
-                              });
-                            }}
-                            className="px-3.5 py-1.5 rounded-full text-[12px] font-medium bg-black/[0.04] dark:bg-white/[0.08] hover:bg-[#0A84FF]/15 dark:hover:bg-[#0A84FF]/25 border border-black/5 dark:border-white/10 text-[#1D1D1F] dark:text-[#F5F5F7] transition-all active:scale-[0.97] text-left"
-                          >
-                            + {isTl ? starter.tl : starter.en}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <textarea rows={6} required placeholder={isTl ? 'Ano ang ginawa o sinabi? Sino-sino ang kasama?' : 'What was done or said? Who was there?'} value={whatHappened} onChange={(e) => setWhatHappened(e.target.value)} className={`${fieldCls} h-auto py-4 leading-relaxed`} />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {([

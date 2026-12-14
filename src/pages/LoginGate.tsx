@@ -413,7 +413,10 @@ export const LoginGate: React.FC<LoginGateProps> = ({
   };
 
   return (
-    <div className="relative min-h-screen w-full aics-sky-canvas flex flex-col justify-between overflow-x-hidden select-none">
+    <div
+      style={{ zoom: 'calc(1 / var(--app-zoom, 1))' }}
+      className="relative min-h-screen w-full aics-sky-canvas flex flex-col justify-between overflow-x-hidden select-none"
+    >
       {/* Twinkling Star Drops, Meteors, Floating Computers & Ringed Planets */}
       <CelestialBackground />
 

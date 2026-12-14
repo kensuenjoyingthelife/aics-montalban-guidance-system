@@ -2266,7 +2266,7 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
 
 
   return (
-    <main className="p-6 lg:p-8 max-w-[1440px] w-full mx-auto space-y-5 flex-1">
+    <main className="p-4 lg:p-6 max-w-[1920px] w-full mx-auto space-y-5 flex-1">
       {/* ====================================================================
           DIRECT, CLEAN SUB-TAB BAR WITH PROMINENT ACTION BUTTONS
           ==================================================================== */}
@@ -3481,11 +3481,66 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
                     </button>
                   ) : null;
 
+                const renderGrouped = (items: DisciplineCaseRecord[]) => {
+                  const keyOf = (c: DisciplineCaseRecord) =>
+                    c.incidentCode?.trim() ||
+                    `${c.incidentDate || ''}|${(c.offenseTitleEn || '').trim().toLowerCase()}|${(c.reportedBy || '').trim().toLowerCase()}`;
+                  const buckets = new Map<string, DisciplineCaseRecord[]>();
+                  const order: string[] = [];
+                  for (const c of items) {
+                    const k = keyOf(c);
+                    const arr = buckets.get(k);
+                    if (arr) arr.push(c);
+                    else {
+                      buckets.set(k, [c]);
+                      order.push(k);
+                    }
+                  }
+                  return order.map((k) => {
+                    const grp = buckets.get(k)!;
+                    if (grp.length === 1) return card(grp[0]);
+                    const first = grp[0];
+                    const cleanNote = (first.notes || '').replace(/\s+/g, ' ').trim();
+                    return (
+                      <section
+                        key={`grp-${k}`}
+                        data-case-group={first.incidentCode || k}
+                        className="rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-[#007AFF]/30 dark:border-[#409CFF]/30 p-3.5 space-y-2.5 shadow-sm"
+                      >
+                        <div className="px-1.5 pt-0.5 pb-2 border-b border-slate-200/80 dark:border-white/[0.08] space-y-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2 min-w-0">
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#EAF3FF] text-[#007AFF] dark:bg-[#0A84FF]/20 dark:text-[#409CFF]">
+                                {isTl ? `Group report · ${grp.length} estudyante` : `Group report · ${grp.length} students`}
+                              </span>
+                              <span className="text-[14px] font-bold text-[#1D1D1F] dark:text-white truncate">
+                                {isTl ? first.offenseTitleTl : first.offenseTitleEn}
+                              </span>
+                            </div>
+                            <span className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] whitespace-nowrap">
+                              {first.incidentDate}
+                              {first.reportedBy ? ` · ${isTl ? 'Nag-report:' : 'Reported by:'} ${first.reportedBy}` : ''}
+                            </span>
+                          </div>
+                          {cleanNote && (
+                            <p className="text-[12.5px] text-[#52525B] dark:text-[#A1A1A6] line-clamp-2">
+                              {cleanNote}
+                            </p>
+                          )}
+                        </div>
+                        <div className="space-y-2">
+                          {grp.map(card)}
+                        </div>
+                      </section>
+                    );
+                  });
+                };
+
                 return (
                   <>
                     {todo.length > 0 && (
-                      <div className="space-y-2.5">
-                        {todo.slice(0, boardLimit).map(card)}
+                      <div className="space-y-3">
+                        {renderGrouped(todo.slice(0, boardLimit))}
                         {moreButton(todo.length - boardLimit)}
                       </div>
                     )}

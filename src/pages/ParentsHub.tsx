@@ -558,7 +558,7 @@ export const ParentsHub: React.FC<ParentsHubProps> = ({
 
   // ======================================================================
   return (
-    <main className="p-5 lg:p-6 max-w-[1440px] w-full mx-auto space-y-5 flex-1">
+    <main className="p-4 lg:p-5 max-w-[1920px] w-full mx-auto space-y-5 flex-1">
       {/* CLEAN EXECUTIVE CONTEXT HEADER (NO ALL-CAPS EYEBROW) */}
       <div className="px-1 flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -616,20 +616,6 @@ export const ParentsHub: React.FC<ParentsHubProps> = ({
           </div>
         </div>
       </div>
-
-      {/* honest SMS status */}
-      {smsReady === false && (
-        <div role="note" className="px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/60 text-xs">
-          <p className="font-extrabold text-amber-900 dark:text-amber-200">
-             {isTl ? 'Hindi pa naka-setup ang SMS.' : 'SMS is not set up yet.'}
-          </p>
-          <p className="text-amber-900/90 dark:text-amber-200/90 mt-0.5">
-            {isTl
-              ? 'Walang text na matatanggap ang magulang hangga’t walang SMS service (Semaphore). Email lang ang naipapadala. Tawagan muna sila — kusang gagawa ang app ng task na "Tawagan ang magulang".'
-              : 'Parents will not get a text until an SMS service (Semaphore) is connected. Only email goes out. Call them for now — the app adds a "Call the parent" task each time.'}
-          </p>
-        </div>
-      )}
       {remindersDue.length > 0 && smsReady === false && (
         <div className="px-4 py-3 rounded-xl bg-[#EAF3FF] dark:bg-[#2C2C2E] border border-[#C9D7F0] dark:border-[#38383A] text-xs flex flex-wrap items-center justify-between gap-3">
           <p className="font-bold text-[#1D1D1F] dark:text-white">
@@ -872,10 +858,22 @@ export const ParentsHub: React.FC<ParentsHubProps> = ({
                     </p>
                   ))}
                 </div>
-                <div className="grid grid-cols-7 gap-1">
+                <div className="grid grid-cols-7 gap-1.5">
                   {monthGrid.map((d) => {
                     const n = confsOn(d).length;
+                    const vCount = visitsOn(d).length;
+                    const hasEvents = n > 0 || vCount > 0;
                     const inMonth = d.slice(0, 7) === monthStart.slice(0, 7);
+                    const confLabel = n === 1
+                      ? (isTl ? '1 Conference' : '1 Conference')
+                      : (isTl ? `${n} Conferences` : `${n} Conferences`);
+                    const visitLabel = vCount === 1
+                      ? (isTl ? '1 Student Visit' : '1 Student Visit')
+                      : (isTl ? `${vCount} Student Visits` : `${vCount} Student Visits`);
+                    const ariaSummary = [
+                      n > 0 ? confLabel : null,
+                      vCount > 0 ? visitLabel : null,
+                    ].filter(Boolean).join(', ') || (isTl ? 'walang naka-schedule' : 'nothing scheduled');
                     return (
                       <button
                         key={d}
@@ -885,22 +883,47 @@ export const ParentsHub: React.FC<ParentsHubProps> = ({
                           setCalAnchor(d);
                           setCalView('week');
                         }}
-                        title={`${dateFmt.format(parseISO(d))} · ${n ? (isTl ? `${n} conference` : `${n} conference(s)`) : isTl ? 'walang conference' : 'no conferences'}`}
-                        aria-label={`${dateFmt.format(parseISO(d))} · ${n ? (isTl ? `${n} conference` : `${n} conference(s)`) : isTl ? 'walang conference' : 'no conferences'}`}
-                        className={`h-14 rounded-lg border text-left px-1.5 py-1 ${inMonth ? '' : 'opacity-40'} ${
-                          d === today ? 'border-[#007AFF]' : 'border-[#E5E5EA] dark:border-[#38383A]'
-                        } ${isOfficeDay(d) ? 'bg-white dark:bg-[#1C1C1E] hover:border-[#007AFF]' : 'bg-transparent cursor-default'}`}
+                        title={`${dateFmt.format(parseISO(d))} · ${ariaSummary}`}
+                        aria-label={`${dateFmt.format(parseISO(d))} · ${ariaSummary}`}
+                        className={`min-h-[82px] rounded-xl border text-left px-2.5 py-2 flex flex-col justify-between gap-1.5 overflow-hidden transition-[background-color,border-color,transform] duration-150 ${
+                          inMonth ? '' : 'opacity-40'
+                        } ${
+                          hasEvents
+                            ? 'bg-sky-50/90 dark:bg-[#0A2540]/75 border-[#007AFF]/45 dark:border-[#38BDF8]/40 hover:border-[#007AFF] active:scale-[0.98]'
+                            : isOfficeDay(d)
+                              ? 'bg-white dark:bg-[#1C1C1E] border-[#E5E5EA] dark:border-[#38383A] hover:border-[#007AFF] active:scale-[0.98]'
+                              : 'bg-transparent border-[#E5E5EA]/70 dark:border-[#38383A]/70 cursor-default'
+                        } ${d === today ? 'ring-2 ring-[#007AFF] ring-offset-1 dark:ring-offset-[#1C1C1E]' : ''}`}
                       >
-                        <span className="text-[11px] font-bold text-[#1D1D1F] dark:text-white">{parseISO(d).getDate()}</span>
-                        {n > 0 && (
-                          <span className="block mt-0.5 text-[10px] font-extrabold text-[#007AFF] dark:text-[#409CFF]">
-                            {n} {isTl ? 'conf' : 'conf'}
+                        <div className="flex items-center justify-between gap-1">
+                          <span
+                            className={`text-[12px] font-extrabold tabular-nums leading-none ${
+                              d === today
+                                ? 'text-[#007AFF] dark:text-[#409CFF]'
+                                : hasEvents
+                                  ? 'text-[#0B3A75] dark:text-sky-100'
+                                  : 'text-[#1D1D1F] dark:text-white'
+                            }`}
+                          >
+                            {parseISO(d).getDate()}
                           </span>
-                        )}
-                        {visitsOn(d).length > 0 && (
-                          <span className="block text-[10px] font-extrabold text-violet-600 dark:text-violet-300">
-                            {visitsOn(d).length} {isTl ? 'bisita' : 'visit'}
-                          </span>
+                          {hasEvents && (
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#007AFF] dark:bg-[#38BDF8] shrink-0" aria-hidden="true" />
+                          )}
+                        </div>
+                        {hasEvents && (
+                          <div className="space-y-1 w-full">
+                            {n > 0 && (
+                              <span className="block w-full px-1.5 py-0.5 rounded-md bg-[#007AFF]/12 dark:bg-[#0A84FF]/25 text-[10.5px] font-bold leading-tight text-[#0055B8] dark:text-[#7CC0FF] truncate">
+                                {confLabel}
+                              </span>
+                            )}
+                            {vCount > 0 && (
+                              <span className="block w-full px-1.5 py-0.5 rounded-md bg-violet-500/12 dark:bg-violet-500/25 text-[10.5px] font-bold leading-tight text-violet-700 dark:text-violet-200 truncate">
+                                {visitLabel}
+                              </span>
+                            )}
+                          </div>
                         )}
                       </button>
                     );

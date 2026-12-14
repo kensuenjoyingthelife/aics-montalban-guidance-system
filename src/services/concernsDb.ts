@@ -235,6 +235,27 @@ export async function fetchLastMessages(): Promise<Map<number, ConcernMessage>> 
   return out;
 }
 
+/** Lightweight list of recent student message IDs per concern so the UI can show exact unread counts. */
+export async function fetchStudentMessageIds(): Promise<Map<number, number[]>> {
+  const out = new Map<number, number[]>();
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/concern_messages?select=id,concern_id&sender=eq.student&order=id.desc&limit=1000`, {
+      headers: headers(),
+    });
+    if (!res.ok) return out;
+    const rows = (await res.json()) as { id: number; concern_id: number }[];
+    for (const r of rows) {
+      const cid = Number(r.concern_id);
+      const list = out.get(cid);
+      if (list) list.push(Number(r.id));
+      else out.set(cid, [Number(r.id)]);
+    }
+  } catch {
+    /* empty */
+  }
+  return out;
+}
+
 export async function sendMessage(concernId: number, sender: 'office' | 'student', body: string): Promise<ConcernMessage | null> {
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/concern_messages`, {

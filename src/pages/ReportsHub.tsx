@@ -330,7 +330,7 @@ const ReportsHub: React.FC<Props> = ({ cases, appointments, followUps, staffEmai
   ];
 
   return (
-    <main className="p-5 lg:p-6 max-w-[1440px] w-full mx-auto space-y-5 flex-1">
+    <main className="p-4 lg:p-5 max-w-[1920px] w-full mx-auto space-y-5 flex-1">
       {/* CLEAN EXECUTIVE REPORTS HUB HEADER (NO ALL-CAPS EYEBROW) */}
       <div className="px-1 flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -794,7 +794,18 @@ const ReportsHub: React.FC<Props> = ({ cases, appointments, followUps, staffEmai
                 className={`${btn} px-4 py-2 bg-[#007AFF] hover:bg-[#0062CC] text-white active:scale-[0.97] transition-all inline-flex items-center gap-1.5 shadow-sm`}
               >
                 <Download className="w-3.5 h-3.5" />
-                {isTl ? 'Monthly Report · I-download / I-print (PDF)' : 'Monthly Report · Download / Print (PDF)'}
+                {isTl ? 'Download Monthly PDF' : 'Download Monthly PDF'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  window.print();
+                  void recordPrint(monthlyKey, 'monthly', `Monthly Report ${monthName}`);
+                }}
+                className={`${btn} px-3.5 py-2 border border-slate-300 dark:border-white/15 bg-white dark:bg-[#0F1B2E] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10 active:scale-[0.97] transition-all inline-flex items-center gap-1.5 shadow-sm`}
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>{isTl ? 'I-print' : 'Print'}</span>
               </button>
               {badge(monthlyKey)}
               <button
@@ -871,7 +882,18 @@ const ReportsHub: React.FC<Props> = ({ cases, appointments, followUps, staffEmai
                 title={isTl ? 'Buod ng mga kaso ngayong quarter' : 'Summary of this quarter\'s cases'}
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                <span>{isTl ? 'Quarterly Report · I-download / I-print (PDF)' : 'Quarterly Report · Download / Print (PDF)'}</span>
+                <span>{isTl ? 'Download Quarterly PDF' : 'Download Quarterly PDF'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  window.print();
+                  void recordPrint(quarterlyKey, 'quarterly', `Quarterly Report ${quarterlyKey}`);
+                }}
+                className={`${btn} px-3.5 py-2 border border-emerald-600/40 bg-white dark:bg-[#0F1B2E] text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 active:scale-[0.97] transition-all inline-flex items-center gap-1.5 shadow-sm`}
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>{isTl ? 'I-print' : 'Print'}</span>
               </button>
               {badge(quarterlyKey)}
               <button
@@ -1043,8 +1065,16 @@ const ReportsHub: React.FC<Props> = ({ cases, appointments, followUps, staffEmai
                       }}
                       className={`${btn} bg-[#007AFF] hover:bg-[#0062CC] text-white active:scale-[0.97] transition-all inline-flex items-center gap-1.5 shadow-sm`}
                     >
+                      <Download className="w-3.5 h-3.5" />
+                      {isTl ? 'Download Incident Slip PDF' : 'Download Incident Slip PDF'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className={`${btn} px-3 py-1.5 border border-slate-300 dark:border-white/15 bg-white dark:bg-[#0F1B2E] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10 active:scale-[0.97] transition-all inline-flex items-center gap-1.5`}
+                    >
                       <Printer className="w-3.5 h-3.5" />
-                      {isTl ? 'Incident Slip · I-download / I-print (PDF)' : 'Incident Slip · Download / Print (PDF)'}
+                      <span>{isTl ? 'I-print' : 'Print'}</span>
                     </button>
                     {badge(`slip:${sel.caseCode}`)}
                     {onOpenCase && (

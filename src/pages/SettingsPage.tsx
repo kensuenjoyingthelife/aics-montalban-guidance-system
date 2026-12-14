@@ -2,6 +2,7 @@
 // office days & hours (+ closed days), people's schedules, offenses & rules, SMS templates,
 // accounts & security, backup & retention. Every change: check → confirm → save → audit trail.
 import { checkPinOnServer } from '../services/staffAuth';
+import { PH_HOLIDAYS_2026_2030, HOLIDAY_YEARS } from '../data/phHolidays';
 import React, { useEffect, useMemo, useState } from 'react';
 import { DateField } from '../components/ui/DateField';
 import { createPortal } from 'react-dom';
@@ -136,7 +137,7 @@ const SettingsPage: React.FC<Props> = ({ onTriggerToast }) => {
   ];
 
   return (
-    <main className="p-5 lg:p-6 max-w-[1440px] w-full mx-auto flex-1">
+    <main className="p-4 lg:p-5 max-w-[1920px] w-full mx-auto flex-1">
       <div className="grid grid-cols-1 lg:grid-cols-[250px_1fr] gap-4 items-start">
         <nav className={`${card} p-2 space-y-1 lg:sticky lg:top-4`} aria-label={isTl ? 'Mga bahagi ng Settings' : 'Settings sections'}>
           {sections.map(([id, title, hint]) => (
@@ -344,6 +345,8 @@ const OfficeSection: React.FC<{ isTl: boolean; toast: Props['onTriggerToast'] }>
   // closed days
   const [day, setDay] = useState('');
   const [reason, setReason] = useState('');
+  const [holidayYear, setHolidayYear] = useState<'all' | number>('all');
+  const [applyingHolidays, setApplyingHolidays] = useState(false);
   const dup = cfg.closedDays.some((d) => d.day === day);
   const addClosed = async () => {
     const r = await writeRow('school_closed_days', 'POST', { day, reason: reason.trim() });
@@ -352,6 +355,43 @@ const OfficeSection: React.FC<{ isTl: boolean; toast: Props['onTriggerToast'] }>
     setDay('');
     setReason('');
     toast(isTl ? ` Walang pasok sa ${day}. Hindi na ito iaalok sa scheduling.` : ` ${day} is closed. Scheduling will not offer it.`);
+  };
+  const targetHolidays = useMemo(
+    () => (holidayYear === 'all' ? PH_HOLIDAYS_2026_2030 : PH_HOLIDAYS_2026_2030.filter((h) => h.year === holidayYear)),
+    [holidayYear]
+  );
+  const missingHolidays = useMemo(() => {
+    const existing = new Set(cfg.closedDays.map((d) => d.day));
+    return targetHolidays.filter((h) => !existing.has(h.day));
+  }, [cfg.closedDays, targetHolidays]);
+  const applyHolidays = async () => {
+    if (missingHolidays.length === 0 || applyingHolidays) return;
+    const scopeLabel = holidayYear === 'all' ? '2026–2030' : String(holidayYear);
+    const ok = await confirmChange({
+      title: isTl ? `Ilagay ang lahat ng Philippine holidays (${scopeLabel})?` : `Apply Philippine holidays (${scopeLabel})?`,
+      rows: [
+        { label: isTl ? 'Taon' : 'Years', after: scopeLabel },
+        { label: isTl ? 'Idadagdag na holidays' : 'Holidays to add', after: `${missingHolidays.length} ${isTl ? 'araw' : 'days'}` },
+      ],
+      note: isTl ? 'Laktawan ng system ang mga petsang nasa listahan na. Hindi iaalok ang mga ito sa Parent Summons scheduling.' : 'Dates already on your list are skipped automatically. Smart Scheduling will never offer these days.',
+      confirmLabel: isTl ? 'Oo, ilagay lahat' : 'Yes, apply holidays',
+    });
+    if (!ok) return;
+    setApplyingHolidays(true);
+    const saved = await writeRow(
+      'school_closed_days',
+      'POST',
+      missingHolidays.map((h) => ({ day: h.day, reason: h.reason }))
+    );
+    setApplyingHolidays(false);
+    if (!saved) return toast(NOT_SAVED(isTl));
+    await refreshLists();
+    soundFX.playSuccessCheck();
+    toast(
+      isTl
+        ? `Naidagdag ang ${missingHolidays.length} Philippine holidays (${scopeLabel}).`
+        : `Added ${missingHolidays.length} Philippine holidays (${scopeLabel}).`
+    );
   };
   const removeClosed = async (id: number, d: string, why: string) => {
     const ok = await confirmChange({
@@ -376,7 +416,11 @@ const OfficeSection: React.FC<{ isTl: boolean; toast: Props['onTriggerToast'] }>
       <section className={`${card} p-5 space-y-4`} data-section="office">
         <div>
           <h2 className={h2}>{isTl ? 'Araw at oras ng office' : 'Office days & hours'}</h2>
-          <p className={sub}>{isTl ? 'Dito kumukuha ang Smart Scheduling ng mga puwedeng araw at oras ng conference.' : 'Smart Scheduling offers conference days and times from these.'}</p>
+          <p className={sub}>
+            {isTl
+              ? 'Makikita ito sa Student Website at Mobile App, at ito rin ang available na araw at oras para sa Parent Summons.'
+              : 'Shown on the Student Website & Mobile App, and used as the available days and times for Parent Summons.'}
+          </p>
         </div>
         <div>
           <span className={label}>{isTl ? 'Mga araw na bukas' : 'Open days'}</span>
@@ -401,7 +445,7 @@ const OfficeSection: React.FC<{ isTl: boolean; toast: Props['onTriggerToast'] }>
             <select data-office-field="slotMinutes" value={o.slotMinutes} onChange={(e) => setO({ ...o, slotMinutes: Number(e.target.value) })} className={input}>
               {[30, 45, 60, 90].map((m) => (
                 <option key={m} value={m}>
-                  {m} min
+                  {m === 60 ? (isTl ? '60 min (1 oras)' : '60 min (1 hour)') : `${m} min`}
                 </option>
               ))}
             </select>
@@ -435,6 +479,43 @@ const OfficeSection: React.FC<{ isTl: boolean; toast: Props['onTriggerToast'] }>
           <h2 className={h2}>{isTl ? 'Walang pasok (holiday, event)' : 'Closed days (holidays, events)'}</h2>
           <p className={sub}>{isTl ? 'Hindi iaalok ng Smart Scheduling ang mga araw na ito.' : 'Smart Scheduling never offers these days.'}</p>
         </div>
+        {/* Philippine Official Holidays 2026–2030 Quick Apply */}
+        <div className="rounded-xl bg-[#F8FAFC] dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/10 p-3.5 flex flex-wrap items-end gap-3">
+          <label className="flex-1 min-w-[210px]">
+            <span className={label}>{isTl ? 'Mga opisyal na Philippine Holidays (2026–2030)' : 'Official Philippine Holidays (2026–2030)'}</span>
+            <select
+              data-holiday-year
+              value={String(holidayYear)}
+              onChange={(e) => setHolidayYear(e.target.value === 'all' ? 'all' : Number(e.target.value))}
+              className={input}
+            >
+              <option value="all">{isTl ? `Lahat ng taon (2026–2030 · ${PH_HOLIDAYS_2026_2030.length} holidays)` : `All years (2026–2030 · ${PH_HOLIDAYS_2026_2030.length} holidays)`}</option>
+              {HOLIDAY_YEARS.map((y) => {
+                const count = PH_HOLIDAYS_2026_2030.filter((h) => h.year === y).length;
+                return (
+                  <option key={y} value={y}>
+                    {y} ({count} holidays)
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+          <button
+            type="button"
+            data-action="apply-ph-holidays"
+            disabled={missingHolidays.length === 0 || applyingHolidays}
+            onClick={() => void applyHolidays()}
+            className={`${btn} px-4 py-2.5 bg-[#007AFF] text-white hover:bg-[#0066D6] disabled:opacity-50`}
+          >
+            {applyingHolidays
+              ? isTl ? 'Inilalagay…' : 'Applying…'
+              : missingHolidays.length === 0
+                ? isTl ? 'Nakalagay na lahat' : 'All already applied'
+                : holidayYear === 'all'
+                  ? isTl ? `Ilagay lahat ng holidays (${missingHolidays.length})` : `Apply all holidays in all years (${missingHolidays.length})`
+                  : isTl ? `Ilagay ang ${holidayYear} holidays (${missingHolidays.length})` : `Apply ${holidayYear} holidays (${missingHolidays.length})`}
+          </button>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-[180px_1fr_auto] gap-2 items-end">
           <label>
             <span className={label}>{isTl ? 'Petsa' : 'Date'}</span>
@@ -449,9 +530,9 @@ const OfficeSection: React.FC<{ isTl: boolean; toast: Props['onTriggerToast'] }>
           </button>
         </div>
         {dup && <p className={errText}>{isTl ? 'Nasa listahan na ang petsang ito.' : 'This date is already on the list.'}</p>}
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 max-h-[340px] overflow-y-auto clean-scroll pr-1">
           {upcoming.length === 0 && <p className={sub}>{isTl ? 'Walang darating na araw na walang pasok.' : 'No upcoming closed days.'}</p>}
-          {[...upcoming, ...past].slice(0, 60).map((d) => (
+          {[...upcoming, ...past].slice(0, 150).map((d) => (
             <div key={d.id} data-closed-row={d.day} className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2 saas-card-subtle ${d.day < todayISO() ? 'opacity-60' : ''}`}>
               <span className="text-sm text-[#1D1D1F] dark:text-white">
                 <b>{new Intl.DateTimeFormat(isTl ? 'fil-PH' : 'en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(d.day + 'T00:00:00'))}</b> · {d.reason}
@@ -1434,6 +1515,13 @@ const SmsSection: React.FC<{ isTl: boolean; toast: Props['onTriggerToast'] }> = 
     const ok = await confirmChange({
       title: isTl ? 'I-save ang SMS templates?' : 'Save the SMS templates?',
       rows: [
+        ...((t.smsDeliveryMode ?? 'auto') !== (cfg.smsTemplates.smsDeliveryMode ?? 'auto')
+          ? [{
+              label: isTl ? 'Paraan ng pagpadala ng SMS' : 'SMS sending method',
+              before: (cfg.smsTemplates.smsDeliveryMode ?? 'auto') === 'qr' ? 'QR Code only' : 'SMS (iProgSMS) + Auto-QR',
+              after: (t.smsDeliveryMode ?? 'auto') === 'qr' ? 'QR Code only' : 'SMS (iProgSMS) + Auto-QR',
+            }]
+          : []),
         ...(t.language !== cfg.smsTemplates.language ? [{ label: isTl ? 'Wika ng SMS' : 'SMS language', before: cfg.smsTemplates.language === 'en' ? 'English' : 'Filipino', after: t.language === 'en' ? 'English' : 'Filipino' }] : []),
         ...SMS_KINDS.flatMap(([k, enL, tlL]) => (['tl', 'en'] as const).map((lg) => [lg === 'en' ? (`${k}En` as const) : k, `${isTl ? tlL : enL} (${lg === 'en' ? 'English' : 'Filipino'})`] as const))
           .filter(([key]) => t[key] !== cfg.smsTemplates[key])
@@ -1456,6 +1544,56 @@ const SmsSection: React.FC<{ isTl: boolean; toast: Props['onTriggerToast'] }> = 
             ? 'Ilagay ang {student} at {when} — papalitan ito ng pangalan ng estudyante at ng petsa/oras. Bawal ang detalye ng offense. 1 SMS = 160 letra.'
             : 'Use {student} and {when} — they are replaced by the student name and the date/time. No offense details. 1 SMS = 160 letters.'}
         </p>
+      </div>
+      <div className="space-y-2 pb-3 border-b border-slate-200/80 dark:border-white/10">
+        <span className="text-sm font-extrabold text-[#1D1D1F] dark:text-white">
+          {isTl ? 'Paraan ng pagpadala ng SMS' : 'SMS sending method'}
+        </span>
+        <div role="radiogroup" aria-label={isTl ? 'Paraan ng pagpadala ng SMS' : 'SMS sending method'} className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {(
+            [
+              [
+                'auto',
+                isTl ? 'SMS (iProgSMS) · Auto-QR pag nag-fail' : 'SMS (iProgSMS) · Auto-switch to QR',
+                isTl
+                  ? 'Gamit ang iProgSMS. Kapag naubusan ng credit o hindi makapag-send, kusang magpapalit sa QR Code para sa office phone.'
+                  : 'Sends via iProgSMS automatically. If SMS fails or runs out of credits, it automatically switches to QR Code for the office phone.',
+              ],
+              [
+                'qr',
+                isTl ? 'QR Code lang (Office Mobile Phone)' : 'QR Code only (Office Mobile Phone)',
+                isTl
+                  ? 'Diretso sa QR Code lagi — walang bawas sa iProgSMS credits; i-scan at i-send gamit ang cellphone ng opisina.'
+                  : 'Always opens the QR Code right away — uses zero iProgSMS credits; scan and send using the office mobile phone.',
+              ],
+            ] as const
+          ).map(([mode, title, desc]) => {
+            const on = (t.smsDeliveryMode ?? 'auto') === mode;
+            return (
+              <button
+                key={mode}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                data-sms-mode={mode}
+                onClick={() => setT({ ...t, smsDeliveryMode: mode })}
+                className={`text-left rounded-2xl p-3.5 border-2 transition-colors ${
+                  on
+                    ? 'border-[#007AFF] bg-[#EAF3FF]/80 dark:bg-[#0A84FF]/15'
+                    : 'border-[#E5E5EA] dark:border-[#38383A] hover:border-[#007AFF]/50'
+                }`}
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <span className="text-[13.5px] font-bold text-[#1D1D1F] dark:text-white">{title}</span>
+                  <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${on ? 'border-[#007AFF]' : 'border-[#C7C7CC]'}`}>
+                    {on && <span className="w-2 h-2 rounded-full bg-[#007AFF]" />}
+                  </span>
+                </span>
+                <span className={`block mt-1 ${sub}`}>{desc}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
       <div className="space-y-1.5">
         <span className="text-sm font-extrabold text-[#1D1D1F] dark:text-white">{isTl ? 'Wika ng SMS sa magulang' : 'SMS language for parents'}</span>

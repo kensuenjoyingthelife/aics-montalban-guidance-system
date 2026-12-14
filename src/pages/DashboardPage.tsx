@@ -2805,28 +2805,28 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                         ? Math.max(8, Math.round((pt.resolved / maxTrendValue) * 130))
                         : 2;
                       return (
-                        <div key={idx} className="flex-1 flex flex-col items-center gap-2">
-                          <div className="w-full flex items-end justify-center gap-1.5 h-[136px]">
-                            <div className="flex flex-col items-center gap-1">
+                        <div key={idx} className="flex-1 min-w-0 flex flex-col items-center gap-2">
+                          <div className="w-full flex items-end justify-center gap-0.5 sm:gap-1 h-[136px]">
+                            <div className="flex flex-col items-center gap-1 min-w-0 flex-1 max-w-[20px]">
                               <span className="text-[10px] font-mono font-bold text-[#007AFF] dark:text-[#409CFF]">
                                 {pt.logged}
                               </span>
                               <div
                                 style={{ height: `${loggedH}px` }}
-                                className="w-5 rounded-t-md bg-[#007AFF]"
+                                className="w-full max-w-[18px] rounded-t-md bg-[#007AFF]"
                               />
                             </div>
-                            <div className="flex flex-col items-center gap-1">
+                            <div className="flex flex-col items-center gap-1 min-w-0 flex-1 max-w-[20px]">
                               <span className="text-[10px] font-mono font-bold text-emerald-600">
                                 {pt.resolved}
                               </span>
                               <div
                                 style={{ height: `${resolvedH}px` }}
-                                className="w-5 rounded-t-md bg-emerald-500"
+                                className="w-full max-w-[18px] rounded-t-md bg-emerald-500"
                               />
                             </div>
                           </div>
-                          <span className="text-xs font-bold text-[#6E6E73] dark:text-[#A1A1A6] pb-1">
+                          <span className="text-[10px] sm:text-xs font-bold text-[#6E6E73] dark:text-[#A1A1A6] pb-1 truncate max-w-full">
                             {isTl ? pt.labelTl : pt.labelEn}
                           </span>
                         </div>

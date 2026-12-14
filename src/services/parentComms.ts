@@ -95,15 +95,19 @@ export async function sendParentMessage(p: {
   /** false = do not open the "text from your own phone" pop-up (automatic reminders) */
   phoneFallback?: boolean;
 }): Promise<SendResult> {
-  const wantSms = p.channel !== 'gmail';
-  const wantEmail = p.channel !== 'sms' && !!p.email;
+  const ch = String(p.channel || 'both').toLowerCase();
+  const wantSms = ch === 'sms' || ch === 'both';
+  const wantEmail = (ch === 'gmail' || ch === 'email' || ch === 'both') && !!p.email;
   const result: SendResult = { anyDelivered: false, smsFailed: false, summaryEn: '', summaryTl: '' };
   // a send the staff started: show the "Sending to parent…" screen right away, then the result
   const showFlow = p.phoneFallback !== false && typeof window !== 'undefined';
   const flowId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   if (showFlow) window.dispatchEvent(new CustomEvent(SMS_SEND_START_EVENT, { detail: { id: flowId } }));
 
-  if (wantSms && !smsApiAvailable) {
+  const smsMode = getAppConfig().smsTemplates.smsDeliveryMode ?? 'auto';
+  if (wantSms && smsMode === 'qr') {
+    result.sms = { ok: false, code: 'qr_mode', error: 'QR Code mode is enabled in Settings.' };
+  } else if (wantSms && !smsApiAvailable) {
     result.sms = { ok: false, code: 'not_configured', error: 'SMS is not set up yet.' };
   } else if (wantSms) {
     result.sms = await postSms(p.phone, toSmsSafe(p.message));
@@ -133,6 +137,8 @@ export async function sendParentMessage(p: {
       ? ''
       : result.sms?.ok
       ? tl ? 'Naipadala ang SMS' : 'SMS sent'
+      : result.sms?.code === 'qr_mode'
+      ? tl ? 'QR Code mode — ipadala gamit ang office phone' : 'QR Code mode — send from office phone'
       : result.sms?.code === 'not_configured'
       ? tl ? 'Hindi naipadala ang SMS (wala pang SMS service)' : 'SMS not sent (no SMS service set up yet)'
       : result.sms?.code === 'bad_number'
@@ -177,10 +183,10 @@ export async function sendParentMessage(p: {
     const detail: SmsFallbackDetail = {
       ...base,
       id: flowId,
-      phone: p.phone,
-      smsText: toSmsSafe(p.message),
+      phone: wantSms ? p.phone : '',
+      smsText: wantSms ? toSmsSafe(p.message) : '',
       smsOk: wantSms ? !!result.sms?.ok : null,
-      smsCode: result.sms?.code || '',
+      smsCode: wantSms ? result.sms?.code || '' : '',
       email: wantEmail ? p.email : '',
       emailOk: wantEmail ? !!result.email?.ok : null,
     };

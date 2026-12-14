@@ -27,9 +27,12 @@ export interface SecuritySettings {
   antiScreenshot?: boolean;
 }
 export type SmsLanguage = 'tl' | 'en';
+export type SmsDeliveryMode = 'auto' | 'qr';
 export interface SmsTemplates {
   /** which set goes to parents: 'tl' = Filipino (default), 'en' = English */
   language: SmsLanguage;
+  /** 'auto' = send via iProgSMS and auto-switch to QR code if SMS fails; 'qr' = always use QR code (office mobile phone) */
+  smsDeliveryMode?: SmsDeliveryMode;
   notice: string;
   reminder: string;
   reschedule: string;
@@ -140,11 +143,12 @@ export interface AppConfig {
 
 export const DEFAULTS: AppConfig = {
   loaded: false,
-  officeHours: { days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], start: '06:00', end: '16:00', lunchStart: '11:45', lunchEnd: '13:00', slotMinutes: 45 },
+  officeHours: { days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], start: '06:00', end: '16:00', lunchStart: '11:45', lunchEnd: '13:00', slotMinutes: 60 },
   caseRules: { escalateAfterMinors: 2, overdueDays: 14, pendingSanctionDays: 3, maxNoShows: 3 },
   security: { autoSignOutMinutes: 15, pinMaxTries: 5, pinLockMinutes: 5, antiScreenshot: false },
   smsTemplates: {
     language: 'tl',
+    smsDeliveryMode: 'auto',
     noticeEn: 'AICS Guidance: Good day. You are invited to a Parent Conference for {student} on {when} at the Guidance Office. Thank you.',
     reminderEn: 'AICS Guidance: Reminder, the Parent Conference for {student} is on {when} at the Guidance Room. Thank you.',
     rescheduleEn: 'AICS Guidance: The Parent Conference for {student} was moved to {when}. For questions, we are open Mon-Fri. Thank you.',
@@ -347,7 +351,7 @@ export async function saveConfig(
 export async function writeRow(
   table: 'school_closed_days' | 'people_schedules' | 'offense_policies' | 'guidance_staff',
   method: 'POST' | 'PATCH' | 'DELETE',
-  body: Record<string, unknown> | null,
+  body: Record<string, unknown> | Record<string, unknown>[] | null,
   id?: number
 ): Promise<Record<string, unknown> | true | null> {
   try {
