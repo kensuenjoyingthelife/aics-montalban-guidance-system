@@ -116,7 +116,6 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Interactive "What You Can Report" selected card (none pre-selected on load)
-  const [selectedConcern, setSelectedConcern] = useState<number | null>(null);
 
   // Interactive Device Access switcher + active step
   const [deviceTab, setDeviceTab] = useState<'desktop' | 'android' | 'ios'>(() => {
@@ -232,8 +231,8 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
     {
       q: isTl ? 'Kailangan ko bang mag-install kung computer o laptop ang gamit ko?' : 'Do I need to install anything on a computer or laptop?',
       a: isTl
-        ? 'Hindi na. I-click mo lang ang "Open AICS Portal" sa page na ito at diretso ka na sa Sign In o Create Account.'
-        : 'No. Just click "Open AICS Portal" on this page and you can sign in or create your account right away in your browser.',
+        ? 'Hindi na. I-click mo lang ang "Open AICS Report Concern" sa page na ito at diretso ka na sa Sign In o Create Account.'
+        : 'No. Just click "Open AICS Report Concern" on this page and you can sign in or create your account right away in your browser.',
     },
     {
       q: isTl ? 'Paano i-install ang AICS Mobile App sa Android?' : 'How do I install the AICS Mobile App on Android?',
@@ -535,7 +534,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                     transition={{ duration: 0.32, delay: 0.12, ease: EASE_APPLE }}
                     className="block"
                   >
-                    AICS Report Concern.
+                    Report campus issues
                   </motion.span>
                   <motion.span
                     initial={{ opacity: 0, y: 14 }}
@@ -543,7 +542,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                     transition={{ duration: 0.32, delay: 0.19, ease: EASE_APPLE }}
                     className="block text-sky-300"
                   >
-                    Report campus issues privately.
+                    privately.
                   </motion.span>
                 </h1>
 
@@ -611,16 +610,16 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
         {/* ===================================================================
             BAND 2A: WHAT YOU CAN REPORT (FULL SCREEN SECTION)
         =================================================================== */}
-        <section id="reportable" className="min-h-[calc(100dvh-82px)] scroll-mt-[82px] flex flex-col justify-center py-20 px-5 sm:px-8 bg-transparent dark:bg-[#080E1C] border-t border-white/15 dark:border-white/[0.06]">
+        <section id="reportable" className="min-h-[calc(100dvh-82px)] scroll-mt-[82px] flex flex-col justify-center py-20 px-5 sm:px-8 bg-[#F5F8FC] dark:bg-[#0B1220] border-t border-[#E2E8F0] dark:border-white/[0.06]">
           <div className="max-w-[1680px] w-full mx-auto">
             <ScrollReveal direction="zoom" className="text-center max-w-4xl mx-auto mb-12">
-              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#A5E8FF] dark:text-[#2997FF]">
+              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#0369A1] dark:text-[#7CC4FF]">
                 What You Can Report
               </p>
-              <h2 className="mt-2 text-[30px] sm:text-[42px] font-bold tracking-[-0.03em] leading-[1.12] text-white">
+              <h2 className="mt-2 text-[30px] sm:text-[42px] font-bold tracking-[-0.03em] leading-[1.12] text-[#0B1E48] dark:text-white">
                 Speak up about any campus concern.
               </h2>
-              <p className="mt-3 text-[16px] leading-relaxed text-[#E1EDF8] dark:text-[#A1A1A6] max-w-2xl mx-auto">
+              <p className="mt-3 text-[16px] leading-relaxed text-[#475569] dark:text-slate-300 max-w-2xl mx-auto">
                 {isTl
                   ? 'Hindi mo kailangang mag-alala kung pwede bang i-report ang nararanasan mo. Narito ang mga karaniwang concern na tinutulungan ng AICS Guidance Office.'
                   : 'Not sure if your situation can be reported? Here are the campus concerns the AICS Guidance Office handles confidentially.'}
@@ -631,7 +630,6 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
               {[
                 {
                   icon: ShieldAlert,
-                  tag: isTl ? 'Proteksyon' : 'Child Protection',
                   title: 'Bullying & Cyberbullying',
                   desc: isTl
                     ? 'Paulit-ulit na panunukso, pagbubukod, pananakot, o online harassment na nakakaapekto sa iyong kaligtasan.'
@@ -639,7 +637,6 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                 },
                 {
                   icon: AlertTriangle,
-                  tag: isTl ? 'Kaligtasan' : 'Campus Safety',
                   title: 'Physical Harm, Threats & Safety',
                   desc: isTl
                     ? 'Pananakit, pagbabanta, panghahamon ng away, o anumang delikadong asal sa loob o labas ng paaralan.'
@@ -647,7 +644,6 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                 },
                 {
                   icon: Flame,
-                  tag: isTl ? 'Polisiya' : 'Substance Policy',
                   title: 'Prohibited Items & Substance Concerns',
                   desc: isTl
                     ? 'Pagdadala o paggamit ng vape, sigarilyo, alak, matutulis na bagay, o iba pang bawal na gamit sa campus.'
@@ -655,7 +651,6 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                 },
                 {
                   icon: Building2,
-                  tag: isTl ? 'Asal sa Klase' : 'School Policy',
                   title: 'School Policy & Behavioral Concerns',
                   desc: isTl
                     ? 'Panggugulo sa klase, madalas na cutting classes, kawalan ng respeto, o pagsira ng gamit ng paaralan.'
@@ -663,7 +658,6 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                 },
                 {
                   icon: Users,
-                  tag: isTl ? 'Para sa Kaklase' : 'Peer Referral',
                   title: 'Peer Referral (Report for a Classmate)',
                   desc: isTl
                     ? 'May kaklase ka bang dumaranas ng problema o natatakot magsalita? Magpadala ng kumpidensyal na referral para sa kanya.'
@@ -671,7 +665,6 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                 },
                 {
                   icon: ShieldCheck,
-                  tag: isTl ? 'Student Handbook' : 'Student Handbook',
                   title: 'Theft, Extortion & Lost Property',
                   desc: isTl
                     ? 'Pagnanakaw, pangongotong (panghihingi ng pera o gamit nang sapilitan), o nawawalang personal na gamit sa campus.'
@@ -679,81 +672,47 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                 },
               ].map((cat, idx) => {
                 const Icon = cat.icon;
-                const isSelected = selectedConcern === idx;
                 return (
-                  <ScrollReveal key={cat.title} delay={idx * 95} direction={idx % 3 === 0 ? 'left' : idx % 3 === 2 ? 'right' : 'up'}>
+                  <ScrollReveal key={cat.title} delay={idx * 60} direction="up">
                     <button
                       type="button"
-                      onClick={() => setSelectedConcern(idx)}
-                      onMouseMove={(e) => {
-                        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-                        const rect = e.currentTarget.getBoundingClientRect();
-                        const x = e.clientX - rect.left;
-                        const y = e.clientY - rect.top;
-                        const rx = ((y / rect.height) - 0.5) * -6;
-                        const ry = ((x / rect.width) - 0.5) * 6;
-                        e.currentTarget.style.setProperty('--mx', `${x}px`);
-                        e.currentTarget.style.setProperty('--my', `${y}px`);
-                        e.currentTarget.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-3px)`;
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.transform = '';
-                      }}
-                      className={`group relative overflow-hidden w-full text-left h-full rounded-[24px] backdrop-blur-md p-7 cursor-pointer active:scale-[0.98] transition-[transform,box-shadow,border-color,background-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
-                        isSelected
-                          ? 'bg-white/95 dark:bg-[#0A1D42]/90 border-2 border-[#0284C7] dark:border-[#38BDF8] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_20px_44px_-14px_rgba(2,132,199,0.45)]'
-                          : 'bg-white/95 dark:bg-[#071633]/85 border border-white/70 dark:border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_12px_32px_-12px_rgba(2,11,31,0.28)] hover:border-sky-300/80 dark:hover:border-sky-400/40'
-                      }`}
+                      onClick={onOpenPortal}
+                      aria-label={`${cat.title}: ${isTl ? 'i-report ito' : 'report this'}`}
+                      className="group w-full h-full flex flex-col text-left rounded-[20px] p-7 bg-white dark:bg-[#131C2E] border border-[#E2E8F0] dark:border-white/[0.08] hover:border-[#7CC4FF] dark:hover:border-sky-400/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D6FE0] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0B1220] transition-colors duration-150 cursor-pointer"
                     >
-                      {/* Mouse-tracking radial spotlight */}
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                        style={{
-                          background: 'radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(56, 189, 248, 0.16), transparent 70%)',
-                        }}
-                      />
-                      <div className="relative z-10 flex items-center justify-between mb-5">
-                        <div
-                          className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 ${
-                            isSelected
-                              ? 'bg-gradient-to-br from-[#0284C7] to-[#1D4ED8] text-white shadow-[0_8px_20px_-6px_rgba(2,132,199,0.6),inset_0_1px_0_rgba(255,255,255,0.35)]'
-                              : 'bg-sky-500/12 dark:bg-sky-400/15 text-[#0B1E48] dark:text-sky-300 border border-sky-500/20 dark:border-sky-400/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]'
-                          }`}
-                        >
-                          <Icon className="w-6 h-6" />
-                        </div>
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#0B1E48]/[0.06] dark:bg-white/[0.08] text-[#0B1E48]/75 dark:text-sky-200/80 text-[11px] font-bold tracking-wide">
-                          {cat.tag}
-                        </span>
-                      </div>
-                      <h3 className={`relative z-10 text-[20px] sm:text-[21px] font-bold tracking-tight transition-colors duration-200 ${isSelected ? 'text-[#0284C7] dark:text-[#38BDF8]' : 'text-[#0B1E48] dark:text-white group-hover:text-[#0284C7] dark:group-hover:text-[#38BDF8]'}`}>
+                      <span className="w-12 h-12 rounded-2xl flex items-center justify-center bg-[#E8F3FF] dark:bg-[#1E3A66] text-[#0369A1] dark:text-[#7CC4FF]">
+                        <Icon className="w-6 h-6" aria-hidden="true" />
+                      </span>
+                      <h3 className="mt-5 text-[20px] font-bold tracking-tight text-[#0B1E48] dark:text-white">
                         {cat.title}
                       </h3>
-                      <p className="relative z-10 mt-2.5 text-[15.5px] leading-relaxed text-[#424245] dark:text-[#CBD5E1]">
+                      <p className="mt-2 text-[15.5px] leading-relaxed text-[#475569] dark:text-slate-300 flex-1">
                         {cat.desc}
                       </p>
+                      <span className="mt-5 inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#1D6FE0] dark:text-[#7CC4FF]">
+                        {isTl ? 'I-report ito' : 'Report this'}
+                        <ArrowRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
+                      </span>
                     </button>
                   </ScrollReveal>
                 );
               })}
             </div>
 
-            {/* Interactive Action Strip for Selected Concern */}
             <ScrollReveal delay={100} className="mt-8">
-              <div className="rounded-[22px] bg-white dark:bg-[#111827] border border-black/[0.08] dark:border-white/[0.1] px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
-                <p className="text-[14px] text-[#424245] dark:text-[#D1D1D6]">
+              <div className="rounded-[20px] bg-[#1D6FE0] px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <p className="text-[15px] font-medium text-white">
                   {isTl
-                    ? 'May nararanasan ka bang ganito? Pribado itong matatanggap ng AICS Guidance Office.'
-                    : 'Experiencing this? The AICS Guidance Office will receive your report confidentially.'}
+                    ? 'Hindi sigurado kung saan kasama ang sitwasyon mo? I-report pa rin. Kumpidensyal ito.'
+                    : "Not sure where your situation fits? Report it anyway. It stays confidential."}
                 </p>
                 <button
                   type="button"
                   onClick={onOpenPortal}
-                  className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-[13px] font-semibold shrink-0 active:scale-[0.97] transition-all cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-white hover:bg-[#F1F5F9] text-[#0B4FB3] text-[14px] font-bold shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#1D6FE0] active:scale-[0.97] transition-[transform,background-color] duration-150 cursor-pointer"
                 >
-                  <span>Report This Concern</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <span>{isTl ? 'Mag-report ng Concern' : 'Report a Concern'}</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
             </ScrollReveal>
@@ -763,13 +722,13 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
         {/* ===================================================================
             BAND 3 (PURE WHITE): CHOOSE YOUR DEVICE
         =================================================================== */}
-        <section id="access" className="min-h-[calc(100dvh-82px)] scroll-mt-[82px] flex flex-col justify-center py-20 px-5 sm:px-8 bg-transparent dark:bg-[#050914] border-t border-white/15 dark:border-white/[0.06]">
+        <section id="access" className="min-h-[calc(100dvh-82px)] scroll-mt-[82px] flex flex-col justify-center py-20 px-5 sm:px-8 bg-white dark:bg-[#0E1626] border-t border-[#E2E8F0] dark:border-white/[0.06]">
           <div className="max-w-[1680px] w-full mx-auto">
             <ScrollReveal direction="zoom" className="text-center max-w-4xl mx-auto mb-12">
-              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#A5E8FF] dark:text-[#2997FF]">
+              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#0369A1] dark:text-[#7CC4FF]">
                 Choose Your Device
               </p>
-              <h2 className="mt-2 text-[28px] sm:text-[42px] font-bold tracking-[-0.03em] leading-[1.12] text-white">
+              <h2 className="mt-2 text-[28px] sm:text-[42px] font-bold tracking-[-0.03em] leading-[1.12] text-[#0B1E48] dark:text-white">
                 Simple on your computer, Android, or iPhone.
               </h2>
 
@@ -839,7 +798,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                               : 'Sign in or create your account using your official student information.',
                             isTl
                               ? 'Mag-explore, ipadala ang concern mo, at subaybayan ang tugon ng Guidance.'
-                              : 'Explore your dashboard, submit your concern, and track Guidance updates.',
+                              : 'Send your concern, then check its status anytime.',
                           ].map((step, i) => (
                             <li key={i}>
                               <button
@@ -1160,16 +1119,16 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
         {/* ===================================================================
             BAND 4 (APPLE #F5F5F7): SYMMETRICAL 2x2 GUIDELINES (TITLE ON TOP)
         =================================================================== */}
-        <section id="guidelines" className="min-h-[calc(100dvh-82px)] scroll-mt-[82px] flex flex-col justify-center py-20 px-5 sm:px-8 bg-transparent dark:bg-[#080E1C] border-t border-white/15 dark:border-white/[0.06]">
+        <section id="guidelines" className="min-h-[calc(100dvh-82px)] scroll-mt-[82px] flex flex-col justify-center py-20 px-5 sm:px-8 bg-[#F5F8FC] dark:bg-[#0B1220] border-t border-[#E2E8F0] dark:border-white/[0.06]">
           <div className="max-w-[1680px] w-full mx-auto">
             <ScrollReveal direction="zoom" className="text-center max-w-4xl mx-auto mb-12">
-              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#A5E8FF] dark:text-[#2997FF]">
+              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#0369A1] dark:text-[#7CC4FF]">
                 Usage Guidelines
               </p>
-              <h2 className="mt-2 text-[30px] sm:text-[42px] font-bold tracking-[-0.03em] leading-[1.12] text-white">
+              <h2 className="mt-2 text-[30px] sm:text-[42px] font-bold tracking-[-0.03em] leading-[1.12] text-[#0B1E48] dark:text-white">
                 4 simple reminders before you report.
               </h2>
-              <p className="mt-3 text-[16px] leading-relaxed text-[#E1EDF8] dark:text-[#A1A1A6] max-w-2xl mx-auto">
+              <p className="mt-3 text-[16px] leading-relaxed text-[#475569] dark:text-slate-300 max-w-2xl mx-auto">
                 {isTl
                   ? 'Ginawa ang mga gabay na ito upang mapanatiling ligtas, mabilis, at tapat ang pagtulong ng Guidance Office sa bawat estudyante.'
                   : 'These guidelines keep the portal safe, respectful, and effective for every AICS Montalban student.'}
@@ -1204,16 +1163,16 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
         {/* ===================================================================
             BAND 5 (APPLE #F5F5F7): WIDE SYMMETRICAL FAQ ACCORDION (TITLE ON TOP)
         =================================================================== */}
-        <section id="faq" className="min-h-[calc(100dvh-82px)] scroll-mt-[82px] flex flex-col justify-center pt-28 pb-20 px-5 sm:px-8 bg-transparent dark:bg-[#050914] border-t border-white/15 dark:border-white/[0.06]">
+        <section id="faq" className="min-h-[calc(100dvh-82px)] scroll-mt-[82px] flex flex-col justify-center pt-28 pb-20 px-5 sm:px-8 bg-white dark:bg-[#0E1626] border-t border-[#E2E8F0] dark:border-white/[0.06]">
           <div className="max-w-[1680px] mx-auto w-full">
             <ScrollReveal direction="zoom" className="text-center max-w-4xl mx-auto mb-12">
-              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#A5E8FF] dark:text-[#2997FF]">
+              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#0369A1] dark:text-[#7CC4FF]">
                 FAQ
               </p>
-              <h2 className="mt-2 text-[30px] sm:text-[42px] font-bold tracking-[-0.03em] leading-[1.12] text-white">
+              <h2 className="mt-2 text-[30px] sm:text-[42px] font-bold tracking-[-0.03em] leading-[1.12] text-[#0B1E48] dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <p className="mt-3 text-[16px] leading-relaxed text-[#E1EDF8] dark:text-[#A1A1A6] max-w-2xl mx-auto">
+              <p className="mt-3 text-[16px] leading-relaxed text-[#475569] dark:text-slate-300 max-w-2xl mx-auto">
                 {isTl
                   ? 'Mga sagot sa karaniwang tanong ng mga estudyante bago gumamit ng portal.'
                   : 'Quick answers to common student questions before getting started.'}
@@ -1366,8 +1325,8 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                   </div>
                   <p className="text-[13.5px] leading-relaxed text-sky-100/70 max-w-md">
                     {isTl
-                      ? 'Opisyal na plataporma ng AICS Montalban Guidance Office para sa pribado at ligtas na pag-report ng mga concern sa campus, live tracking, at 1-on-1 counselor chat.'
-                      : 'Official AICS Montalban Guidance Office platform for private campus concern reporting, live status tracking, and confidential 1-on-1 counselor chat.'}
+                      ? 'Opisyal na plataporma ng AICS Montalban Guidance Office para sa pribado at ligtas na pag-report ng mga concern sa campus, live tracking, at pribadong chat sa Guidance Office.'
+                      : 'Official AICS Montalban Guidance Office platform for private campus concern reporting, live status tracking, and a private chat with the Guidance Office.'}
                   </p>
                   <p className="text-[12.5px] text-sky-100/55">
                     Rodriguez, Rizal · Office Days: Mon – Thu
