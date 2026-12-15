@@ -48,7 +48,7 @@ begin
   end if;
 
   tl := v.lang = 'tl';
-  when_txt := to_char(v.visit_date, 'Dy, Mon FMDD') || ' · ' || v.time_slot;
+  when_txt := case when tl then (array['Linggo','Lunes','Martes','Miyerkules','Huwebes','Biyernes','Sabado'])[extract(dow from v.visit_date)::int + 1] || ', ' || (array['Enero','Pebrero','Marso','Abril','Mayo','Hunyo','Hulyo','Agosto','Setyembre','Oktubre','Nobyembre','Disyembre'])[extract(month from v.visit_date)::int] else to_char(v.visit_date, 'FMDay, FMMonth') end || ' ' || extract(day from v.visit_date)::int || ', ' || extract(year from v.visit_date)::int || ', ' || v.time_slot;
   msg := case p_action
     when 'confirm' then case when tl then 'Pupunta po ako sa office: ' else 'I will come to the office: ' end || when_txt
     when 'move' then case when tl then 'Inilipat ko po ang pagpunta sa office: ' else 'I moved my visit to the office to: ' end || when_txt

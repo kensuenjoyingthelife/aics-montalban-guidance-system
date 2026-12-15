@@ -70,13 +70,17 @@ export const CANT_REASONS: { tl: string; en: string }[] = [
 ];
 
 const DAY = { tl: ['Linggo', 'Lunes', 'Martes', 'Miyerkules', 'Huwebes', 'Biyernes', 'Sabado'], en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] };
+const MON_FULL = {
+  tl: ['Enero', 'Pebrero', 'Marso', 'Abril', 'Mayo', 'Hunyo', 'Hulyo', 'Agosto', 'Setyembre', 'Oktubre', 'Nobyembre', 'Disyembre'],
+  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+};
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-/** "Huwebes, Dec 4, 9:00 AM" (start time only, no leading zero) */
+/** "Huwebes, Disyembre 4, 2026, 9:00 AM": full words in messages, never cut (user 2026-12-16) */
 export function whenText(date: string, timeSlot: string, lang: VisitLang): string {
   const d = new Date(date + 'T00:00:00');
   if (isNaN(d.getTime())) return `${date} ${timeSlot}`;
   const start = (timeSlot.split('–')[0] || timeSlot).trim().replace(/^0/, '');
-  return `${DAY[lang][d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}, ${start}`;
+  return `${DAY[lang][d.getDay()]}, ${MON_FULL[lang][d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}, ${start}`;
 }
 /** Short form for buttons: "Thu, Dec 4 · 9:00 AM" */
 export function shortWhen(date: string, timeSlot: string, lang: VisitLang): string {

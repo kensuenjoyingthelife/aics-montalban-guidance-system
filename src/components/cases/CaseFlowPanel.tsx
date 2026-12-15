@@ -13,7 +13,7 @@ import {
   type StudentRecord,
 } from '../../data/stage3MockData';
 import { suggestSlots, freeSlotsOn, slotLabel, todayISO, addDays, isOfficeDay, parseISO, officeHoursText, daySlots, sanctionEndFrom, calculateSanctionCountdown } from '../../services/scheduling';
-import { findSensitiveWords, type Channel } from '../../services/parentComms';
+import { findSensitiveWords, smsDate, type Channel } from '../../services/parentComms';
 import { DateField } from '../ui/DateField';
 import { ParentContactGate, phoneProblem, parentEmailMarkedNone, markParentEmailNone, isEmail } from './ParentContactGate';
 import { buildFolderHtml, buildBatchCallSlipsHtml, printHtml, type FormKind } from '../../services/printForms';
@@ -307,13 +307,13 @@ export const CaseFlowPanel: React.FC<{
     const first = c.studentName.split(/\s+/)[0] || c.studentName;
     if (style === 'short') {
       // fits one SMS
-      const shortDay = isNaN(dd.getTime()) ? d : new Intl.DateTimeFormat(loc, { month: 'short', day: 'numeric' }).format(dd);
+      const shortDay = smsDate(d, lang === 'english' ? 'en' : 'tl'); // full words, never cut (user 2026-12-16)
       return lang === 'english'
         ? `AICS Guidance: Parent conference for ${c.studentName} on ${shortDay}, ${time}, Guidance Office. Thank you.`
         : `AICS Guidance: Parent Conference para kay ${c.studentName} sa ${shortDay}, ${time}, Guidance Office. Salamat po.`;
     }
     // SMS is read later by the parent: always the real date, never "Tomorrow"/"Bukas"
-    const longDay = isNaN(dd.getTime()) ? d : new Intl.DateTimeFormat(loc, { weekday: 'short', month: 'short', day: 'numeric' }).format(dd);
+    const longDay = smsDate(d, lang === 'english' ? 'en' : 'tl');
     return summonsMessage({ level: ladderLevel, n: ladderAt.n, isLast: ladderAt.isLast, lang, name: c.studentName, first, when: `${longDay}, ${time}` });
   };
 
@@ -347,7 +347,7 @@ export const CaseFlowPanel: React.FC<{
   }, [groupToSchedule, freeSlots, schedStart]);
   const msgFor = (g: DisciplineCaseRecord, d: string, s: number, lang: 'taglish' | 'english') => {
     const dd = parseISO(d);
-    const longDay = isNaN(dd.getTime()) ? d : new Intl.DateTimeFormat(lang === 'english' ? 'en-US' : 'fil-PH', { weekday: 'short', month: 'short', day: 'numeric' }).format(dd);
+    const longDay = smsDate(d, lang === 'english' ? 'en' : 'tl');
     const at = summonsAttempt(g.summonsCount);
     return summonsMessage({ level: summonsLevel(g.severity), n: at.n, isLast: at.isLast, lang, name: g.studentName, first: g.studentName.split(/\s+/)[0], when: `${longDay}, ${slotLabel(s).split('–')[0].trim().replace(/^0/, '')}` });
   };

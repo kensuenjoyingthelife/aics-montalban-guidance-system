@@ -22,15 +22,20 @@ export function dateTl(iso: string): string {
 /** first part of "09:30 AM – 10:15 AM" */
 export const startTime = (timeSlot: string) => timeSlot.split('–')[0].trim();
 
-const DAY_SHORT = ['Lin', 'Lun', 'Mar', 'Miy', 'Huw', 'Biy', 'Sab'];
-const MON_SHORT = ['Ene', 'Peb', 'Mar', 'Abr', 'May', 'Hun', 'Hul', 'Ago', 'Set', 'Okt', 'Nob', 'Dis'];
-const DAY_SHORT_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-/** "Biy, Nobyembre 14, 9:00 AM" (or "Fri, November 14, 9:00 AM") — only the day is short (the month stays clear for parents) */
-export function whenShort(iso: string, timeSlot: string, lang: 'tl' | 'en' = 'tl'): string {
+/** Full date for parent SMS/email, never shortened (user, 2026-12-16):
+ *  "Monday, December 21, 2026" / "Lunes, Disyembre 21, 2026". Accepts "YYYY-MM-DD". */
+export function smsDate(iso: string, lang: 'tl' | 'en' = 'tl'): string {
   const d = parseISO(iso);
-  if (lang === 'en') return `${DAY_SHORT_EN[d.getDay()]}, ${MONTHS_EN[d.getMonth()]} ${d.getDate()}, ${startTime(timeSlot).replace(/^0/, '')}`;
-  return `${DAY_SHORT[d.getDay()]}, ${MONTHS_TL[d.getMonth()]} ${d.getDate()}, ${startTime(timeSlot).replace(/^0/, '')}`;
+  if (Number.isNaN(d.getTime())) return iso;
+  return lang === 'en'
+    ? `${DAYS_EN[d.getDay()]}, ${MONTHS_EN[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`
+    : `${DAYS_TL[d.getDay()]}, ${MONTHS_TL[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+}
+/** "Monday, December 21, 2026, 9:30 AM" — full words (name kept for old callers) */
+export function whenShort(iso: string, timeSlot: string, lang: 'tl' | 'en' = 'tl'): string {
+  return `${smsDate(iso, lang)}, ${startTime(timeSlot).replace(/^0/, '')}`;
 }
 
 /** Parent SMS (Filipino or English, set in Settings) — date and time only (place = the Guidance Office). No offense, no case details. Aim: 1 SMS. */

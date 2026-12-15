@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "1.5",
+  "versionCode": 7,
+  "versionName": "1.6",
   "apkUrl": "https://aics-montalban-report.vercel.app/aics-kalang-ba.apk",
-  "notes": "Bagong address ng portal (aics-montalban-report) at mga ayos sa chat."
+  "notes": "Kumpleto na ang petsa sa mga mensahe (araw, buwan, taon)."
 }

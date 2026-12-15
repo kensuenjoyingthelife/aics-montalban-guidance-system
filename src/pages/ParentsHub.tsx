@@ -45,7 +45,7 @@ import {
   OFFICE_DAYS,
   officeHoursText,
 } from '../services/scheduling';
-import { buildConferenceSms, findSensitiveWords, sendParentMessage, dateTl, Channel } from '../services/parentComms';
+import { buildConferenceSms, findSensitiveWords, sendParentMessage, dateTl, smsDate, Channel } from '../services/parentComms';
 import { smsInfo } from '../services/smsText';
 import { SortControl, SortKey, loadSort, saveSort, timeOf, addedLabel } from '../components/ui/SortControl';
 
@@ -1280,7 +1280,8 @@ const ScheduleWindow: React.FC<{
 
   const getTemplateMsg = (d: string, s: number | null, lang: 'taglish' | 'english') => {
     if (!stu || !c || s === null) return '';
-    const when = `${dayTitle(d)}, ${slotLabel(s)}`;
+    // parent SMS: full date words, never Today/Tomorrow or short names (user 2026-12-16)
+    const when = `${smsDate(d, lang === 'english' ? 'en' : 'tl')}, ${slotLabel(s)}`;
     if (lang === 'english') {
       if (reschedule) {
         return `AICS Guidance Office: Good day. The parent conference regarding ${c.studentName} has been rescheduled to ${when}. Our office is open ${officeHoursText(false)}. Thank you.`;
@@ -1367,7 +1368,7 @@ const ScheduleWindow: React.FC<{
 
   const save = async () => {
     if (start === null) return;
-    const when = `${dayTitle(date)} · ${slotLabel(start)}`;
+    const when = `${smsDate(date, isTl ? 'tl' : 'en')} · ${slotLabel(start)}`;
     const ok = await confirmChange({
       title: reschedule ? (isTl ? 'Ilipat ang conference?' : 'Move the conference?') : isTl ? 'I-schedule ang conference?' : 'Schedule the conference?',
       description: `${stu.parentName} · ${isTl ? 'magulang ni' : 'parent of'} ${c.studentName}`,

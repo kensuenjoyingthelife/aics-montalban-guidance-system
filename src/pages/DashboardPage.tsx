@@ -50,7 +50,7 @@ import SettingsPage from './SettingsPage';
 import { fetchReferrals } from '../services/referralsDb';
 import { buildQueue, ReferralRow } from '../services/referralRules';
 import { loadAppConfig, useAppConfig } from '../services/appConfig';
-import { sendParentMessage, isSmsConfigured, buildConferenceSms } from '../services/parentComms';
+import { sendParentMessage, isSmsConfigured, buildConferenceSms, whenShort } from '../services/parentComms';
 import { todayISO, addDays, byDateTime, isOfficeDay, sanctionEndingSoon, calculateSanctionCountdown } from '../services/scheduling';
 import { isStaleReminderTask } from '../services/followUpRules';
 import { smsInfo } from '../services/smsText';
@@ -2659,7 +2659,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                                   parentName: task.parentName,
                                   parentPhone: task.parentPhone,
                                   parentEmail: task.parentEmail,
-                                  scheduleText: (() => { const a = appointments.find((x) => x.caseId === task.caseId && x.status === 'Scheduled'); return a ? `${a.date} ${a.timeSlot}` : ''; })(),
+                                  scheduleText: (() => { const a = appointments.find((x) => x.caseId === task.caseId && x.status === 'Scheduled'); return a ? whenShort(a.date, a.timeSlot, isTl ? 'tl' : 'en') : ''; })(),
                                   caseCode: task.caseId || undefined,
                                 })
                               }
