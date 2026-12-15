@@ -4,7 +4,7 @@
 // - Deactivate fake account. Chat messages are kept forever (no edit/delete in the DB).
 // - Students never see case records; the chat shows the office as "Guidance Office".
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { officeHoursText, getAppConfig } from '../services/appConfig';
+import { officeHoursText, getAppConfig, type OffenseRow } from '../services/appConfig';
 import { createPortal } from 'react-dom';
 import type { CasePrefill } from './Stage3CasesHub';
 import { useLanguage } from '../context/LanguageContext';
@@ -143,6 +143,43 @@ function officeOpenNow(): boolean {
   return isOfficeDay(todayISO()) && h >= toH(start) && h < toH(end);
 }
 
+/** Match a report type to an ACTIVE handbook offense (Settings → Offenses & rules):
+ *  1) the exact handbook name the portal saved, 2) a keyword match for older reports, 3) none. */
+const SEV_ORDER = ['Minor', 'Less Serious', 'Serious', 'Grave'] as const;
+const SEV_TL: Record<string, string> = { Minor: 'Minor', 'Less Serious': 'Hindi gaanong mabigat', Serious: 'Mabigat', Grave: 'Napakabigat', Other: 'Hindi pa naka-uri' };
+const sevOf = (c: { type: string }): string => offenseForType(c.type)?.classification ?? 'Other';
+const sevLabel = (k: string, isTl: boolean) => (isTl ? SEV_TL[k] ?? k : k === 'Other' ? 'Not sorted yet' : k);
+
+function offenseForType(type: string): OffenseRow | undefined {
+  const reportTypeLower = (type || '').toLowerCase();
+  const activeOffenses = getAppConfig().offenses.filter((o) => o.active);
+  const KEYWORDS: Array<[RegExp, RegExp]> = [
+    [/cyber|social media|bully|harass/, /bullying/],
+    [/fight|physical|away|assault|hit/, /physical assault/],
+    [/vape|vaping|smok|cigarette|sigarilyo/, /smoking/],
+    [/extort|threat|money|pera/, /extortion/],
+    [/weapon|blade|matalim|knife/, /deadly weapons/],
+    [/vandal|damage|property|sira/, /damage of school property/],
+    [/cutting|class cut|truan/, /class cut/],
+    [/forg|tamper|signature|pirma|record/, /forgery/],
+    [/uniform|dress/, /uniform/],
+    [/haircut|hair|gupit/, /hairstyle/],
+    [/\bid\b|school id/, /wearing of id/],
+    [/noise|ingay|disrupt/, /unnecessary noise/],
+    [/litter|kalat|waste/, /littering/],
+    [/phone|gadget|cellphone/, /cell phone/],
+    [/drug|droga/, /prohibited drugs/],
+    [/alcohol|alak|drink/, /alcoholic/],
+    [/cheat|copy|kopya/, /cheating/],
+    [/gambl|sugal/, /gambling/],
+    [/disrespect|galang/, /disrespect/],
+  ];
+  const exactOffense = activeOffenses.find((o) => o.titleEn.trim().toLowerCase() === reportTypeLower.trim());
+  const kw = KEYWORDS.find(([test]) => test.test(reportTypeLower));
+  const kwOffense = kw ? activeOffenses.find((o) => kw[1].test(o.titleEn.toLowerCase())) : undefined;
+  return exactOffense ?? kwOffense;
+}
+
 const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToast, onOpenCase, onCreateCase, onChanged, initialTab }) => {
   const { locale } = useLanguage();
   const isTl = locale === 'tl';
@@ -197,6 +234,7 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
   const [filter, setFilter] = useState<'waiting' | 'approved' | 'rejected' | 'all'>('waiting');
   const [limit, setLimit] = useState(PAGE);
   const [concernQuery, setConcernQuery] = useState('');
+  const [concernSort, setConcernSort] = useState<'cat-asc' | 'cat-desc' | 'newest' | 'oldest'>('cat-asc');
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [chatId, setChatId] = useState<number | null>(null);
   const [approveFor, setApproveFor] = useState<ConcernItem | null>(null);
@@ -270,11 +308,28 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
         : [...(filter === 'all' ? list : list.filter((c) => c.status === (filter === 'approved' ? 'Approved' : 'Rejected')))].sort((a, b) => b.id - a.id);
     // search: reporter name, student name, student no., concern code or concern type
     const q = concernQuery.trim().toLowerCase();
-    if (!q) return base0;
-    return base0.filter((c) =>
-      [reporterName(c), c.studentName, c.studentNumber ?? '', c.code, c.type].some((v) => String(v).toLowerCase().includes(q))
-    );
-  }, [filter, list, waiting, concernQuery]);
+    const found = !q
+      ? base0
+      : base0.filter((c) =>
+          [reporterName(c), c.studentName, c.studentNumber ?? '', c.code, c.type].some((v) => String(v).toLowerCase().includes(q))
+        );
+    if (concernSort === 'newest') return [...found].sort((a, b) => b.id - a.id);
+    if (concernSort === 'oldest') return [...found].sort((a, b) => a.id - b.id);
+    // by category (stable: keeps urgent-first / date order inside each category)
+    const dir = concernSort === 'cat-asc' ? 1 : -1;
+    const rank = (c: ConcernItem) => {
+      const k = (SEV_ORDER as readonly string[]).indexOf(sevOf(c));
+      return k < 0 ? 99 : k * dir; // 'Not sorted yet' always last
+    };
+    return [...found].sort((a, b) => rank(a) - rank(b));
+  }, [filter, list, waiting, concernQuery, concernSort]);
+  // how many in each category (for the group headers)
+  const sevCounts = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const c of shown) m.set(sevOf(c), (m.get(sevOf(c)) ?? 0) + 1);
+    return m;
+  }, [shown]);
+  const byCategory = concernSort === 'cat-asc' || concernSort === 'cat-desc';
   const unreadMsgCount = useCallback(
     (c: ConcernItem): number => {
       const seenId = seen[String(c.id)] ?? 0;
@@ -349,33 +404,7 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
 
         // Match the report type to an ACTIVE handbook offense (Settings → Offenses & rules):
         // 1) the exact handbook name the portal saved, 2) a keyword match for older reports, 3) none (staff picks)
-        const reportTypeLower = (selected.type || '').toLowerCase();
-        const activeOffenses = getAppConfig().offenses.filter((o) => o.active);
-        const KEYWORDS: Array<[RegExp, RegExp]> = [
-          [/cyber|social media|bully|harass/, /bullying/],
-          [/fight|physical|away|assault|hit/, /physical assault/],
-          [/vape|vaping|smok|cigarette|sigarilyo/, /smoking/],
-          [/extort|threat|money|pera/, /extortion/],
-          [/weapon|blade|matalim|knife/, /deadly weapons/],
-          [/vandal|damage|property|sira/, /damage of school property/],
-          [/cutting|class cut|truan/, /class cut/],
-          [/forg|tamper|signature|pirma|record/, /forgery/],
-          [/uniform|dress/, /uniform/],
-          [/haircut|hair|gupit/, /hairstyle/],
-          [/\bid\b|school id/, /wearing of id/],
-          [/noise|ingay|disrupt/, /unnecessary noise/],
-          [/litter|kalat|waste/, /littering/],
-          [/phone|gadget|cellphone/, /cell phone/],
-          [/drug|droga/, /prohibited drugs/],
-          [/alcohol|alak|drink/, /alcoholic/],
-          [/cheat|copy|kopya/, /cheating/],
-          [/gambl|sugal/, /gambling/],
-          [/disrespect|galang/, /disrespect/],
-        ];
-        const exactOffense = activeOffenses.find((o) => o.titleEn.trim().toLowerCase() === reportTypeLower.trim());
-        const kw = KEYWORDS.find(([test]) => test.test(reportTypeLower));
-        const kwOffense = kw ? activeOffenses.find((o) => kw[1].test(o.titleEn.toLowerCase())) : undefined;
-        const matchedPolicyCode = (exactOffense ?? kwOffense)?.policyCode;
+        const matchedPolicyCode = offenseForType(selected.type)?.policyCode;
 
         onCreateCase({
           concernId: selected.id,
@@ -680,7 +709,8 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                   </button>
                 ))}
               </div>
-              <div className="relative">
+              <div className="flex gap-2">
+              <div className="relative flex-1 min-w-0">
                 <Search className="w-4 h-4 text-[#6E6E73] dark:text-[#A1A1A6] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden />
                 <input
                   type="search"
@@ -698,6 +728,22 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                     <XIcon className="w-3.5 h-3.5" aria-hidden />
                   </button>
                 )}
+              </div>
+              <select
+                value={concernSort}
+                onChange={(e) => {
+                  setConcernSort(e.target.value as typeof concernSort);
+                  setLimit(PAGE);
+                }}
+                aria-label={isTl ? 'Ayusin ayon sa' : 'Sort by'}
+                title={isTl ? 'Ayusin ayon sa' : 'Sort by'}
+                className="shrink-0 px-2 py-2 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#38383A] text-[12.5px] font-medium text-[#1D1D1F] dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20"
+              >
+                <option value="cat-asc">{isTl ? 'Minor → Grave' : 'Minor → Grave'}</option>
+                <option value="cat-desc">{isTl ? 'Grave → Minor' : 'Grave → Minor'}</option>
+                <option value="newest">{isTl ? 'Pinakabago' : 'Newest'}</option>
+                <option value="oldest">{isTl ? 'Pinakaluma' : 'Oldest'}</option>
+              </select>
               </div>
               {urgentWaiting.length > 0 && !concernQuery && (
                 <button
@@ -736,7 +782,10 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
               )}
               {shown.slice(0, limit).map((c, idx, arr) => {
                 const on = selectedId === c.id;
-                const groupOf = (x: typeof c) => (x.urgent && x.status === 'Pending' ? 'Urgent · ' : '') + dayGroup(x.createdAt, isTl);
+                const groupOf = (x: typeof c) =>
+                  byCategory
+                    ? `${sevLabel(sevOf(x), isTl)} · ${sevCounts.get(sevOf(x)) ?? 0}`
+                    : (x.urgent && x.status === 'Pending' ? 'Urgent · ' : '') + dayGroup(x.createdAt, isTl);
                 const group = groupOf(c);
                 const showHeader = idx === 0 || groupOf(arr[idx - 1]) !== group;
                 const isUrg = c.urgent && c.status === 'Pending';
@@ -758,13 +807,13 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="text-[13.5px] leading-snug font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] line-clamp-1" title={c.type || undefined}>
-                        {c.type || (isTl ? 'Walang uri' : 'No type')}
+                      <span className="text-[13.5px] leading-snug font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] line-clamp-1" title={reporterName(c)}>
+                        {reporterName(c)}
                       </span>
                       <span className="text-[11px] tabular-nums text-[#8E8E93] whitespace-nowrap shrink-0 mt-0.5">{when(c.createdAt)}</span>
                     </div>
                     <div className="mt-1 flex items-center justify-between gap-2 text-[12px]">
-                      <span className="truncate text-[#52525B] dark:text-[#A1A1A6]">{c.studentName}</span>
+                      <span className="truncate text-[#52525B] dark:text-[#A1A1A6]" title={c.type || undefined}>{c.type || (isTl ? 'Walang uri' : 'No type')}</span>
                       <span className="flex items-center gap-2 shrink-0">
                         {isUrg && (
                           <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 dark:text-rose-400">
