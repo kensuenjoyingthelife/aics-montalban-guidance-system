@@ -53,7 +53,9 @@ const INITIAL_DRAFT: SurveyDraft = {
   reasons: {},
 };
 
-const needsFeedbackForRating = (val?: LikertValue): boolean => val === 1 || val === 2;
+// 2026-12-16 (user): no more "explain why" box for 1 or 2 — no new reasons are asked or saved.
+// Old saved reasons stay in the database untouched. Set back to `val === 1 || val === 2` to restore.
+const needsFeedbackForRating = (_val?: LikertValue): boolean => false;
 
 export const StudentQuestionnairePage: React.FC<{ onExit?: () => void; signOutGateMode?: boolean }> = ({
   onExit,
