@@ -445,12 +445,15 @@ const AccountsList: React.FC<{ pass: string; refreshKey: number }> = ({ pass, re
   );
 };
 
+// Certificates tab hidden for now (user, 2026-12-16). Set to true to show it again.
+const SHOW_CERTIFICATES = false;
+
 export const UsageDashboard: React.FC<{ onLogout: () => void; pass: string }> = ({ onLogout, pass }) => {
   const [monitorPage, setMonitorPage] = useState<'overview' | 'certificates' | 'questionnaire' | 'batches'>(() => {
     if (typeof window !== 'undefined') {
       const tab = new URLSearchParams(window.location.search).get('tab');
       if (tab === 'questionnaire' || tab === 'survey') return 'questionnaire';
-      if (tab === 'certificates') return 'certificates';
+      if (SHOW_CERTIFICATES && tab === 'certificates') return 'certificates';
     }
     return 'overview';
   });
@@ -576,7 +579,7 @@ export const UsageDashboard: React.FC<{ onLogout: () => void; pass: string }> = 
               <BarChart3 className="w-4 h-4" />
               <span>Usage Overview</span>
             </button>
-            <button
+            {SHOW_CERTIFICATES && (<button
               type="button"
               onClick={() => setMonitorPage('certificates')}
               className={`h-9 px-4 rounded-lg text-[13.5px] font-semibold inline-flex items-center gap-2 transition-colors ${
@@ -590,7 +593,7 @@ export const UsageDashboard: React.FC<{ onLogout: () => void; pass: string }> = 
               }`}>
                 {certRows ? certRows.length : '–'}
               </span>
-            </button>
+            </button>)}
             <button
               type="button"
               onClick={() => setMonitorPage('questionnaire')}
