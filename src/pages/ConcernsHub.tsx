@@ -265,16 +265,6 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
     const base = filter === 'all' ? list : list.filter((c) => c.status === (filter === 'approved' ? 'Approved' : 'Rejected'));
     return [...base].sort((a, b) => b.id - a.id);
   }, [filter, list, waiting]);
-  const chats = useMemo(
-    () =>
-      list
-        .filter((c) => c.chatStatus === 'Open' || c.chatStatus === 'Closed')
-        .sort((a, b) => {
-          if (a.chatStatus !== b.chatStatus) return a.chatStatus === 'Open' ? -1 : 1;
-          return (lastMsg.get(b.id)?.id ?? 0) - (lastMsg.get(a.id)?.id ?? 0);
-        }),
-    [list, lastMsg]
-  );
   const unreadMsgCount = useCallback(
     (c: ConcernItem): number => {
       const seenId = seen[String(c.id)] ?? 0;
@@ -292,6 +282,25 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
     [studentMsgIds, lastMsg, seen]
   );
   const unread = useCallback((c: ConcernItem) => unreadMsgCount(c) > 0, [unreadMsgCount]);
+  // Order: new (unread) student messages first, then by the student's latest message,
+  // so a student reply never gets buried under chats the office replied to last.
+  const chats = useMemo(() => {
+    const lastStudent = (c: ConcernItem) => {
+      const ids = studentMsgIds.get(c.id) ?? [];
+      const m = lastMsg.get(c.id);
+      const fromLast = m && m.sender === 'student' ? m.id : 0;
+      return Math.max(fromLast, ids.length ? Math.max(...ids) : 0);
+    };
+    return list
+      .filter((c) => c.chatStatus === 'Open' || c.chatStatus === 'Closed')
+      .map((c) => ({ c, isNew: unreadMsgCount(c) > 0, s: lastStudent(c), l: lastMsg.get(c.id)?.id ?? 0 }))
+      .sort((a, b) => {
+        if (a.isNew !== b.isNew) return a.isNew ? -1 : 1;
+        if (a.c.chatStatus !== b.c.chatStatus) return a.c.chatStatus === 'Open' ? -1 : 1;
+        return b.s - a.s || b.l - a.l;
+      })
+      .map((x) => x.c);
+  }, [list, lastMsg, studentMsgIds, unreadMsgCount]);
   const openChats = chats.filter((c) => c.chatStatus === 'Open');
   const totalUnreadMessages = chats.reduce((sum, c) => sum + unreadMsgCount(c), 0);
   const blocked = accounts.filter((a) => a.status === 'Deactivated');

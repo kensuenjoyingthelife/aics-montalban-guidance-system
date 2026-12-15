@@ -9,6 +9,11 @@ const config: CapacitorConfig = {
     cleartext: true,
   },
   plugins: {
+    // keep the app BELOW the phone status bar (time/battery stay visible)
+    SystemBars: {
+      insetsHandling: 'native',
+      initialViewportFitValueHint: 'auto',
+    },
     LocalNotifications: {
       smallIcon: 'ic_stat_icon_config_sample',
       iconColor: '#1E469B',

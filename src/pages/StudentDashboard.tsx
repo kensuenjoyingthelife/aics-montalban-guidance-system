@@ -1158,7 +1158,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ user, onSign
       return;
     }
     try {
-      setPendingPhoto(await photoToDataUrl(file));
+      // server limit is 600 KB: shrink more until it fits
+      let url = await photoToDataUrl(file);
+      if (url.length > 580000) url = await photoToDataUrl(file, 800, 0.6);
+      if (url.length > 580000) url = await photoToDataUrl(file, 640, 0.5);
+      setPendingPhoto(url);
     } catch {
       setChatPhotoError(isTl ? 'Hindi mabuksan ang litratong ito. Pumili ng iba.' : 'This photo could not be opened. Choose another one.');
     }
