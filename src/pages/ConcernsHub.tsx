@@ -902,6 +902,14 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
           isTl={isTl}
           concernId={visitFor.concernId}
           studentName={visitFor.studentName}
+          activeVisit={(() => {
+            const v = (visits ?? []).filter((x) => x.concernId === visitFor.concernId && (x.status === 'waiting' || x.status === 'confirmed')).sort((a, b) => b.id - a.id)[0];
+            return v ? { date: v.date, timeSlot: v.timeSlot, status: v.status } : null;
+          })()}
+          onOpenVisits={() => {
+            setVisitFor(null);
+            setTab('visits');
+          }}
           onClose={() => setVisitFor(null)}
           onSent={() => {
             setVisitFor(null);

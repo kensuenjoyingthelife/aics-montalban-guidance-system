@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CalendarClock, X } from 'lucide-react';
 import { fetchTakenSlots, nextFreeTimes, freeTimesOn, createVisit, isCounselorDay, type TakenSlot } from '../../services/visitsDb';
-import { REASONS, requestMessage, shortWhen, type VisitLang, type VisitReason, type VisitItem } from '../../services/visitText';
+import { REASONS, requestMessage, shortWhen, whenText, type VisitLang, type VisitReason, type VisitItem } from '../../services/visitText';
 import { isOfficeDay, todayISO } from '../../services/scheduling';
 
 /** "Ask to visit the office" — ONE screen: reason, time, language, preview, Send. */
@@ -12,7 +12,12 @@ export const VisitRequestWindow: React.FC<{
   studentName: string;
   onClose: () => void;
   onSent: (v: VisitItem) => void;
-}> = ({ isTl, concernId, studentName, onClose, onSent }) => {
+  /** the request of this report that is still open (waiting for an answer or confirmed), if any */
+  activeVisit?: { date: string; timeSlot: string; status: string } | null;
+  /** open Student visits (to see / mark the open request) */
+  onOpenVisits?: () => void;
+}> = ({ isTl, concernId, studentName, onClose, onSent, activeVisit: activeProp, onOpenVisits }) => {
+  const [active, setActive] = useState(activeProp ?? null);
   const [reason, setReason] = useState<VisitReason>('talk');
   const [other, setOther] = useState('');
   const [lang, setLang] = useState<VisitLang>('tl');
@@ -40,7 +45,12 @@ export const VisitRequestWindow: React.FC<{
   }, [suggestions, pick]);
   const dayTimes = useMemo(() => (taken && selectedDate && isOfficeDay(selectedDate) ? freeTimesOn(taken, selectedDate) : []), [taken, selectedDate]);
 
-  const canSend = !!pick && (reason !== 'other' || other.trim().length >= 3) && !sending;
+  const canSend = !!pick && (reason !== 'other' || other.trim().length >= 3) && !sending && !active;
+  const activeText = active
+    ? isTl
+      ? `May bukas pang request para sa ${whenText(active.date, active.timeSlot, 'tl')} (${active.status === 'confirmed' ? 'pupunta ang estudyante' : 'hinihintay pa ang sagot'}). Markahan muna iyon sa Student visits bago magpadala ng bago.`
+      : `This report already has an open request for ${whenText(active.date, active.timeSlot, 'en')} (${active.status === 'confirmed' ? 'the student will come' : 'waiting for the answer'}). Mark it in Student visits first, then send a new one.`
+    : null;
   const preview = pick ? requestMessage({ studentName, date: pick.date, timeSlot: pick.timeSlot, reasonKey: reason, reasonText: other, lang }) : '';
 
   const send = async () => {
@@ -50,6 +60,10 @@ export const VisitRequestWindow: React.FC<{
     const r = await createVisit({ concernId, reasonKey: reason, reasonText: other.trim(), lang, date: pick.date, timeSlot: pick.timeSlot });
     setSending(false);
     if (r.ok && r.visit) return onSent(r.visit);
+    if (r.error === 'already_active' && r.active) {
+      setActive(r.active);
+      return;
+    }
     const msg: Record<string, [string, string]> = {
       taken: ['May kumuha na ng oras na ito. Pumili ng iba (na-update na ang listahan).', 'Someone just took this time. Pick another one (the list was updated).'],
       already_active: ['May bukas pang request para sa report na ito. Tingnan ito sa Student visits.', 'This report already has an open request. See it in Student visits.'],
@@ -177,6 +191,16 @@ export const VisitRequestWindow: React.FC<{
             <p className="mt-1.5 text-[14px] leading-relaxed text-[#1D1D1F] dark:text-white">{preview || (isTl ? 'Pumili ng oras para makita ang mensahe.' : 'Pick a time to see the message.')}</p>
           </div>
 
+          {activeText && (
+            <div role="alert" data-visit-active className="rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[13px] font-semibold text-amber-900 dark:text-amber-200 flex-1 min-w-[240px]">{activeText}</p>
+              {onOpenVisits && (
+                <button type="button" onClick={onOpenVisits} className="px-4 h-9 rounded-xl text-[13px] font-semibold bg-white dark:bg-[#2C2C2E] border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-100 hover:bg-amber-100/60">
+                  {isTl ? 'Buksan sa Student visits' : 'Open Student visits'}
+                </button>
+              )}
+            </div>
+          )}
           {error && <p role="alert" className="text-[13px] font-semibold text-[#D70015] dark:text-[#FF6961]">{error}</p>}
         </div>
 

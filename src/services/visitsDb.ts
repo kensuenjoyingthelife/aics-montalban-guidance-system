@@ -70,11 +70,13 @@ export async function fetchVisits(): Promise<VisitRow[] | null> {
 }
 
 export async function createVisit(o: { concernId: number; reasonKey: VisitReason; reasonText: string; lang: VisitLang; date: string; timeSlot: string }) {
-  const r = await rpc<{ ok: boolean; error?: string; visit?: Record<string, unknown> }>('visit_create', {
+  const r = await rpc<{ ok: boolean; error?: string; visit?: Record<string, unknown>; visit_date?: string; time_slot?: string; status?: string }>('visit_create', {
     p_concern: o.concernId, p_reason_key: o.reasonKey, p_reason_text: o.reasonText, p_lang: o.lang, p_date: o.date, p_slot: o.timeSlot,
   });
   if (!r) return { ok: false, error: 'offline' } as const;
-  return { ok: r.ok, error: r.error, visit: r.visit ? toVisit(r.visit) : undefined };
+  // already_active: the request that is still open (date / time / status) so the screen can say which one
+  const active = r.error === 'already_active' && r.visit_date ? { date: String(r.visit_date), timeSlot: String(r.time_slot || ''), status: String(r.status || 'waiting') } : undefined;
+  return { ok: r.ok, error: r.error, visit: r.visit ? toVisit(r.visit) : undefined, active };
 }
 
 /** attended | missed | cancelled | closed */
