@@ -438,6 +438,73 @@ export const ParentsHub: React.FC<ParentsHubProps> = ({
     return isTl ? `${d} araw na ang nakalipas` : `${d} day${d === 1 ? '' : 's'} ago`;
   };
 
+  // conference time + 1 hour has passed and nobody marked it yet: ask 'Did the parent come?' (never auto no-show)
+  const startAt = (a: ParentAppointmentItem) => {
+    const t = parseISO(a.date);
+    t.setMinutes(slotStart(a.timeSlot) % (24 * 60));
+    return t.getTime();
+  };
+  const hasTime = (a: ParentAppointmentItem) => slotStart(a.timeSlot) < 24 * 60;
+  const needsAnswer = appointments
+    .filter((a) => a.status === 'Scheduled' && isOpenCase(a.caseId) && hasTime(a) && nowTick >= startAt(a) + 60 * 60_000)
+    .sort(byDateTime);
+  const needsAnswerIds = new Set(needsAnswer.map((a) => a.id));
+  /** live label for a conference happening now: 'Waiting for parent · 25 min left' / 'Starts in 40 min' */
+  const liveLabel = (a: ParentAppointmentItem): string | null => {
+    if (a.status !== 'Scheduled' || !hasTime(a) || a.date !== today) return null;
+    const diff = Math.round((startAt(a) - nowTick) / 60000);
+    if (diff > 0 && diff <= 120) return isTl ? `Magsisimula sa ${diff} minuto` : `Starts in ${diff} min`;
+    if (diff <= 0 && diff > -60) return isTl ? `Hinihintay ang magulang · ${60 + diff} minuto pa` : `Waiting for parent · ${60 + diff} min left`;
+    return null;
+  };
+
+  /** Conference time + 1 hour passed, not marked: one card, two clear answers. */
+  const answerCard = (a: ParentAppointmentItem) => {
+    const d = parseISO(a.date);
+    const loc = isTl ? 'fil-PH' : 'en-US';
+    const start = a.timeSlot.split('–')[0].trim().replace(/^0/, '');
+    return (
+      <article key={a.id} data-apt={a.id} data-needs-answer className="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#38383A] shadow-[0_1px_2px_rgb(0_0_0/0.04)] p-3.5 flex flex-wrap items-center gap-4">
+        <div className="w-[58px] shrink-0 rounded-xl overflow-hidden border border-[#E5E5EA] dark:border-[#38383A] text-center" aria-label={new Intl.DateTimeFormat(loc, { weekday: 'long', month: 'long', day: 'numeric' }).format(d)}>
+          <p className="py-0.5 text-[10.5px] font-bold uppercase tracking-wide bg-[#F5F5F7] dark:bg-white/[0.06] text-amber-700 dark:text-amber-300">{new Intl.DateTimeFormat(loc, { weekday: 'short' }).format(d)}</p>
+          <p className="pt-1 text-[22px] leading-none font-extrabold tabular-nums text-[#1D1D1F] dark:text-white">{d.getDate()}</p>
+          <p className="pb-1.5 text-[10.5px] font-semibold text-[#6E6E73] dark:text-[#A1A1A6]">{new Intl.DateTimeFormat(loc, { month: 'short' }).format(d)}</p>
+        </div>
+        <div className="min-w-[220px] flex-1">
+          <p className="text-[15px] font-extrabold text-[#1D1D1F] dark:text-white leading-snug">
+            {isTl ? `Dumating ba si ${a.parentName}?` : `Did ${a.parentName} come?`}
+          </p>
+          <p className="text-[12.5px] text-[#6E6E73] dark:text-[#A1A1A6]">
+            {isTl ? 'Magulang ni' : 'Parent of'} <span className="font-semibold text-[#3A3A3C] dark:text-[#D1D1D6]">{a.studentName}</span> · {a.gradeSection}
+          </p>
+          <p className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-amber-800 dark:text-amber-300">
+            <Clock className="w-3.5 h-3.5" aria-hidden />
+            {isTl ? `Conference noong ${start}` : `Conference was at ${start}`}
+            <span className="font-medium text-[#6E6E73] dark:text-[#A1A1A6]">· {agoText(a.date, a.timeSlot)}</span>
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 ml-auto">
+          <button
+            type="button"
+            onClick={() => { setNoShowReason(NO_SHOW_REASONS[0]); setNoShowFor(a); }}
+            className={`${btn} bg-white dark:bg-transparent border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 active:scale-[0.97] transition-transform inline-flex items-center gap-1.5`}
+          >
+            <X className="w-3.5 h-3.5" aria-hidden />
+            {isTl ? 'Hindi dumalo' : 'Did not attend'}
+          </button>
+          <button
+            type="button"
+            onClick={() => markAttended(a)}
+            className={`${btn} bg-emerald-600 hover:bg-emerald-700 text-white active:scale-[0.97] transition-transform inline-flex items-center gap-1.5`}
+          >
+            <CheckCircle className="w-3.5 h-3.5" aria-hidden />
+            {isTl ? 'Dumalo' : 'Attended'}
+          </button>
+        </div>
+      </article>
+    );
+  };
+
   /** A missed conference that still needs a new date: its own card (date tile · who · live time · one main action). */
   const missedCard = (a: ParentAppointmentItem) => {
     const d = parseISO(a.date);
@@ -526,6 +593,7 @@ export const ParentsHub: React.FC<ParentsHubProps> = ({
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               {statusPill(a)}
+              {liveLabel(a) && pill(liveLabel(a)!, 'bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 tabular-nums')}
               {cameLater && pill(isTl ? 'Dumalo rin pagkatapos' : 'Parent came later', 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300')}
               {a.status === 'Scheduled' &&
                 (a.noticeReceived
@@ -795,6 +863,22 @@ export const ParentsHub: React.FC<ParentsHubProps> = ({
           <div className="p-4 sm:p-5 space-y-4 bg-[#F5F5F7] dark:bg-[#1C1C1E]">
             {calView === 'list' && (
               <>
+                {needsAnswer.length > 0 && (
+                  <section className="space-y-2.5" aria-label={isTl ? 'Dumating ba ang magulang?' : 'Did the parent come?'}>
+                    <div>
+                      <h3 className="flex items-center gap-2 text-[15px] font-extrabold text-[#1D1D1F] dark:text-white">
+                        <span className="w-2 h-2 rounded-full bg-amber-500" aria-hidden />
+                        {isTl ? 'Dumating ba ang magulang?' : 'Did the parent come?'}
+                        <span className="px-2 py-0.5 rounded-full text-[11.5px] font-bold tabular-nums bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">{needsAnswer.length}</span>
+                      </h3>
+                      <p className="text-[12.5px] text-[#6E6E73] dark:text-[#A1A1A6]">
+                        {isTl ? 'Lumagpas na ng 1 oras ang oras ng conference. Piliin kung dumalo o hindi para tama ang record.' : 'More than 1 hour has passed since the conference time. Pick what happened so the record is right.'}
+                      </p>
+                    </div>
+                    <div className="space-y-2">{needsAnswer.map((a) => answerCard(a))}</div>
+                  </section>
+                )}
+
                 {unresolvedNoShows.length > 0 && (
                   <section className="space-y-2.5" aria-label={isTl ? 'Kailangan ng bagong araw' : 'Needs a new date'}>
                     <div className="flex items-end justify-between gap-3">
@@ -823,12 +907,12 @@ export const ParentsHub: React.FC<ParentsHubProps> = ({
                     )}
                   </div>
                 )}
-                {[...new Set(upcoming.filter((a) => a.status === 'Scheduled').map((a) => a.date))].map((d) => (
+                {[...new Set(upcoming.filter((a) => a.status === 'Scheduled' && !needsAnswerIds.has(a.id)).map((a) => a.date))].map((d) => (
                   <div key={d} className="space-y-2">
                     <p className="text-[11px] font-extrabold tracking-[0.08em] uppercase text-[#6E6E73] dark:text-[#A1A1A6]">
-                      {dayTitle(d)} · {upcoming.filter((a) => a.status === 'Scheduled' && a.date === d).length}
+                      {dayTitle(d)} · {upcoming.filter((a) => a.status === 'Scheduled' && a.date === d && !needsAnswerIds.has(a.id)).length}
                     </p>
-                    {upcoming.filter((a) => a.status === 'Scheduled' && a.date === d).map((a) => confRow(a))}
+                    {upcoming.filter((a) => a.status === 'Scheduled' && a.date === d && !needsAnswerIds.has(a.id)).map((a) => confRow(a))}
                   </div>
                 ))}
                 {pastConfs.length > 0 && (
