@@ -7,6 +7,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useConfirmChange } from '../components/ui/ConfirmChange';
 import { soundFX } from '../services/soundEngine';
 import { useAppConfig } from '../services/appConfig';
+import { maxSummons } from '../services/summonsLadder';
 import { Phone, PhoneCall, RefreshCw, CheckCircle, Clock, AlertTriangle, Calendar, MessageSquare, ChevronDown, ChevronRight, UserCheck, X, Edit2, Check, User, Mail } from 'lucide-react';
 import type { ToastNextAction } from './DashboardPage';
 import {
@@ -420,6 +421,84 @@ export const ParentsHub: React.FC<ParentsHubProps> = ({
   const btn = 'px-3.5 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap';
   const subtleBtn = `${btn} saas-card-subtle hover:border-[#007AFF] text-[#1D1D1F] dark:text-white`;
 
+  // live clock for 'missed ... ago' (updates every minute)
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNowTick(Date.now()), 60_000);
+    return () => window.clearInterval(t);
+  }, []);
+  const agoText = (date: string, timeSlot: string) => {
+    const at = parseISO(date);
+    at.setMinutes(slotStart(timeSlot) % (24 * 60));
+    const min = Math.max(0, Math.round((nowTick - at.getTime()) / 60000));
+    if (min < 60) return isTl ? `${min} minuto na ang nakalipas` : `${min} min ago`;
+    const h = Math.floor(min / 60);
+    if (h < 24) return isTl ? `${h} oras na ang nakalipas` : `${h} hour${h === 1 ? '' : 's'} ago`;
+    const d = Math.floor(h / 24);
+    return isTl ? `${d} araw na ang nakalipas` : `${d} day${d === 1 ? '' : 's'} ago`;
+  };
+
+  /** A missed conference that still needs a new date: its own card (date tile · who · live time · one main action). */
+  const missedCard = (a: ParentAppointmentItem) => {
+    const d = parseISO(a.date);
+    const loc = isTl ? 'fil-PH' : 'en-US';
+    const max = maxSummons();
+    const missed = Math.min(noShowsByCase.get(a.caseId) ?? 1, max);
+    const start = a.timeSlot.split('–')[0].trim().replace(/^0/, '');
+    return (
+      <article key={a.id} data-apt={a.id} className="group rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#38383A] shadow-[0_1px_2px_rgb(0_0_0/0.04)] p-3.5 flex flex-wrap items-center gap-4">
+        <div className="w-[58px] shrink-0 rounded-xl overflow-hidden border border-[#E5E5EA] dark:border-[#38383A] text-center" aria-label={new Intl.DateTimeFormat(loc, { weekday: 'long', month: 'long', day: 'numeric' }).format(d)}>
+          <p className="py-0.5 text-[10.5px] font-bold uppercase tracking-wide bg-[#F5F5F7] dark:bg-white/[0.06] text-rose-700 dark:text-rose-300">{new Intl.DateTimeFormat(loc, { weekday: 'short' }).format(d)}</p>
+          <p className="pt-1 text-[22px] leading-none font-extrabold tabular-nums text-[#1D1D1F] dark:text-white">{d.getDate()}</p>
+          <p className="pb-1.5 text-[10.5px] font-semibold text-[#6E6E73] dark:text-[#A1A1A6]">{new Intl.DateTimeFormat(loc, { month: 'short' }).format(d)}</p>
+        </div>
+        <div className="min-w-[220px] flex-1">
+          <p className="text-[15px] font-extrabold text-[#1D1D1F] dark:text-white leading-snug">{a.parentName}</p>
+          <p className="text-[12.5px] text-[#6E6E73] dark:text-[#A1A1A6]">
+            {isTl ? 'Magulang ni' : 'Parent of'} <span className="font-semibold text-[#3A3A3C] dark:text-[#D1D1D6]">{a.studentName}</span> · {a.gradeSection}
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-rose-700 dark:text-rose-300">
+              <Clock className="w-3.5 h-3.5" aria-hidden />
+              {isTl ? `Hindi dumalo sa ${start}` : `Missed ${start}`}
+              <span className="font-medium text-[#6E6E73] dark:text-[#A1A1A6]">· {agoText(a.date, a.timeSlot)}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[#6E6E73] dark:text-[#A1A1A6]" title={isTl ? 'Ilang patawag na ang hindi napuntahan' : 'Summons missed so far'}>
+              <span className="inline-flex gap-1" aria-hidden>
+                {Array.from({ length: max }, (_, i) => (
+                  <span key={i} className={`w-2 h-2 rounded-full ${i < missed ? 'bg-rose-500' : 'bg-[#D1D1D6] dark:bg-[#48484A]'}`} />
+                ))}
+              </span>
+              {isTl ? `Patawag ${missed} sa ${max}` : `Summons ${missed} of ${max}`}
+            </span>
+            {a.noShowReason && <span className="text-[#6E6E73] dark:text-[#A1A1A6]">{a.noShowReason}</span>}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 ml-auto">
+          <button
+            type="button"
+            onClick={() => setContactFor({ caseCode: a.caseId, apt: a })}
+            className={`${subtleBtn} active:scale-[0.97] transition-transform inline-flex items-center gap-1.5`}
+          >
+            <Phone className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#409CFF]" aria-hidden />
+            {isTl ? 'Tawagan' : 'Call parent'}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (onOpenCaseDueProcess && a.caseId) onOpenCaseDueProcess(a.caseId);
+              else setSchedule({ mode: 'reschedule', caseCode: a.caseId, from: a });
+            }}
+            className={`${btn} bg-[#007AFF] hover:bg-[#0062CC] text-white active:scale-[0.97] transition-transform inline-flex items-center gap-1.5`}
+          >
+            <Calendar className="w-3.5 h-3.5" aria-hidden />
+            {isTl ? 'Pumili ng bagong araw' : 'Pick a new date'}
+          </button>
+        </div>
+      </article>
+    );
+  };
+
   const confRow = (a: ParentAppointmentItem, showActionsIn = true) => {
     // a missed conference the parent made up for later (same case, marked Attended on that day or after): nothing left to do
     const cameLater = a.status === 'Did Not Attend' && appointments.some((x) => x.caseId === a.caseId && x.id !== a.id && x.status === 'Attended' && x.date >= a.date);
@@ -717,19 +796,21 @@ export const ParentsHub: React.FC<ParentsHubProps> = ({
             {calView === 'list' && (
               <>
                 {unresolvedNoShows.length > 0 && (
-                  <div className="rounded-xl border border-rose-300 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-3 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400" />
-                        <span className="text-xs font-extrabold uppercase tracking-wider text-rose-800 dark:text-rose-300">
-                          {isTl ? 'Kailangang Ilipat / Reschedule' : 'Needs Reschedule'} · {unresolvedNoShows.length}
-                        </span>
+                  <section className="space-y-2.5" aria-label={isTl ? 'Kailangan ng bagong araw' : 'Needs a new date'}>
+                    <div className="flex items-end justify-between gap-3">
+                      <div>
+                        <h3 className="flex items-center gap-2 text-[15px] font-extrabold text-[#1D1D1F] dark:text-white">
+                          <span className="w-2 h-2 rounded-full bg-rose-500" aria-hidden />
+                          {isTl ? 'Kailangan ng bagong araw' : 'Needs a new date'}
+                          <span className="px-2 py-0.5 rounded-full text-[11.5px] font-bold tabular-nums bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">{unresolvedNoShows.length}</span>
+                        </h3>
+                        <p className="text-[12.5px] text-[#6E6E73] dark:text-[#A1A1A6]">
+                          {isTl ? 'Hindi dumalo ang magulang. Pumili ng bagong araw o tawagan muna sila.' : 'The parent did not come. Pick a new date, or call them first.'}
+                        </p>
                       </div>
                     </div>
-                    <div className="space-y-2">
-                      {unresolvedNoShows.map((a) => confRow(a))}
-                    </div>
-                  </div>
+                    <div className="space-y-2">{unresolvedNoShows.map((a) => missedCard(a))}</div>
+                  </section>
                 )}
 
                 {upcoming.filter((a) => a.status === 'Scheduled').length === 0 && unresolvedNoShows.length === 0 && (
