@@ -6,7 +6,7 @@
 import { App } from '@capacitor/app';
 import { isCapacitorNativeApp } from './devicePerformance';
 
-const VERSION_URL = 'https://aicskalangba.vercel.app/app-version.json';
+const VERSION_URL = 'https://aics-montalban-report.vercel.app/app-version.json';
 
 export interface AppUpdateInfo {
   versionName: string;
@@ -28,7 +28,7 @@ export async function checkForAppUpdate(): Promise<AppUpdateInfo | null> {
     return {
       versionName: String(latest.versionName || ''),
       notes: String(latest.notes || ''),
-      apkUrl: String(latest.apkUrl || 'https://aicskalangba.vercel.app/aics-kalang-ba.apk'),
+      apkUrl: String(latest.apkUrl || 'https://aics-montalban-report.vercel.app/aics-kalang-ba.apk'),
     };
   } catch {
     return null; // offline or no native bridge: show nothing

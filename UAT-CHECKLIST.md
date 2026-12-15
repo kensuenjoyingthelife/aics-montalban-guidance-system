@@ -13,7 +13,7 @@ Sa bawat gawain, isulat:
 
 ---
 
-## A. Bilang estudyante (phone app o https://aicskalangba.vercel.app)
+## A. Bilang estudyante (phone app o https://aics-montalban-report.vercel.app)
 
 | # | Gawain | Nagawa? | Oras | Saan nalito? |
 |---|---|---|---|---|

@@ -883,7 +883,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                         <div className="rounded-xl bg-white dark:bg-[#0B1325] border border-black/[0.08] dark:border-white/[0.1] p-3.5 space-y-3 shadow-xs">
                           <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#F5F5F7] dark:bg-white/[0.06] border border-black/[0.06] dark:border-white/[0.08]">
                             <span className="font-mono text-[11px] text-[#6E6E73] dark:text-[#98989D] truncate">
-                              aicskalangba.vercel.app
+                              aics-montalban-report.vercel.app
                             </span>
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#0071E3] text-white text-[10px] font-bold shrink-0">
                               <Download className="w-3 h-3" />
@@ -978,7 +978,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                           </div>
                           {/* Browser bar */}
                           <div className="mx-3 mb-3 px-3 py-1.5 rounded-full bg-white dark:bg-[#162035] border border-black/[0.06] dark:border-white/[0.08] text-[10px] text-[#6E6E73] dark:text-[#98989D] truncate text-center">
-                            aicskalangba.vercel.app
+                            aics-montalban-report.vercel.app
                           </div>
                           {/* Step 1: Download Pill */}
                           <div className="px-3.5 pb-3 space-y-2.5">
@@ -1100,7 +1100,7 @@ export const PortalLandingPage: React.FC<PortalLandingPageProps> = ({ onOpenPort
                           </div>
                           {/* Safari URL pill */}
                           <div className="mx-3 mb-2.5 px-3 py-1.5 rounded-full bg-white dark:bg-[#162035] border border-black/[0.06] dark:border-white/[0.08] text-[10px] text-[#6E6E73] dark:text-[#98989D] truncate text-center">
-                            aicskalangba.vercel.app
+                            aics-montalban-report.vercel.app
                           </div>
 
                           {/* iOS Share Sheet Card */}
