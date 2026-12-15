@@ -31,7 +31,7 @@ import type { ToastNextAction } from './DashboardPage';
 import { NarrativeBox } from '../components/cases/NarrativeBox';
 import { StudentPickList, SelectedChips } from '../components/cases/StudentPickList';
 import type { ParentAppointmentItem } from '../data/dashboardMockData';
-import { todayISO, byDateTime, sanctionEndingSoon } from '../services/scheduling';
+import { todayISO, byDateTime, sanctionEndingSoon, noShowTooEarly } from '../services/scheduling';
 import { computeImportFindings, countRowsNeedingFix } from '../services/importFindings';
 import {
   buildTemplateCsv,
@@ -1567,6 +1567,14 @@ export const Stage3CasesHub: React.FC<Stage3CasesHubProps> = ({
     let db: Record<string, unknown> = {};
     let local: Partial<DisciplineCaseRecord> = {};
     let msg = '';
+    // 'Did not attend' only 1 hour after the conference time
+    if (a.kind === 'conference_outcome' && a.conferenceStatus === 'No-Show') {
+      const apt = appointments
+        .filter((x) => x.caseId === c.caseCode && x.status === 'Scheduled')
+        .sort((x, y) => (y.date + y.timeSlot).localeCompare(x.date + x.timeSlot))[0];
+      const early = apt ? noShowTooEarly(apt.date, apt.timeSlot, isTl) : null;
+      if (early) return onTriggerToast(early);
+    }
     if (a.kind === 'absent') {
       // nothing changes in the case; only the attempt goes to the audit trail
       void insertActivityLogInDb({

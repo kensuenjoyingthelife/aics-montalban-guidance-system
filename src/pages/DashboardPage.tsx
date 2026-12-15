@@ -51,7 +51,7 @@ import { fetchReferrals } from '../services/referralsDb';
 import { buildQueue, ReferralRow } from '../services/referralRules';
 import { loadAppConfig, useAppConfig } from '../services/appConfig';
 import { sendParentMessage, isSmsConfigured, buildConferenceSms, whenShort } from '../services/parentComms';
-import { todayISO, addDays, byDateTime, isOfficeDay, sanctionEndingSoon, calculateSanctionCountdown } from '../services/scheduling';
+import { todayISO, addDays, byDateTime, isOfficeDay, sanctionEndingSoon, calculateSanctionCountdown, noShowTooEarly } from '../services/scheduling';
 import { isStaleReminderTask } from '../services/followUpRules';
 import { smsInfo } from '../services/smsText';
 import { TEXT_SIZES, TextSize, getTextSize, setTextSize, TEXT_SIZE_EVENT } from '../services/textSize';
@@ -1074,6 +1074,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const handleConfirmNoShow = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!noShowTarget) return;
+    const early = noShowTooEarly(noShowTarget.date, noShowTarget.timeSlot, isTl);
+    if (early) {
+      triggerToast(early);
+      return;
+    }
     if (!noShowReason) {
       triggerToast(isTl ? '⚠️ Piliin muna ang dahilan.' : '⚠️ Pick a reason first.');
       return;

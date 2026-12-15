@@ -44,6 +44,7 @@ import {
   DAY_KEYS,
   OFFICE_DAYS,
   officeHoursText,
+  noShowTooEarly,
 } from '../services/scheduling';
 import { buildConferenceSms, findSensitiveWords, sendParentMessage, dateTl, smsDate, Channel } from '../services/parentComms';
 import { smsInfo } from '../services/smsText';
@@ -468,7 +469,7 @@ export const ParentsHub: React.FC<ParentsHubProps> = ({
                   <CheckCircle className="w-3.5 h-3.5" />
                   {isTl ? 'Dumalo' : 'Attended'}
                 </button>
-                <button type="button" onClick={() => { setNoShowReason(NO_SHOW_REASONS[0]); setNoShowFor(a); }} className={`${btn} bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 active:scale-[0.97] transition-transform inline-flex items-center gap-1.5`}>
+                <button type="button" onClick={() => { const early = noShowTooEarly(a.date, a.timeSlot, isTl); if (early) { onTriggerToast(early); return; } setNoShowReason(NO_SHOW_REASONS[0]); setNoShowFor(a); }} title={noShowTooEarly(a.date, a.timeSlot, isTl) ?? undefined} aria-disabled={noShowTooEarly(a.date, a.timeSlot, isTl) ? true : undefined} className={`${btn} bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 active:scale-[0.97] transition-transform inline-flex items-center gap-1.5`}>
                   <AlertTriangle className="w-3.5 h-3.5" />
                   {isTl ? 'Hindi dumalo' : 'Did not attend'}
                 </button>

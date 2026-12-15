@@ -255,3 +255,19 @@ export function calculateSanctionCountdown(c: {
   };
 }
 
+
+/** "Did not attend" can be marked only 1 hour after the start time (the parent may still be on the way). */
+export const NO_SHOW_GRACE_MINUTES = 60;
+/** null = may be marked now; otherwise a plain message saying when it opens. Unknown times (walk-ins) are allowed. */
+export function noShowTooEarly(date: string, timeSlot: string, tl: boolean): string | null {
+  const start = slotStart(timeSlot);
+  if (!date || start >= 24 * 60) return null;
+  const opens = parseISO(date);
+  opens.setMinutes(start + NO_SHOW_GRACE_MINUTES);
+  if (Date.now() >= opens.getTime()) return null;
+  const time = new Intl.DateTimeFormat(tl ? 'fil-PH' : 'en-US', { hour: 'numeric', minute: '2-digit' }).format(opens);
+  const day = date === todayISO() ? (tl ? 'ngayong araw' : 'today') : new Intl.DateTimeFormat(tl ? 'fil-PH' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' }).format(opens);
+  return tl
+    ? `Hindi pa pwedeng markahan na "Hindi dumalo". Pwede na mula ${time} ${day} (1 oras pagkatapos ng oras ng conference).`
+    : `Too early to mark "Did not attend". You can mark it from ${time} ${day} (1 hour after the conference time).`;
+}
