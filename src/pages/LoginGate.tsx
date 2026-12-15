@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Check, Timer, FileLock2, History } from 'lucide-react';
 import { checkPinOnServer, startStaffLogin, verifyStaffCode } from '../services/staffAuth';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useLanguage, LocaleSwitchPill } from '../context/LanguageContext';
@@ -71,6 +71,24 @@ interface LoginGateProps {
 /** privacy: only the first 4 characters of the email are shown, the rest are * */
 const maskEmail = (e: string) => e.slice(0, 4) + '*'.repeat(Math.max(0, e.length - 4));
 
+/** last successful sign-in on THIS PC, per staff email (kept only on this computer; no database needed) */
+const LAST_SIGNIN_KEY = 'aics_last_signin_v1';
+function swapLastSignIn(email: string): number | null {
+  try {
+    const all = JSON.parse(localStorage.getItem(LAST_SIGNIN_KEY) || '{}') as Record<string, number>;
+    const key = email.trim().toLowerCase();
+    const prev = typeof all[key] === 'number' ? all[key] : null;
+    all[key] = Date.now();
+    localStorage.setItem(LAST_SIGNIN_KEY, JSON.stringify(all));
+    return prev;
+  } catch {
+    return null;
+  }
+}
+/** "1 hour", "30 minutes", "2 oras" */
+const formatIdle = (min: number, tl: boolean) =>
+  min % 60 === 0 ? `${min / 60} ${tl ? 'oras' : min === 60 ? 'hour' : 'hours'}` : `${min} ${tl ? 'minuto' : 'minutes'}`;
+
 export const LoginGate: React.FC<LoginGateProps> = ({
   onEnterDashboard,
 }) => {
@@ -132,6 +150,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({
 
   // Step 4: Verified Session
   const [verifiedStaff, setVerifiedStaff] = useState<StaffDirectoryAccount | null>(null);
+  const [prevSignIn, setPrevSignIn] = useState<number | null>(null);
 
   // Countdown timer for OTP
   useEffect(() => {
@@ -357,6 +376,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({
         department: 'Guidance & Counseling Office · Montalban',
         badgeCode: 'AICS-GA-001',
       };
+      setPrevSignIn(swapLastSignIn(staff.email));
       setVerifiedStaff(staff);
       setStep('verified');
     } else {
@@ -937,31 +957,51 @@ export const LoginGate: React.FC<LoginGateProps> = ({
                       animate={{ opacity: 1, scale: 1 }}
                       className="w-full flex flex-col justify-between h-full pt-2 text-center"
                     >
-                      <div className="flex justify-center">
-                        <div className="inline-flex items-center gap-2 px-5 py-1.5 rounded-full bg-emerald-100 dark:bg-emerald-500/25 border border-emerald-300 dark:border-emerald-400/50 text-emerald-800 dark:text-white text-xs sm:text-[13px] font-extrabold">
-                          <span>✓</span>
-                          <span>{isTl ? 'Pumasa sa lahat ng security check' : 'All security checks passed'}</span>
+                      {/* the security steps this sign-in went through (no secrets shown) */}
+                      <div className="p-4 rounded-2xl aics-card-tile text-left">
+                        <p className="text-[13px] font-extrabold text-[#0B1F4D] dark:text-white mb-2.5">
+                          {isTl ? 'Dinaanan mo ang 3 security steps bago makapasok' : 'You passed 3 security steps to get in'}
+                        </p>
+                        <ol aria-label={isTl ? 'Mga security step' : 'Security steps'}>
+                          {([
+                            ['6-digit PIN', isTl ? 'Sa server mismo chine-check. Naka-lock pag maraming mali.' : 'Checked on the server. Locks after too many wrong tries.'],
+                            ['6-character email code', isTl ? 'Ipinadala sa email ng office.' : 'Sent to the office email.'],
+                            ['Secure session', isTl ? 'Staff account lang ang makakabasa ng records.' : 'Only a staff account can read the records.'],
+                          ] as const).map(([a, b], i, arr) => (
+                            <li key={i} className="flex gap-2.5">
+                              <span className="flex flex-col items-center shrink-0">
+                                <span className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center" title={isTl ? 'Tapos na' : 'Done'}>
+                                  <Check size={14} strokeWidth={3} aria-hidden />
+                                </span>
+                                {i < arr.length - 1 && <span className="w-px flex-1 min-h-[8px] bg-emerald-600/40" aria-hidden />}
+                              </span>
+                              <span className="min-w-0 pb-2">
+                                <span className="block text-[13px] font-bold text-[#0B1F4D] dark:text-white">{i + 1}. {a}</span>
+                                <span className="block text-[12px] leading-snug text-[#3B5284] dark:text-[#B8D0FA]">{b}</span>
+                              </span>
+                            </li>
+                          ))}
+                        </ol>
+                        <div className="mt-1 pt-2.5 border-t border-[#1E469B]/15 dark:border-white/15 space-y-1.5">
+                          <p className="text-[12px] font-extrabold text-[#0B1F4D] dark:text-white">{isTl ? 'Habang naka-sign in:' : 'While signed in:'}</p>
+                          <p className="flex items-center gap-2 text-[12px] text-[#3B5284] dark:text-[#B8D0FA]">
+                            <Timer size={14} className="shrink-0" aria-hidden />
+                            {isTl
+                              ? `Auto sign-out pag ${formatIdle(Number(getAppConfig().security.autoSignOutMinutes) || 60, true)} walang galaw`
+                              : `Auto sign-out after ${formatIdle(Number(getAppConfig().security.autoSignOutMinutes) || 60, false)} with no activity`}
+                          </p>
+                          <p className="flex items-center gap-2 text-[12px] text-[#3B5284] dark:text-[#B8D0FA]">
+                            <FileLock2 size={14} className="shrink-0" aria-hidden />
+                            {isTl ? 'Lahat ng ginagawa, naka-record sa Audit Trail (hindi nae-edit)' : 'Every action is recorded in the Audit Trail (cannot be edited)'}
+                          </p>
+                          <p className="flex items-center gap-2 text-[12px] text-[#3B5284] dark:text-[#B8D0FA]" data-last-signin>
+                            <History size={14} className="shrink-0" aria-hidden />
+                            {prevSignIn
+                              ? `${isTl ? 'Huling sign-in sa PC na ito' : 'Last sign-in on this PC'}: ${new Date(prevSignIn).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}`
+                              : isTl ? 'Unang sign-in mo sa PC na ito.' : 'Your first sign-in on this PC.'}
+                          </p>
                         </div>
                       </div>
-
-                      {/* the security steps this sign-in went through (no secrets, email partly hidden) */}
-                      <ol className="p-4 rounded-2xl aics-card-tile text-left space-y-2.5" aria-label={isTl ? 'Mga security check' : 'Security checks'}>
-                        {([
-                          [isTl ? '6-digit na PIN' : '6-digit PIN', isTl ? 'Sinuri sa server. May lockout kapag maraming mali.' : 'Checked on the server. Locks after too many wrong tries.'],
-                          [isTl ? '6-character na code sa email' : '6-character email code', `${isTl ? 'Ipinadala sa' : 'Sent to'} ${maskEmail(verifiedStaff.email)}`],
-                          [isTl ? 'Secure na session' : 'Secure session', isTl ? 'Ang staff account lang ang makakabasa ng mga record.' : 'Only a staff account can read the records.'],
-                          [isTl ? 'Auto sign-out' : 'Auto sign-out', isTl ? 'Magsa-sign out kapag 15 minutong walang galaw.' : 'Signs out after 15 minutes with no activity.'],
-                          [isTl ? 'Naitala sa Audit Trail' : 'Recorded in the Audit Trail', isTl ? 'Hindi mababago ang talaan ng bawat ginawa.' : 'Every action is logged and cannot be edited.'],
-                        ] as const).map(([a, b], i) => (
-                          <li key={i} className="flex items-start gap-2.5">
-                            <span className="mt-0.5 w-5 h-5 rounded-full bg-emerald-500 text-white text-[11px] font-black flex items-center justify-center shrink-0" aria-hidden>✓</span>
-                            <span className="min-w-0">
-                              <span className="block text-[13px] font-bold text-[#0B1F4D] dark:text-white">{a}</span>
-                              <span className="block text-[12px] text-[#3B5284] dark:text-[#B8D0FA] truncate">{b}</span>
-                            </span>
-                          </li>
-                        ))}
-                      </ol>
 
                       <button
                         type="button"

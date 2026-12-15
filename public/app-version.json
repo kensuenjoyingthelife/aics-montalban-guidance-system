@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4",
+  "versionCode": 6,
+  "versionName": "1.5",
   "apkUrl": "https://aics-montalban-report.vercel.app/aics-kalang-ba.apk",
-  "notes": "Naayos ang pagpapadala ng litrato sa chat, ang sagot sa pagpunta sa office ay lumalabas na sa chat, at hindi na natatakpan ang oras at baterya sa taas ng phone."
+  "notes": "Bagong address ng portal (aics-montalban-report) at mga ayos sa chat."
 }

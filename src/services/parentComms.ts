@@ -130,7 +130,9 @@ export async function sendParentMessage(p: {
   }
 
   result.anyDelivered = !!(result.sms?.ok || result.email?.ok);
-  result.smsFailed = wantSms && !result.sms?.ok;
+  // QR Code mode with the QR pop-up shown = staff texts from the office phone, not a failure.
+  // Automatic sends (no pop-up) still count as not sent, so the 'call the parent' task appears.
+  result.smsFailed = wantSms && !result.sms?.ok && !(result.sms?.code === 'qr_mode' && showFlow);
 
   const smsWord = (tl: boolean) =>
     !wantSms
@@ -165,8 +167,9 @@ export async function sendParentMessage(p: {
       phone: p.phone,
       email: '',
       channel: 'sms',
-      deliveryStatus: result.sms?.ok ? 'Sent' : result.sms?.code === 'not_configured' ? 'Not sent' : 'Failed',
-      error: result.sms?.ok ? undefined : result.sms?.error,
+      deliveryStatus: result.sms?.ok ? 'Sent' : result.sms?.code === 'not_configured' || result.sms?.code === 'qr_mode' ? 'Not sent' : 'Failed',
+      // QR mode is a choice, not an error: no error text (the office-phone send is logged separately as Sent)
+      error: result.sms?.ok || result.sms?.code === 'qr_mode' ? undefined : result.sms?.error,
     });
   if (wantEmail)
     void insertSmsGmailLogInDb({

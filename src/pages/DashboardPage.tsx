@@ -264,7 +264,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   }, []);
 
   // Auto sign-out after N quiet minutes (Settings › Accounts & security). Warns during the last minute.
-  const signOutMs = Math.max(1, Number(appConfig.security.autoSignOutMinutes) || 15) * 60000;
+  const signOutMs = Math.max(1, Number(appConfig.security.autoSignOutMinutes) || 60) * 60000;
   const lastActivity = React.useRef(Date.now());
   const [idleWarnSecs, setIdleWarnSecs] = useState<number | null>(null);
   useEffect(() => {

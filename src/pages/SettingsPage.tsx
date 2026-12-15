@@ -1793,8 +1793,15 @@ const SecuritySection: React.FC<{ isTl: boolean; toast: Props['onTriggerToast'] 
         <h2 className={h2}>{isTl ? 'Sign-out, lockout at screen privacy' : 'Sign-out, lockout & screen privacy'}</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <label>
-            <span className={label}>{isTl ? 'Auto sign-out kapag walang galaw (minuto)' : 'Auto sign-out when idle (minutes)'}</span>
-            <input type="number" min={5} max={120} data-sec="signout" value={sec.autoSignOutMinutes} onChange={(e) => setSec({ ...sec, autoSignOutMinutes: Number(e.target.value) })} className={input} />
+            <span className={label}>{isTl ? 'Auto sign-out kapag walang galaw' : 'Auto sign-out when idle'}</span>
+            <select data-sec="signout" value={sec.autoSignOutMinutes} onChange={(e) => setSec({ ...sec, autoSignOutMinutes: Number(e.target.value) })} className={input}>
+              {Array.from(new Set([15, 30, 60, 90, 120, sec.autoSignOutMinutes])).filter((m) => m >= 5 && m <= 120).sort((x, y) => x - y).map((m) => (
+                <option key={m} value={m}>
+                  {m % 60 === 0 ? `${m / 60} ${isTl ? 'oras' : m === 60 ? 'hour' : 'hours'}` : `${m} ${isTl ? 'minuto' : 'minutes'}`}
+                  {m === 60 ? (isTl ? ' (inirerekomenda)' : ' (recommended)') : ''}
+                </option>
+              ))}
+            </select>
           </label>
           <label>
             <span className={label}>{isTl ? 'Maling PIN bago ma-lock' : 'Wrong PINs before it locks'}</span>

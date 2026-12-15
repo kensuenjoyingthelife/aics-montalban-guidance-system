@@ -101,7 +101,8 @@ export const SmsFallbackHost: React.FC<{
   useEffect(() => onActiveChange?.(active), [active, onActiveChange]);
   useEffect(() => {
     if (!cur) return;
-    const needsPhone = cur.smsOk === false && cur.smsCode !== 'bad_number';
+    // QR Code mode (Settings): not a failure — go straight to the QR, no 'why' screen
+    const needsPhone = cur.smsOk === false && cur.smsCode !== 'bad_number' && cur.smsCode !== 'qr_mode';
     setStep(needsPhone ? 'why' : 'send');
     setSms(cur.smsOk === true ? 'sent' : null);
     setCopied(false);
@@ -268,7 +269,7 @@ export const SmsFallbackHost: React.FC<{
               </div>
             </div>
             <div className="flex items-center justify-between gap-2">
-              {needSmsChoice ? (
+              {needSmsChoice && cur.smsCode !== 'qr_mode' ? (
                 <button type="button" onClick={() => setStep('why')} className="px-4 py-2 rounded-full text-sm font-semibold text-[#3A3A3C] dark:text-[#D1D1D6] hover:bg-black/[0.05] dark:hover:bg-white/10">Back</button>
               ) : <span />}
               <div className="flex items-center gap-3">

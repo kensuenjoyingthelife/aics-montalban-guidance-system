@@ -145,7 +145,7 @@ export const DEFAULTS: AppConfig = {
   loaded: false,
   officeHours: { days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], start: '06:00', end: '16:00', lunchStart: '11:45', lunchEnd: '13:00', slotMinutes: 60 },
   caseRules: { escalateAfterMinors: 2, overdueDays: 14, pendingSanctionDays: 3, maxNoShows: 3 },
-  security: { autoSignOutMinutes: 15, pinMaxTries: 5, pinLockMinutes: 5, antiScreenshot: false },
+  security: { autoSignOutMinutes: 60, pinMaxTries: 5, pinLockMinutes: 5, antiScreenshot: false },
   smsTemplates: {
     language: 'tl',
     smsDeliveryMode: 'auto',
