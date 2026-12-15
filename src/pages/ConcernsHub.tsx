@@ -74,6 +74,8 @@ import {
   Quote,
   UserCheck,
   FileEdit,
+  Search,
+  X as XIcon,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -194,6 +196,7 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
   const [seen, setSeen] = useState<Record<string, number>>(readSeen);
   const [filter, setFilter] = useState<'waiting' | 'approved' | 'rejected' | 'all'>('waiting');
   const [limit, setLimit] = useState(PAGE);
+  const [concernQuery, setConcernQuery] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [chatId, setChatId] = useState<number | null>(null);
   const [approveFor, setApproveFor] = useState<ConcernItem | null>(null);
@@ -261,10 +264,17 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
   );
   const urgentWaiting = waiting.filter((c) => c.urgent);
   const shown = useMemo(() => {
-    if (filter === 'waiting') return waiting;
-    const base = filter === 'all' ? list : list.filter((c) => c.status === (filter === 'approved' ? 'Approved' : 'Rejected'));
-    return [...base].sort((a, b) => b.id - a.id);
-  }, [filter, list, waiting]);
+    const base0 =
+      filter === 'waiting'
+        ? waiting
+        : [...(filter === 'all' ? list : list.filter((c) => c.status === (filter === 'approved' ? 'Approved' : 'Rejected')))].sort((a, b) => b.id - a.id);
+    // search: reporter name, student name, student no., concern code or concern type
+    const q = concernQuery.trim().toLowerCase();
+    if (!q) return base0;
+    return base0.filter((c) =>
+      [reporterName(c), c.studentName, c.studentNumber ?? '', c.code, c.type].some((v) => String(v).toLowerCase().includes(q))
+    );
+  }, [filter, list, waiting, concernQuery]);
   const unreadMsgCount = useCallback(
     (c: ConcernItem): number => {
       const seenId = seen[String(c.id)] ?? 0;
@@ -314,6 +324,93 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
     setConcerns((l) => (l ? l.map((c) => (c.id === id ? { ...c, ...p } : c)) : l));
 
   // ---------- actions ----------
+  /** Opens New Case pre-filled from a concern (used by the report panel and by the chat). */
+  const startCaseFor = (selected: ConcernItem) => {
+    if (!onCreateCase) return;
+        let rawName = selected.who || '';
+        const bracketMatch = rawName.match(/\[RESPONDENT[^:]*:\s*([^\-\]\n]+)/i);
+        if (bracketMatch) {
+          rawName = bracketMatch[1].trim();
+        } else {
+          rawName = rawName.replace(/^\[[^\]]+\]\s*/, '');
+        }
+        const pData = parseIncidentData(selected.whatHappened, selected.who);
+        let autoMatchRespondent: StudentRecord | undefined = undefined;
+        if (pData.respondentStudentNumber) {
+          autoMatchRespondent = students.find((s) => s.studentNumber === pData.respondentStudentNumber);
+        }
+        if (!autoMatchRespondent && pData.respondentName) {
+          const normN = pData.respondentName.trim().toLowerCase();
+          if (normN.length > 2 && !/unknown|hindi/i.test(normN)) {
+            autoMatchRespondent = students.find((s) => s.fullName.toLowerCase().includes(normN) || normN.includes(s.fullName.toLowerCase()));
+          }
+        }
+        const firstName = autoMatchRespondent ? autoMatchRespondent.fullName : rawName.split(/,|;|\band\b|\bat\b|\(|\n/i)[0].trim().slice(0, 50);
+
+        // Match the report type to an ACTIVE handbook offense (Settings → Offenses & rules):
+        // 1) the exact handbook name the portal saved, 2) a keyword match for older reports, 3) none (staff picks)
+        const reportTypeLower = (selected.type || '').toLowerCase();
+        const activeOffenses = getAppConfig().offenses.filter((o) => o.active);
+        const KEYWORDS: Array<[RegExp, RegExp]> = [
+          [/cyber|social media|bully|harass/, /bullying/],
+          [/fight|physical|away|assault|hit/, /physical assault/],
+          [/vape|vaping|smok|cigarette|sigarilyo/, /smoking/],
+          [/extort|threat|money|pera/, /extortion/],
+          [/weapon|blade|matalim|knife/, /deadly weapons/],
+          [/vandal|damage|property|sira/, /damage of school property/],
+          [/cutting|class cut|truan/, /class cut/],
+          [/forg|tamper|signature|pirma|record/, /forgery/],
+          [/uniform|dress/, /uniform/],
+          [/haircut|hair|gupit/, /hairstyle/],
+          [/\bid\b|school id/, /wearing of id/],
+          [/noise|ingay|disrupt/, /unnecessary noise/],
+          [/litter|kalat|waste/, /littering/],
+          [/phone|gadget|cellphone/, /cell phone/],
+          [/drug|droga/, /prohibited drugs/],
+          [/alcohol|alak|drink/, /alcoholic/],
+          [/cheat|copy|kopya/, /cheating/],
+          [/gambl|sugal/, /gambling/],
+          [/disrespect|galang/, /disrespect/],
+        ];
+        const exactOffense = activeOffenses.find((o) => o.titleEn.trim().toLowerCase() === reportTypeLower.trim());
+        const kw = KEYWORDS.find(([test]) => test.test(reportTypeLower));
+        const kwOffense = kw ? activeOffenses.find((o) => kw[1].test(o.titleEn.toLowerCase())) : undefined;
+        const matchedPolicyCode = (exactOffense ?? kwOffense)?.policyCode;
+
+        onCreateCase({
+          concernId: selected.id,
+          concernCode: selected.code,
+          place: selected.where || '',
+          witnesses: selected.witnesses || '',
+          // the reporter stays confidential: only the concern code goes on the case
+          reportedBy: `Student concern (confidential) · ${selected.code}`,
+          // clean, easy-to-read narrative (no [TAGS], no photo links, no reporter name: this text can be printed)
+          notes: (() => {
+            const p = parseIncidentData(selected.whatHappened, selected.who);
+            const involved = p.respondentName && !/unknown|hindi/i.test(p.respondentName) ? p.respondentName : '';
+            return [
+              'What happened:',
+              p.cleanNarrative.trim(),
+              '',
+              `When: ${selected.when || 'Not specified'}`,
+              `Where: ${selected.where || 'Not specified'}`,
+              `Witnesses: ${selected.witnesses || 'None'}`,
+              ...(involved || p.respondentDetails ? [`Person involved: ${[involved, p.respondentDetails].filter(Boolean).join(' · ')}`] : []),
+            ].join('\n').slice(0, 2000);
+          })(),
+          reporter: (() => {
+            const p = parseIncidentData(selected.whatHappened, selected.who);
+            const friend = /REPORT FOR FRIEND[^:]*:\s*(.+)/i.exec(p.reporterType)?.[1]?.trim();
+            return { name: selected.studentName, gradeSection: selected.gradeSection, studentNumber: selected.studentNumber, forFriend: friend };
+          })(),
+          search: firstName,
+          studentNumbers: pData.respondentStudentNumbers.length > 0 ? pData.respondentStudentNumbers : (autoMatchRespondent ? [autoMatchRespondent.studentNumber] : undefined),
+          policyCode: matchedPolicyCode,
+          // affected student: the friend in a "report for a friend", otherwise the reporter
+          affectedStudentNumber: matchOf(selected) && !nameMismatch(selected) ? matchOf(selected)?.studentNumber : undefined,
+        });
+  };
+
   const doApprove = async (c: ConcernItem, caseCode: string) => {
     const ok = await confirmChange({
       title: isTl ? 'I-approve ang concern?' : 'Approve this concern?',
@@ -583,7 +680,26 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                   </button>
                 ))}
               </div>
-              {urgentWaiting.length > 0 && (
+              <div className="relative">
+                <Search className="w-4 h-4 text-[#6E6E73] dark:text-[#A1A1A6] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden />
+                <input
+                  type="search"
+                  value={concernQuery}
+                  onChange={(e) => {
+                    setConcernQuery(e.target.value);
+                    setLimit(PAGE);
+                  }}
+                  aria-label={isTl ? 'Hanapin ang concern' : 'Search concerns'}
+                  placeholder={isTl ? 'Hanapin: pangalan, student no., o code' : 'Search name, student no. or code'}
+                  className="w-full pl-9 pr-8 py-2 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#38383A] text-[13px] text-[#1D1D1F] dark:text-white placeholder-[#6E6E73] focus:outline-none focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 [&::-webkit-search-cancel-button]:hidden"
+                />
+                {concernQuery && (
+                  <button type="button" onClick={() => setConcernQuery('')} aria-label={isTl ? 'Burahin ang hinahanap' : 'Clear search'} title={isTl ? 'Burahin' : 'Clear'} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full text-[#6E6E73] hover:bg-black/[0.06] dark:hover:bg-white/10">
+                    <XIcon className="w-3.5 h-3.5" aria-hidden />
+                  </button>
+                )}
+              </div>
+              {urgentWaiting.length > 0 && !concernQuery && (
                 <button
                   type="button"
                   onClick={() => {
@@ -607,10 +723,14 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                 <div className="px-6 py-12 text-center space-y-1.5">
                   <span className="w-11 h-11 mx-auto rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 flex items-center justify-center"><Check className="w-5 h-5" aria-hidden /></span>
                   <p className="text-[15px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                    {filter === 'waiting' ? (isTl ? 'Wala nang naghihintay' : 'All caught up') : isTl ? 'Wala pang laman dito' : 'Nothing here yet'}
+                    {concernQuery.trim()
+                      ? isTl ? `Walang tugma sa "${concernQuery.trim()}"` : `No match for "${concernQuery.trim()}"`
+                      : filter === 'waiting' ? (isTl ? 'Wala nang naghihintay' : 'All caught up') : isTl ? 'Wala pang laman dito' : 'Nothing here yet'}
                   </p>
                   <p className="text-[13px] text-[#6E6E73] dark:text-[#A1A1A6]">
-                    {isTl ? 'Dito lalabas ang mga concern mula sa website o app ng estudyante.' : 'Concerns students send from the website or app show up here.'}
+                    {concernQuery.trim()
+                      ? isTl ? 'Subukan ang ibang spelling, o tingnan ang "Lahat".' : 'Try another spelling, or check "All".'
+                      : isTl ? 'Dito lalabas ang mga concern mula sa website o app ng estudyante.' : 'Concerns students send from the website or app show up here.'}
                   </p>
                 </div>
               )}
@@ -702,90 +822,7 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
                 onOpenCase={onOpenCase}
                 onCreateCase={
                   onCreateCase && selected.status !== 'Rejected'
-                    ? () => {
-                        let rawName = selected.who || '';
-                        const bracketMatch = rawName.match(/\[RESPONDENT[^:]*:\s*([^\-\]\n]+)/i);
-                        if (bracketMatch) {
-                          rawName = bracketMatch[1].trim();
-                        } else {
-                          rawName = rawName.replace(/^\[[^\]]+\]\s*/, '');
-                        }
-                        const pData = parseIncidentData(selected.whatHappened, selected.who);
-                        let autoMatchRespondent: StudentRecord | undefined = undefined;
-                        if (pData.respondentStudentNumber) {
-                          autoMatchRespondent = students.find((s) => s.studentNumber === pData.respondentStudentNumber);
-                        }
-                        if (!autoMatchRespondent && pData.respondentName) {
-                          const normN = pData.respondentName.trim().toLowerCase();
-                          if (normN.length > 2 && !/unknown|hindi/i.test(normN)) {
-                            autoMatchRespondent = students.find((s) => s.fullName.toLowerCase().includes(normN) || normN.includes(s.fullName.toLowerCase()));
-                          }
-                        }
-                        const firstName = autoMatchRespondent ? autoMatchRespondent.fullName : rawName.split(/,|;|\band\b|\bat\b|\(|\n/i)[0].trim().slice(0, 50);
-
-                        // Match the report type to an ACTIVE handbook offense (Settings → Offenses & rules):
-                        // 1) the exact handbook name the portal saved, 2) a keyword match for older reports, 3) none (staff picks)
-                        const reportTypeLower = (selected.type || '').toLowerCase();
-                        const activeOffenses = getAppConfig().offenses.filter((o) => o.active);
-                        const KEYWORDS: Array<[RegExp, RegExp]> = [
-                          [/cyber|social media|bully|harass/, /bullying/],
-                          [/fight|physical|away|assault|hit/, /physical assault/],
-                          [/vape|vaping|smok|cigarette|sigarilyo/, /smoking/],
-                          [/extort|threat|money|pera/, /extortion/],
-                          [/weapon|blade|matalim|knife/, /deadly weapons/],
-                          [/vandal|damage|property|sira/, /damage of school property/],
-                          [/cutting|class cut|truan/, /class cut/],
-                          [/forg|tamper|signature|pirma|record/, /forgery/],
-                          [/uniform|dress/, /uniform/],
-                          [/haircut|hair|gupit/, /hairstyle/],
-                          [/\bid\b|school id/, /wearing of id/],
-                          [/noise|ingay|disrupt/, /unnecessary noise/],
-                          [/litter|kalat|waste/, /littering/],
-                          [/phone|gadget|cellphone/, /cell phone/],
-                          [/drug|droga/, /prohibited drugs/],
-                          [/alcohol|alak|drink/, /alcoholic/],
-                          [/cheat|copy|kopya/, /cheating/],
-                          [/gambl|sugal/, /gambling/],
-                          [/disrespect|galang/, /disrespect/],
-                        ];
-                        const exactOffense = activeOffenses.find((o) => o.titleEn.trim().toLowerCase() === reportTypeLower.trim());
-                        const kw = KEYWORDS.find(([test]) => test.test(reportTypeLower));
-                        const kwOffense = kw ? activeOffenses.find((o) => kw[1].test(o.titleEn.toLowerCase())) : undefined;
-                        const matchedPolicyCode = (exactOffense ?? kwOffense)?.policyCode;
-
-                        onCreateCase({
-                          concernId: selected.id,
-                          concernCode: selected.code,
-                          place: selected.where || '',
-                          witnesses: selected.witnesses || '',
-                          // the reporter stays confidential: only the concern code goes on the case
-                          reportedBy: `Student concern (confidential) · ${selected.code}`,
-                          // clean, easy-to-read narrative (no [TAGS], no photo links, no reporter name: this text can be printed)
-                          notes: (() => {
-                            const p = parseIncidentData(selected.whatHappened, selected.who);
-                            const involved = p.respondentName && !/unknown|hindi/i.test(p.respondentName) ? p.respondentName : '';
-                            return [
-                              'What happened:',
-                              p.cleanNarrative.trim(),
-                              '',
-                              `When: ${selected.when || 'Not specified'}`,
-                              `Where: ${selected.where || 'Not specified'}`,
-                              `Witnesses: ${selected.witnesses || 'None'}`,
-                              ...(involved || p.respondentDetails ? [`Person involved: ${[involved, p.respondentDetails].filter(Boolean).join(' · ')}`] : []),
-                            ].join('\n').slice(0, 2000);
-                          })(),
-                          reporter: (() => {
-                            const p = parseIncidentData(selected.whatHappened, selected.who);
-                            const friend = /REPORT FOR FRIEND[^:]*:\s*(.+)/i.exec(p.reporterType)?.[1]?.trim();
-                            return { name: selected.studentName, gradeSection: selected.gradeSection, studentNumber: selected.studentNumber, forFriend: friend };
-                          })(),
-                          search: firstName,
-                          studentNumbers: pData.respondentStudentNumbers.length > 0 ? pData.respondentStudentNumbers : (autoMatchRespondent ? [autoMatchRespondent.studentNumber] : undefined),
-                          policyCode: matchedPolicyCode,
-                          // affected student: the friend in a "report for a friend", otherwise the reporter
-                          affectedStudentNumber: matchOf(selected) && !nameMismatch(selected) ? matchOf(selected)?.studentNumber : undefined,
-                        });
-                      }
+                    ? () => startCaseFor(selected)
                     : undefined
                 }
               />
@@ -840,6 +877,15 @@ const ConcernsHub: React.FC<ConcernsHubProps> = ({ students, cases, onTriggerToa
           when={when}
           onSent={(m) => setLastMsg((x) => new Map(x).set(m.concernId, m))}
           onSeen={markSeen}
+          onShowReport={(c) => {
+            setConcernQuery('');
+            setFilter(c.status === 'Approved' ? 'approved' : c.status === 'Rejected' ? 'rejected' : 'waiting');
+            setLimit(PAGE);
+            setSelectedId(c.id);
+            setTab('reports');
+          }}
+          onCreateCase={onCreateCase ? (c) => startCaseFor(c) : undefined}
+          onOpenCase={onOpenCase}
           onClose={async (c) => {
             const ok = await confirmChange({
               title: isTl ? 'Isara ang chat?' : 'Close the chat?',
@@ -1586,7 +1632,11 @@ const ChatsView: React.FC<{
   onSeen: (concernId: number, msgId: number) => void;
   onClose: (c: ConcernItem) => void;
   onFailed: () => void;
-}> = ({ isTl, visitsById, onAskVisit, chats, unread, unreadMsgCount, lastMsg, chatId, setChatId, when, onSent, onSeen, onClose, onFailed }) => {
+  /** open the full report in "Submitted concerns" */
+  onShowReport: (c: ConcernItem) => void;
+  onCreateCase?: (c: ConcernItem) => void;
+  onOpenCase?: (caseCode: string) => void;
+}> = ({ isTl, visitsById, onAskVisit, chats, unread, unreadMsgCount, lastMsg, chatId, setChatId, when, onSent, onSeen, onClose, onFailed, onShowReport, onCreateCase, onOpenCase }) => {
   const active = chats.find((c) => c.id === chatId) ?? chats[0] ?? null;
   const [msgs, setMsgs] = useState<ConcernMessage[] | null>(null);
   const [text, setText] = useState('');
@@ -1731,6 +1781,20 @@ const ChatsView: React.FC<{
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
+              <button type="button" data-action="show-report" onClick={() => onShowReport(active)} className={`${btn} saas-card-subtle`} title={isTl ? 'Buksan ang buong report ng estudyante' : 'Open the student\'s full report'}>
+                {isTl ? 'Tingnan ang report' : 'View report'}
+              </button>
+              {active.linkedCaseCode && onOpenCase ? (
+                <button type="button" data-action="open-case" onClick={() => onOpenCase(active.linkedCaseCode!)} className={`${btn} saas-card-subtle`} title={isTl ? 'Buksan ang kaso na naka-link' : 'Open the linked case'}>
+                  {isTl ? `Buksan ang kaso ${active.linkedCaseCode}` : `Open case ${active.linkedCaseCode}`}
+                </button>
+              ) : (
+                onCreateCase && active.status === 'Approved' && (
+                  <button type="button" data-action="create-case" onClick={() => onCreateCase(active)} className={`${btn} saas-card-subtle`} title={isTl ? 'Gumawa ng kaso mula sa report na ito' : 'Start a case from this report'}>
+                    {isTl ? '+ Gumawa ng kaso' : '+ Create case'}
+                  </button>
+                )
+              )}
               {active.status === 'Approved' && (
                 <button type="button" data-action="ask-visit" onClick={() => onAskVisit(active)} className={`${btn} bg-[#007AFF] text-white`}>
                   {isTl ? 'Papuntahin sa office' : 'Ask to visit the office'}

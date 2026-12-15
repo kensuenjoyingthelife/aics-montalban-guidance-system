@@ -1551,7 +1551,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           <div className="flex items-center gap-3 shrink-0">
             {/* Quick Search */}
             {searchHere && (
-              <div className="relative hidden md:block w-64">
+              <div className="relative hidden md:block w-72">
                 <svg
                   className="w-3.5 h-3.5 text-[#6E6E73] dark:text-[#A1A1A6] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                   viewBox="0 0 24 24"
@@ -1568,7 +1568,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   type="text"
                   value={quickSearch}
                   onChange={(e) => setQuickSearch(e.target.value)}
-                  placeholder={isTl ? 'Hanapin ang estudyante…' : 'Search student or ID…'}
+                  placeholder={
+                    activeCategory.id === 'cases-hub'
+                      ? isTl ? 'Hanapin: pangalan o case code…' : 'Search name or case code…'
+                      : isTl ? 'Hanapin ang estudyante…' : 'Search student or ID…'
+                  }
+                  aria-label={activeCategory.id === 'cases-hub' ? (isTl ? 'Hanapin ang kaso' : 'Search cases') : isTl ? 'Hanapin ang estudyante' : 'Search student'}
                   className="w-full pl-8 pr-7 py-1.5 rounded-[10px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#38383A] text-xs font-medium text-[#1D1D1F] dark:text-[#EDF4FC] placeholder-[#52637A] dark:placeholder-[#94A8C4] focus:outline-none focus:border-[#007AFF] dark:focus:border-[#38BDF8]"
                 />
                 {quickSearch && (
