@@ -1624,6 +1624,7 @@ export const StudentAuthGate: React.FC<StudentAuthGateProps> = ({
                   <CloudflareTurnstile
                     key={turnstileKey}
                     siteKey={CLOUDFLARE_SITE_KEY}
+                    isTl={isTl}
                     onVerify={(token) => {
                       setTurnstileToken(token);
                       soundFX.playToggleSwitch(true);

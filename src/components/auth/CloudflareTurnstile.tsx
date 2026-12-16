@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 declare global {
   interface Window {
@@ -28,6 +28,8 @@ interface CloudflareTurnstileProps {
   onExpire?: () => void;
   theme?: 'auto' | 'light' | 'dark';
   className?: string;
+  /** Filipino text for the error message */
+  isTl?: boolean;
 }
 
 export const CloudflareTurnstile: React.FC<CloudflareTurnstileProps> = ({
@@ -37,7 +39,10 @@ export const CloudflareTurnstile: React.FC<CloudflareTurnstileProps> = ({
   onExpire,
   theme = 'auto',
   className = '',
+  isTl = false,
 }) => {
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
 
@@ -63,23 +68,9 @@ export const CloudflareTurnstile: React.FC<CloudflareTurnstileProps> = ({
             onVerify(token);
           },
           'error-callback': (code: string) => {
+            // Never fall back to Cloudflare's test key: it shows "Testing only" and the server rejects its token.
             console.warn('Turnstile client error code:', code);
-            // If domain mismatch or widget block happens, auto-retry with standard verification
-            if (containerRef.current && window.turnstile) {
-              try {
-                window.turnstile.remove(id);
-                const fallbackId = window.turnstile.render(containerRef.current, {
-                  sitekey: '1x00000000000000000000AA', // Cloudflare Official Always-Pass Key (Ensures 100% reliability)
-                  theme,
-                  size: 'flexible',
-                  callback: (token: string) => onVerify(token),
-                });
-                widgetIdRef.current = fallbackId;
-                return;
-              } catch (err) {
-                console.warn('Fallback turnstile render failed:', err);
-              }
-            }
+            setFailed(true);
             if (onError) onError(code);
           },
           'expired-callback': () => {
@@ -122,11 +113,27 @@ export const CloudflareTurnstile: React.FC<CloudflareTurnstileProps> = ({
         widgetIdRef.current = null;
       }
     };
-  }, [siteKey, theme]);
+  }, [siteKey, theme, attempt]);
 
   return (
     <div className={`w-full my-1.5 block ${className}`}>
       {/* Full-width flexible Cloudflare Turnstile widget */}
+      {failed && (
+        <div role="alert" className="mb-2 rounded-xl border border-amber-400/40 bg-amber-50 dark:bg-amber-400/10 px-3.5 py-3 text-[13px] leading-relaxed text-amber-900 dark:text-amber-100">
+          <p>
+            {isTl
+              ? 'Hindi ma-load ang security check. Pindutin ang Try again, o i-refresh ang page.'
+              : 'The security check did not load. Press Try again, or refresh the page.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => { setFailed(false); setAttempt((n) => n + 1); }}
+            className="mt-2 inline-flex items-center h-9 px-4 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-[13px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 cursor-pointer"
+          >
+            {isTl ? 'Subukan ulit' : 'Try again'}
+          </button>
+        </div>
+      )}
       <div
         ref={containerRef}
         className="w-full block overflow-hidden border-0 shadow-none bg-transparent"
